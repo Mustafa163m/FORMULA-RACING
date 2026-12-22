@@ -1,5 +1,8 @@
 #include "FormulaCircuitBuilder.h"
 #include "FormulaCheckpoint.h"
+#include "FormulaCarPawn.h"
+#include "FormulaRaceProgressComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Components/SplineComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -74,6 +77,17 @@ void AFormulaCircuitBuilder::BeginPlay()
             Existing->Destroy();
     }
     GeneratedCheckpoints.Reset();
+
+    TArray<AActor*> Cars;
+    UGameplayStatics::GetAllActorsOfClass(this, AFormulaCarPawn::StaticClass(), Cars);
+    for (AActor* Actor : Cars)
+    {
+        if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(Actor))
+        {
+            if (UFormulaRaceProgressComponent* Progress = Car->GetRaceProgress())
+                Progress->CheckpointsPerLap = CheckpointCount;
+        }
+    }
 
     const float TrackLength = RacingLine->GetSplineLength();
     for (int32 Index = 0; Index < CheckpointCount; ++Index)
