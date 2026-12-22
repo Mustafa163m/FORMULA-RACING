@@ -23,6 +23,8 @@ public:
     UFUNCTION(BlueprintPure, Category="Race") float GetBestLapTime() const { return BestLapTime; }
     UFUNCTION(BlueprintPure, Category="Race") float GetTotalRaceTime() const { return TotalRaceTime; }
     UFUNCTION(BlueprintPure, Category="Race") bool IsFinished() const { return bFinished; }
+    UFUNCTION(BlueprintPure, Category="Race") int32 GetRacePosition() const { return RacePosition; }
+    void SetRacePosition(int32 Position) { RacePosition = FMath::Max(0, Position); }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Race", meta=(ClampMin="1", ClampMax="99"))
     int32 TotalLaps = 5;
@@ -43,6 +45,7 @@ protected:
 private:
     int32 CurrentLap = 1;
     int32 ExpectedCheckpoint = 0;
+    int32 RacePosition = 0;
     float CurrentLapTime = 0.0f;
     float TotalRaceTime = 0.0f;
     float BestLapTime = 0.0f;
