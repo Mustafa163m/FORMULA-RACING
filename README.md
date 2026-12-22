@@ -1,46 +1,67 @@
 # FORMULA RACING
 
-An original 3D formula-style racing game prototype built with **Godot 4**, with development and play-testing targeted at iPhone through **Xogot**.
+An original 3D open-wheel racing game project targeting iPhone.
 
-## Current status
-This repository is being migrated from an Unreal Engine scaffold to Godot because the developer is working from an iPhone only. The active project is in `GodotProject/`. The Unreal files at the repository root are legacy scaffolding and are not part of the active game.
+## Active iOS project
 
-The first milestone is a playable 3D racing vertical slice: an original circuit, a controllable open-wheel prototype car, chase camera, touch controls, speed display, and lap/checkpoint foundation. It is not yet a finished AAA game, and no licensed commercial vehicle/track assets or recorded announcer voices are included.
+The current build target is the native iOS project in `iOS/`, implemented in Swift + SceneKit. It is designed to be built on a GitHub-hosted macOS runner with Xcode; no local Mac is needed to start a cloud build.
 
-## Open and run on iPhone
-1. Install **Xogot: Godot for iPad & iPhone** from the App Store.
-2. Import the project folder `GodotProject` into Xogot. Xogot supports importing projects from GitHub through Working Copy, or through Files/iCloud.
-3. Open `project.godot` and run the main scene.
-4. Use the on-screen left/right and accelerator/brake controls in landscape orientation.
+The older Unreal and Godot folders are experimental scaffolding from earlier technical explorations. They are not the active iOS build target.
 
-Xogot's current app listing describes native iPhone support, 2D/3D editing, scripting, and in-app project testing. Availability of specific export/share features may depend on the Xogot plan and current app version.
+## Current prototype scope
 
-## Controls
-- Hold **ACCEL** to accelerate.
-- Hold **BRAKE** to slow down / reverse.
-- Hold **LEFT** or **RIGHT** to steer.
+- 3D circuit environment with an oval race surface, curbs and simple scenery
+- Player-controlled open-wheel car with acceleration, braking and steering
+- Chase camera and landscape touch controls
+- Basic opponent car movement
+- Speed and lap HUD
 
-## Technical direction
-- Godot 4 / GDScript
-- Mobile renderer and scalable materials
-- Procedural prototype track and vehicle geometry initially, to avoid unlicensed assets
-- Touch-first landscape HUD
-- Target profile: iPhone 11 (A13) and newer; actual frame rate and compatibility must be tested on device
+This is an early playable-prototype codebase, not a finished commercial racing game. The current car, circuit and scenery use procedural placeholder geometry. It does not yet include realistic licensed car models, detailed circuits, recorded engine sounds, announcer voice, full race rules, or production-grade vehicle physics.
 
-## Asset and IP policy
-The project uses an original identity. Do not add Formula One logos, real team liveries, protected circuit branding, broadcast graphics, or ripped game assets without permission. Any third-party asset added later must be listed in `ASSET_CREDITS.md` with its license and attribution requirements.
+## Build from GitHub
+
+The workflow at `.github/workflows/build-ios.yml` runs on pushes affecting `iOS/` and can also be started manually from the repository's Actions tab.
+
+It:
+1. Starts a GitHub-hosted macOS runner.
+2. Installs XcodeGen and generates the Xcode project from `iOS/project.yml`.
+3. Builds the iOS app for a generic iPhone device target.
+4. Packages an **unsigned IPA** and uploads it as a workflow artifact.
+
+The first build must complete successfully before an IPA can be claimed as available. Unsigned output is not directly installable on an iPhone. Device installation requires signing with a compatible Apple certificate and provisioning profile. Keep signing materials private; never commit certificates, passwords, or provisioning profiles to this public repository. GitHub's documented approach is to store signing material in protected Actions secrets.
+
+## Downloading the build
+
+After a successful workflow run:
+- Open the repository's **Actions** tab.
+- Open the completed **Build FORMULA RACING iOS** run.
+- Download the `FORMULA-RACING-unsigned-IPA` artifact.
+
+The artifact is temporary (30-day retention in the current workflow). A GitHub Release can be created later for a verified signed build.
+
+## Target and performance
+
+The deployment target is iOS 17.0, so newer iOS versions are included. Performance on A13-class devices must be measured on real hardware before setting final graphics quality or frame-rate promises.
+
+## Intellectual property and assets
+
+This is an original formula-style racing project, not an official Formula One product. Do not add protected F1/team logos, real team liveries, broadcast graphics, branded circuits, or ripped game assets without permission. Any third-party asset added later must be documented in `ASSET_CREDITS.md` with its license and attribution requirements.
 
 ## Roadmap
-- [x] Godot project structure and mobile-first direction
-- [ ] Playable 3D driving prototype
-- [ ] Refined track mesh, barriers, scenery and lighting
-- [ ] Better suspension, grip, braking and tire behavior
-- [ ] Race start, checkpoints, lap timing and results
-- [ ] AI opponents
-- [ ] Original engine, tire and environment audio
-- [ ] Vehicle/track art pass using properly licensed assets
-- [ ] iPhone performance profiling and quality settings
-- [ ] Native iOS export and distribution workflow
+
+- [x] Create a native iOS project structure
+- [x] Add a first SceneKit racing prototype
+- [x] Add a cloud macOS build workflow
+- [ ] Verify the first GitHub Actions build and fix compiler/build errors
+- [ ] Improve track geometry, barriers, scenery and lighting
+- [ ] Improve handling, grip, braking and collision behavior
+- [ ] Add race start, checkpoints, reliable lap counting and results
+- [ ] Add AI opponents with racing lines and difficulty
+- [ ] Add original engine, tire and environment audio
+- [ ] Add properly licensed high-quality vehicle and circuit assets
+- [ ] Profile and optimize on an A13 iPhone
+- [ ] Configure private signing secrets and produce a verified signed IPA
 
 ## License
-Original source code: MIT. Third-party assets, if added, retain their own licenses.
+
+Original source code: MIT. Third-party assets, if added later, retain their own licenses.
