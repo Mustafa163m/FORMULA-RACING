@@ -1,4 +1,5 @@
 #include "FormulaCarPawn.h"
+#include "FormulaRaceProgressComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -17,6 +18,7 @@ AFormulaCarPawn::AFormulaCarPawn()
     VehicleBody->SetAngularDamping(0.75f);
     VehicleBody->SetCollisionProfileName(TEXT("PhysicsActor"));
     VehicleBody->SetNotifyRigidBodyCollision(true);
+    RaceProgress = CreateDefaultSubobject<UFormulaRaceProgressComponent>(TEXT("RaceProgress"));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("ChaseCameraBoom"));
     CameraBoom->SetupAttachment(VehicleBody);
@@ -38,7 +40,6 @@ AFormulaCarPawn::AFormulaCarPawn()
         FVector(-150.0f, -82.0f, -12.0f),
         FVector(-150.0f,  82.0f, -12.0f)
     };
-    PreviousSuspensionLengths.Init(SuspensionRestLength, 4);
 }
 
 void AFormulaCarPawn::BeginPlay()
@@ -62,7 +63,6 @@ void AFormulaCarPawn::Tick(float DeltaSeconds)
 
     const FVector Velocity = VehicleBody->GetPhysicsLinearVelocity();
     const float Speed = Velocity.Size();
-    const FVector Forward = VehicleBody->GetForwardVector();
 
     // Aerodynamic load and drag are applied to the chassis centre of pressure.
     if (Speed > 100.0f)
@@ -97,7 +97,6 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
 
     if (!bGrounded)
     {
-        PreviousSuspensionLengths[WheelIndex] = SuspensionRestLength;
         return;
     }
 
@@ -154,7 +153,6 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
     VehicleBody->AddForceAtLocation(
         TireForward * LongitudinalForce + TireRight * LateralForce,
         Hit.ImpactPoint);
-    PreviousSuspensionLengths[WheelIndex] = SuspensionLength;
 }
 
 void AFormulaCarPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
