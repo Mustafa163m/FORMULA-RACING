@@ -18,6 +18,7 @@ class FORMULARACING_API AFormulaCircuitBuilder : public AActor
 public:
     AFormulaCircuitBuilder();
     virtual void OnConstruction(const FTransform& Transform) override;
+    virtual void Tick(float DeltaSeconds) override;
     virtual void BeginPlay() override;
 
     UFUNCTION(BlueprintPure, Category="Circuit")
@@ -45,6 +46,7 @@ protected:
 
 private:
     void ClearGeneratedTrack();
+    float PositionUpdateAccumulator = 0.0f;
 
     UPROPERTY(Transient)
     TArray<TObjectPtr<USplineMeshComponent>> GeneratedTrackMeshes;
