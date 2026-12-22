@@ -2,7 +2,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var doc := GLTFDocument.new()
-	for name in ["car", "circuit"]:
+	for name in ["car"]:
 		var state := GLTFState.new()
 		var err := doc.append_from_file(ProjectSettings.globalize_path("res://" + name + ".glb"), state)
 		print(name, " load error ", err)
