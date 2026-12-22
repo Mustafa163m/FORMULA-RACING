@@ -1,0 +1,39 @@
+name: Probe assets
+
+on:
+  push:
+    branches: [godot-game]
+    paths: ["tools/probe/**", ".github/workflows/probe.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and inspect
+        run: |
+          bash tools/probe/fetch.sh 2>&1 | tee ci-out-fetch.txt
+          mkdir -p ci-out && mv ci-out-fetch.txt ci-out/fetch.txt
+          python3 tools/probe/glbinfo.py assets/*.glb > ci-out/glb.txt || true
+      - name: Render models
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          curl -fsSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          mkdir probe && cp tools/probe/render.gd probe/ && cp assets/car.glb assets/circuit.glb probe/
+          printf 'config_version=5\n[application]\nconfig/name="probe"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\n' > probe/project.godot
+          timeout 600 xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path probe --rendering-driver opengl3 --audio-driver Dummy -s render.gd 2>&1 | tee ci-out/render.log || true
+      - name: Save results
+        if: always()
+        run: |
+          cd ci-out
+          git init -q -b ci-probe
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -qm "probe ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-probe
