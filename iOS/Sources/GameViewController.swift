@@ -19,6 +19,8 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     private var previousAngle: CGFloat = 0
     private var completedLaps = 0
     private var opponent: SCNNode?
+    private var wheelNodes: [SCNNode] = []
+    private var raceFinished = false
 
     override var prefersStatusBarHidden: Bool { true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
@@ -165,6 +167,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
                 let wheel = makeWheel()
                 wheel.position = SCNVector3(x, 0.4, z)
                 car.addChildNode(wheel)
+                wheelNodes.append(wheel)
             }
         }
 
@@ -278,9 +281,13 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
         let dt = CGFloat(min(time - (lastUpdate == 0 ? time : lastUpdate), 1.0 / 20.0))
         lastUpdate = time
-        if throttle { speed = min(speed + 38 * dt, 250) }
-        else { speed = max(speed - 12 * dt, 0) }
-        if braking { speed = max(speed - 95 * dt, 0) }
+        if !raceFinished {
+            if throttle { speed = min(speed + 46 * dt, 285) }
+            else { speed = max(speed - 10 * dt, 0) }
+            if braking { speed = max(speed - 115 * dt, 0) }
+        } else {
+            speed = max(speed - 65 * dt, 0)
+        }
         let steeringFactor = min(speed / 90, 1)
         heading += steering * dt * steeringFactor * 1.35
 
@@ -288,9 +295,14 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         car.position.x += sin(Float(heading)) * Float(distance)
         car.position.z -= cos(Float(heading)) * Float(distance)
         car.eulerAngles.y = Float(-.pi / 2 - heading)
+        for wheel in wheelNodes { wheel.eulerAngles.x -= Float(distance * 2.8) }
 
         let dx = CGFloat(car.position.x - 24)
         let dz = CGFloat(car.position.z)
+        let radius = sqrt(dx * dx + dz * dz)
+        if radius < 18.0 || radius > 30.5 {
+            speed = max(speed - 32 * dt, 55)
+        }
         let angle = atan2(dz, dx)
         var delta = angle - previousAngle
         if delta > .pi { delta -= .pi * 2 }
