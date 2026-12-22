@@ -1,0 +1,23 @@
+===== assets/car_godot.glb 1921480 bytes b'glTF'
+used ['KHR_materials_clearcoat', 'KHR_materials_emissive_strength'] required None
+materials ['paint_primary_body', 'paint_secondary_body', 'paint_accent_body', 'carbon_body', 'dark_body', 'helmet_body', 'visor_body', 'suit_body', 'mirror_glass_body', 'rain_light_body', 'exhaust_body', 'titanium_body', 'pad_body', 'plank_body', 'paint_primary', 'paint_accent', 'carbon', 'rain_light', 'paint_secondary', 'glove', 'titanium', 'pad', 'display', 'tire', 'rim', 'wheel_cover', 'wheel_nut', 'brake_duct']
+images [('body_ao', 'image/png'), ('carbon_normal', 'image/png'), ('carbon_color', 'image/png'), ('tire_normal', 'image/png')]
+animations 0
+0 body {'translation': [0, 0.48724999371916056, 0.15700006484985352], 'scale': [2.5429999828338623, 2.5429999828338623, 2.5429999828338623], 'min': [-0.25, -0.16, -0.99], 'max': [0.25, 0.17, 1], 'tris': 22140}
+1 front_wing_shell {'translation': [0, 0.07832184433937073, -0.05253243446350098], 'scale': [0.9950000047683716, 0.9950000047683716, 0.9950000047683716], 'min': [-0.97, -0.2, -0.3], 'max': [0.97, 0.2, 0.3], 'tris': 5528}
+2 front_wing {'translation': [0, 0.15000000596046448, 2.509999990463257], 'children': [1]}
+3 drs_flap_shell {'translation': [0, 0.061717450618743896, -0.08494675159454346], 'scale': [0.4880000054836273, 0.4880000054836273, 0.4880000054836273], 'min': [-1, -0.13, -0.17], 'max': [1, 0.13, 0.17], 'tris': 1052}
+4 drs_flap {'translation': [0, 0.36775195598602295, -0.3520803451538086], 'children': [3]}
+5 rear_wing_shell {'translation': [0, 0.1990000158548355, -0.27999985218048096], 'scale': [0.5149999856948853, 0.5149999856948853, 0.5149999856948853], 'min': [-0.99, -0.6, -0.62], 'max': [0.99, 0.6, 0.49], 'tris': 1584}
+6 rear_wing {'translation': [0, 0.4399999976158142, -2.1500000953674316], 'children': [4, 5]}
+7 steering_wheel_shell {'translation': [0, -0.005127757787704468, -0.0059999823570251465], 'scale': [0.15843380987644196, 0.15843380987644196, 0.15843380987644196], 'min': [-0.24, -0.19, -0.16], 'max': [0.49, 0.27, -0.07], 'tris': 744}
+8 steering_wheel {'translation': [0, 0.6000000238418579, 0.6650000214576721], 'rotation': [0.13052617013454437, 0, 0, 0.9914448857307434], 'children': [7]}
+9 wheel_FL {'translation': [0.8299999833106995, 0.36000001430511475, 1.7999999523162842], 'children': [14]}
+10 wheel_FR {'translation': [-0.8299999833106995, 0.36000001430511475, 1.7999999523162842], 'rotation': [0, -1, 0, 4.371138828673793e-08], 'children': [15]}
+11 wheel_RL {'translation': [0.800000011920929, 0.36000001430511475, -1.7999999523162842], 'children': [16]}
+12 wheel_RR {'translation': [-0.800000011920929, 0.36000001430511475, -1.7999999523162842], 'rotation': [0, -1, 0, 4.371138828673793e-08], 'children': [17]}
+13 formula-car {'children': [0, 2, 6, 8, 9, 10, 11, 12]}
+14 wheel_FL_mesh {'translation': [0.00299999862909317, 0, 0], 'scale': [0.3605000078678131, 0.3605000078678131, 0.3605000078678131], 'min': [-0.42, -1, -1], 'max': [0.41, 1, 1], 'tris': 3942}
+15 wheel_FR_mesh {'translation': [0.00299999862909317, 0, 0], 'scale': [0.3605000078678131, 0.3605000078678131, 0.3605000078678131], 'min': [-0.42, -1, -1], 'max': [0.41, 1, 1], 'tris': 3942}
+16 wheel_RL_mesh {'translation': [0.00299999862909317, 0, 0], 'scale': [0.3605000078678131, 0.3605000078678131, 0.3605000078678131], 'min': [-0.56, -1, -1], 'max': [0.55, 1, 1], 'tris': 3942}
+17 wheel_RR_mesh {'translation': [0.00299999862909317, 0, 0], 'scale': [0.3605000078678131, 0.3605000078678131, 0.3605000078678131], 'min': [-0.56, -1, -1], 'max': [0.55, 1, 1], 'tris': 3942}

@@ -1,0 +1,16 @@
+ok car.glb 1206256
+ok circuit.glb 987056
+ok garage.glb 6616
+ok asphalt_02_diff.jpg 11654128
+ok asphalt_02_nor_gl.jpg 17407651
+ok asphalt_02_rough.jpg 8506335
+ok aerial_grass_rock_diff.jpg 9067116
+ok aerial_grass_rock_nor_gl.jpg 16425331
+ok aerial_grass_rock_rough.jpg 5311238
+ok gravel_floor_diff.jpg 18167189
+ok gravel_floor_nor_gl.jpg 22944863
+ok gravel_floor_rough.jpg 10758154
+ok concrete_wall_008_diff.jpg 11173378
+ok concrete_wall_008_nor_gl.jpg 9299355
+ok concrete_wall_008_rough.jpg 5833954
+ok sky.hdr 20674857
