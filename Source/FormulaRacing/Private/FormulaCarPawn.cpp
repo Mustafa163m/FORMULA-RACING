@@ -1,5 +1,6 @@
 #include "FormulaCarPawn.h"
 #include "FormulaRaceProgressComponent.h"
+#include "FormulaEngineAudioComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -19,6 +20,7 @@ AFormulaCarPawn::AFormulaCarPawn()
     VehicleBody->SetCollisionProfileName(TEXT("PhysicsActor"));
     VehicleBody->SetNotifyRigidBodyCollision(true);
     RaceProgress = CreateDefaultSubobject<UFormulaRaceProgressComponent>(TEXT("RaceProgress"));
+    EngineAudioDynamics = CreateDefaultSubobject<UFormulaEngineAudioComponent>(TEXT("EngineAudioDynamics"));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("ChaseCameraBoom"));
     CameraBoom->SetupAttachment(VehicleBody);
