@@ -27,6 +27,7 @@ public:
     UFUNCTION(BlueprintPure, Category="Telemetry") float GetSpeedKPH() const;
     UFUNCTION(BlueprintPure, Category="Telemetry") float GetThrottle() const { return ThrottleInput; }
     UFUNCTION(BlueprintPure, Category="Telemetry") float GetSteering() const { return SteeringInput; }
+    UFUNCTION(BlueprintPure, Category="Race") UFormulaRaceProgressComponent* GetRaceProgress() const { return RaceProgress; }
 
 protected:
     virtual void BeginPlay() override;
