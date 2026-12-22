@@ -1,49 +1,46 @@
 # FORMULA RACING
 
-An original Formula-style racing game project built for Unreal Engine 5, with iOS as a target platform.
+An original 3D formula-style racing game prototype built with **Godot 4**, with development and play-testing targeted at iPhone through **Xogot**.
 
-> **Current status: foundation / prototype scaffold.** This repository is not yet a finished 1 GB mobile game, signed iOS app, or AAA release. It contains the initial Unreal C++ project structure and a physics-driven prototype pawn. Production-quality cars, tracks, audio, UI, AI, optimization, and device testing still require licensed assets and work inside Unreal Editor/Xcode.
+## Current status
+This repository is being migrated from an Unreal Engine scaffold to Godot because the developer is working from an iPhone only. The active project is in `GodotProject/`. The Unreal files at the repository root are legacy scaffolding and are not part of the active game.
 
-## Direction
-- Unreal Engine 5 C++ project
-- iOS-first performance profile; target devices are A13-class and newer, subject to real-device profiling
-- Original game identity and fictional teams/vehicles; no unlicensed F1 branding, logos, team liveries, circuits, or audio
-- Physics prototype with touch-friendly throttle and steering input hooks
-- Expandable race flow: practice, qualifying, race, timing, standings and AI opponents
+The first milestone is a playable 3D racing vertical slice: an original circuit, a controllable open-wheel prototype car, chase camera, touch controls, speed display, and lap/checkpoint foundation. It is not yet a finished AAA game, and no licensed commercial vehicle/track assets or recorded announcer voices are included.
 
-## Open the project
-1. Install a compatible Unreal Engine 5 release and its iOS support components.
-2. Clone this repository.
-3. Right-click `FormulaRacing.uproject` and generate IDE project files (if offered).
-4. Open the project in Unreal Editor and allow C++ compilation.
-5. Create a vehicle Blueprint derived from `AFormulaCarPawn`, assign a suitable static mesh with collision, and set up the camera.
-6. Create a GameMode using `AFormulaRacingGameMode` and assign the vehicle Blueprint as the default pawn.
-7. Create a test track and use mobile-compatible materials and rendering features.
+## Open and run on iPhone
+1. Install **Xogot: Godot for iPad & iPhone** from the App Store.
+2. Import the project folder `GodotProject` into Xogot. Xogot supports importing projects from GitHub through Working Copy, or through Files/iCloud.
+3. Open `project.godot` and run the main scene.
+4. Use the on-screen left/right and accelerator/brake controls in landscape orientation.
 
-## Prototype controls
-- `Throttle`: positive to accelerate, negative to brake/reverse
-- `Steer`: negative left, positive right
-- `Handbrake`: optional action
+Xogot's current app listing describes native iPhone support, 2D/3D editing, scripting, and in-app project testing. Availability of specific export/share features may depend on the Xogot plan and current app version.
 
-The project includes keyboard mappings for editor testing. For iOS, add on-screen touch controls in UMG and route their values to the pawn's Blueprint-callable input functions.
+## Controls
+- Hold **ACCEL** to accelerate.
+- Hold **BRAKE** to slow down / reverse.
+- Hold **LEFT** or **RIGHT** to steer.
 
-## Asset policy
-Use only assets whose licenses permit inclusion and redistribution. Record each asset's name, author, source URL, license, and modifications in `ASSET_CREDITS.md`. Do not reuse commercial racing-game extracts, official F1 branding, team liveries, tracks, broadcast graphics, or recordings without permission.
+## Technical direction
+- Godot 4 / GDScript
+- Mobile renderer and scalable materials
+- Procedural prototype track and vehicle geometry initially, to avoid unlicensed assets
+- Touch-first landscape HUD
+- Target profile: iPhone 11 (A13) and newer; actual frame rate and compatibility must be tested on device
 
-## iOS reality check
-A13 and iOS 27 compatibility cannot be guaranteed by source code alone. Validate against the exact Unreal version, Apple SDK/Xcode version, rendering path, memory use, thermal behavior, and sustained frame rate on physical devices. Desktop features such as Lumen and Nanite are not assumed in the mobile profile.
+## Asset and IP policy
+The project uses an original identity. Do not add Formula One logos, real team liveries, protected circuit branding, broadcast graphics, or ripped game assets without permission. Any third-party asset added later must be listed in `ASSET_CREDITS.md` with its license and attribution requirements.
 
 ## Roadmap
-- [x] Initial Unreal project and C++ module
-- [x] Physics-driven vehicle pawn foundation
-- [ ] Vehicle mesh, wheel setup, suspension and tire model
-- [ ] Track environment and race barriers
-- [ ] Touch HUD, cockpit/third-person camera options
-- [ ] Lap timing, checkpoints, grid and race state
-- [ ] AI opponents and difficulty
-- [ ] Engine/tyre/ambience audio mix
-- [ ] Mobile scalability, profiling and thermal tests
-- [ ] iOS packaging, signing and device validation
+- [x] Godot project structure and mobile-first direction
+- [ ] Playable 3D driving prototype
+- [ ] Refined track mesh, barriers, scenery and lighting
+- [ ] Better suspension, grip, braking and tire behavior
+- [ ] Race start, checkpoints, lap timing and results
+- [ ] AI opponents
+- [ ] Original engine, tire and environment audio
+- [ ] Vehicle/track art pass using properly licensed assets
+- [ ] iPhone performance profiling and quality settings
+- [ ] Native iOS export and distribution workflow
 
 ## License
-Project source is provided under the MIT License. Third-party assets may have separate licenses; see `ASSET_CREDITS.md`.
+Original source code: MIT. Third-party assets, if added, retain their own licenses.
