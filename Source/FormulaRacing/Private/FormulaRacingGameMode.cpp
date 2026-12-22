@@ -1,8 +1,10 @@
 #include "FormulaRacingGameMode.h"
 #include "FormulaCarPawn.h"
+#include "FormulaCircuitBuilder.h"
 #include "FormulaPlayerController.h"
 #include "FormulaRaceProgressComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/StaticMesh.h"
 #include "TimerManager.h"
 
 AFormulaRacingGameMode::AFormulaRacingGameMode()
@@ -28,14 +30,34 @@ void AFormulaRacingGameMode::BeginPlay()
 
 void AFormulaRacingGameMode::StartAllCarTimers()
 {
+    TArray<AActor*> CircuitActors;
+    UGameplayStatics::GetAllActorsOfClass(this, AFormulaCircuitBuilder::StaticClass(), CircuitActors);
+
+    UStaticMesh* CarMesh = nullptr;
+    int32 CircuitCheckpointCount = 3;
+    if (CircuitActors.Num() > 0)
+    {
+        if (const AFormulaCircuitBuilder* Circuit = Cast<AFormulaCircuitBuilder>(CircuitActors[0]))
+        {
+            CarMesh = Circuit->GetCarBodyMesh();
+            CircuitCheckpointCount = Circuit->GetCheckpointCount();
+        }
+    }
+
     TArray<AActor*> Cars;
     UGameplayStatics::GetAllActorsOfClass(this, AFormulaCarPawn::StaticClass(), Cars);
     for (AActor* Actor : Cars)
     {
         if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(Actor))
         {
+            if (CarMesh)
+                Car->SetVehicleMesh(CarMesh);
+
             if (UFormulaRaceProgressComponent* Progress = Car->GetRaceProgress())
+            {
+                Progress->CheckpointsPerLap = CircuitCheckpointCount;
                 Progress->StartRace();
+            }
         }
     }
 }
