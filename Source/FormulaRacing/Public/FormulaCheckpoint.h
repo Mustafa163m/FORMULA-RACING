@@ -14,6 +14,8 @@ class FORMULARACING_API AFormulaCheckpoint : public AActor
 
 public:
     AFormulaCheckpoint();
+    void SetCheckpointIndex(int32 Index) { CheckpointIndex = FMath::Max(0, Index); }
+    void SetHalfWidth(float HalfWidth);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Checkpoint")
