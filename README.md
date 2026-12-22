@@ -15,29 +15,31 @@ This repository is being rebuilt as an actual Unreal project. The earlier Swift/
 
 ## Implemented C++ foundations
 
-- Four independent suspension contact points using chassis raycasts.
-- Spring and damper response at each wheel.
+- Dedicated box chassis collision separated from the imported car visual mesh.
+- Four independent suspension contact points using chassis raycasts, with spring and damper response at each wheel.
 - Per-wheel lateral and longitudinal tyre forces with a combined grip limit.
 - Rear-wheel drive, brake distribution, steering-angle reduction at speed, aerodynamic downforce and drag.
 - Chase camera with position and rotation lag.
 - Spline-following opponent controller with look-ahead steering and corner-speed reduction.
 - A separate AI car pawn that automatically receives the racing AI controller.
-- Spline-based circuit builder that deforms an assigned licensed track module along the circuit centre line.
+- Spline-based circuit builder that resamples the centre line into short modular road sections rather than stretching a single road mesh across an entire corner.
 - Automatic ordered checkpoint placement from the circuit spline.
 - Ordered checkpoint validation, lap timing, best-lap tracking and race-finish events.
+- Live race-order calculation from lap count and spline progress.
 - Synchronized race timer start after a countdown.
-- Native touch HUD with left/right steering, throttle, brake, speed and lap-time readouts.
+- Native touch HUD with steering, throttle, brake, speed, lap-time and position readouts.
 - Telemetry-driven engine pitch/volume and tyre-slip audio mixer components.
 
-These are source-code systems, not a claim that a complete playable build has been tested. The C++ project still needs to be opened, compiled and tuned in Unreal Editor 5.8; vehicle hardpoints, collision, track spline, imported mesh assignments and Blueprint defaults must be authored and tested.
+These are source-code systems, not a claim that a complete playable build has been tested. The C++ project still needs to be opened, compiled and tuned in Unreal Editor 5.8; imported mesh assignments, collision, track geometry, vehicle hardpoints and real-device performance must be validated.
 
-## Licensed starter assets
+## Licensed starter assets and level assembly
 
-Run Tools/ImportLicensedAssets.py inside Unreal Editor 5.8 using Tools → Execute Python Script. It downloads and imports:
-- A modern open-wheel formula car model with 3 LODs from tevy (CC0 1.0).
-- An 83-piece modular formula car and Grand Prix circuit kit from 3DAssets.dev (CC0 1.0).
+Run these scripts in order inside Unreal Editor 5.8:
 
-The script imports the GLB files through Unreal's Interchange pipeline into /Game/Vehicles/Source and /Game/Circuits/Source. The imported models still need to be assigned to the car Blueprint and circuit builder and assembled into the final race level. See ASSET_CREDITS.md.
+1. Tools/ImportLicensedAssets.py — downloads and imports a modern open-wheel formula car model with 3 LODs from tevy and an 83-piece modular circuit kit from 3DAssets.dev. Both sources are recorded as CC0 1.0 in ASSET_CREDITS.md.
+2. Tools/BuildStarterCircuit.py — creates the original Grand Prix Circuit level, lays out the centre-line spline, assigns the imported car and track meshes, creates the player grid slot, places seven AI opponents, and adds outdoor lighting.
+
+The scripts use Unreal's Interchange and Editor Python systems. The imported meshes are not bundled as binary files in this repository; the scripts fetch them from their licensed sources. The starter circuit is a development level that still needs art direction, scenery placement, collision review and performance tuning.
 
 ## Audio
 
@@ -52,8 +54,8 @@ There is no finished Unreal iOS IPA in this repository yet. An Unreal iOS packag
 ## Development gates before release
 
 1. Compile the Unreal C++ project and fix all engine-version/API issues.
-2. Import the licensed assets, create the car Blueprint, assign a looped engine sample, and build the complete circuit from modular pieces.
-3. Add race grid, start lights, AI field, position/order logic, pit lane and race results.
+2. Run the two asset/level scripts, then review car scale, collision, suspension hardpoints and track module orientation in the editor.
+3. Add start lights, full grid and classification rules, pit lane, race results and more advanced opponent tactics.
 4. Add menus, settings, accessibility and polished race presentation.
 5. Generate/import ElevenLabs radio clips and tune engine, tyre and ambience audio.
 6. Profile GPU, CPU, memory, thermals and battery on A13-class devices; tune quality tiers.
