@@ -1,8 +1,18 @@
 {
   "FileVersion": 3,
-  "EngineAssociation": "5.4",
+  "EngineAssociation": "5.8",
   "Category": "Games",
-  "Description": "Original Formula-style racing game prototype",
-  "Modules": [{"Name":"FormulaRacing","Type":"Runtime","LoadingPhase":"Default"}],
-  "Plugins": [{"Name":"EnhancedInput","Enabled":true}]
+  "Description": "FORMULA RACING - Unreal Engine 5 mobile-first formula circuit racer",
+  "Modules": [
+    {
+      "Name": "FormulaRacing",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    { "Name": "EnhancedInput", "Enabled": true },
+    { "Name": "Interchange", "Enabled": true },
+    { "Name": "InterchangeEditor", "Enabled": true }
+  ]
 }
