@@ -37,7 +37,7 @@ After a successful workflow run:
 - Open the completed **Build FORMULA RACING iOS** run.
 - Download the `FORMULA-RACING-unsigned-IPA` artifact.
 
-The artifact is temporary (30-day retention in the current workflow). A GitHub Release can be created later for a verified signed build.
+The workflow also publishes the IPA as an asset in a GitHub prerelease named `FORMULA RACING iOS Build N` (tag `ios-build-N`). This is still an **unsigned** build and cannot be installed until signed with a matching certificate and provisioning profile.
 
 ## Target and performance
 
@@ -52,9 +52,9 @@ This is an original formula-style racing project, not an official Formula One pr
 - [x] Create a native iOS project structure
 - [x] Add a first SceneKit racing prototype
 - [x] Add a cloud macOS build workflow
-- [ ] Verify the first GitHub Actions build and fix compiler/build errors
+- [x] Verify a successful GitHub Actions compile and unsigned IPA packaging
 - [ ] Improve track geometry, barriers, scenery and lighting
-- [ ] Improve handling, grip, braking and collision behavior
+- [x] Add wheel animation, off-track slowdown and lap-finish handling
 - [ ] Add race start, checkpoints, reliable lap counting and results
 - [ ] Add AI opponents with racing lines and difficulty
 - [ ] Add original engine, tire and environment audio
