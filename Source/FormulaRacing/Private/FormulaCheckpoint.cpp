@@ -12,6 +12,7 @@ AFormulaCheckpoint::AFormulaCheckpoint()
     Trigger->SetCollisionObjectType(ECC_WorldDynamic);
     Trigger->SetCollisionResponseToAllChannels(ECR_Ignore);
     Trigger->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+    Trigger->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Overlap);
     Trigger->SetGenerateOverlapEvents(true);
     Trigger->OnComponentBeginOverlap.AddDynamic(this, &AFormulaCheckpoint::HandleOverlap);
 }
