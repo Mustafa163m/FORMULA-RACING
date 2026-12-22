@@ -8,7 +8,7 @@ on:
       - ".github/workflows/build-ios.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-ios:
@@ -61,3 +61,12 @@ jobs:
           path: iOS/build/FORMULA-RACING-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish IPA on GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-build-${{ github.run_number }}
+          name: FORMULA RACING iOS Build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          files: iOS/build/FORMULA-RACING-unsigned.ipa
