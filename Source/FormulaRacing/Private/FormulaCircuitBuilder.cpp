@@ -9,7 +9,7 @@
 
 AFormulaCircuitBuilder::AFormulaCircuitBuilder()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     RacingLine = CreateDefaultSubobject<USplineComponent>(TEXT("CircuitCentreLine"));
     SetRootComponent(RacingLine);
     RacingLine->SetClosedLoop(true);
@@ -61,6 +61,59 @@ void AFormulaCircuitBuilder::OnConstruction(const FTransform& Transform)
         AddInstanceComponent(Segment);
         Segment->RegisterComponent();
         GeneratedTrackMeshes.Add(Segment);
+    }
+}
+
+void AFormulaCircuitBuilder::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    PositionUpdateAccumulator += DeltaSeconds;
+    if (PositionUpdateAccumulator < 0.20f || !RacingLine)
+        return;
+
+    PositionUpdateAccumulator = 0.0f;
+    const float TrackLength = RacingLine->GetSplineLength();
+    if (TrackLength <= SMALL_NUMBER)
+        return;
+
+    struct FCarRanking
+    {
+        AFormulaCarPawn* Car = nullptr;
+        float ProgressScore = 0.0f;
+    };
+
+    TArray<AActor*> Actors;
+    UGameplayStatics::GetAllActorsOfClass(this, AFormulaCarPawn::StaticClass(), Actors);
+    TArray<FCarRanking> Rankings;
+    Rankings.Reserve(Actors.Num());
+
+    for (AActor* Actor : Actors)
+    {
+        AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(Actor);
+        UFormulaRaceProgressComponent* Progress = Car ? Car->GetRaceProgress() : nullptr;
+        if (!Car || !Progress)
+            continue;
+
+        const float InputKey = RacingLine->FindInputKeyClosestToWorldLocation(Car->GetActorLocation());
+        const float DistanceOnLap = RacingLine->GetDistanceAlongSplineAtSplineInputKey(InputKey);
+        float Score = static_cast<float>(Progress->GetCurrentLap() - 1) * TrackLength + DistanceOnLap;
+
+        if (Progress->IsFinished())
+            Score = static_cast<float>(Progress->TotalLaps + 1) * TrackLength -
+                Progress->GetTotalRaceTime();
+
+        Rankings.Add({Car, Score});
+    }
+
+    Rankings.Sort([](const FCarRanking& A, const FCarRanking& B)
+    {
+        return A.ProgressScore > B.ProgressScore;
+    });
+
+    for (int32 Index = 0; Index < Rankings.Num(); ++Index)
+    {
+        if (UFormulaRaceProgressComponent* Progress = Rankings[Index].Car->GetRaceProgress())
+            Progress->SetRacePosition(Index + 1);
     }
 }
 
