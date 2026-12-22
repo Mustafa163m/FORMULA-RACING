@@ -25,6 +25,7 @@ void UFormulaRaceProgressComponent::StartRace()
 {
     CurrentLap = 1;
     ExpectedCheckpoint = 0;
+    RacePosition = 0;
     CurrentLapTime = 0.0f;
     TotalRaceTime = 0.0f;
     BestLapTime = 0.0f;
