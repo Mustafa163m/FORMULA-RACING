@@ -68,7 +68,6 @@ UButton* UFormulaRaceHUDWidget::CreateControlButton(
     Label->SetColorAndOpacity(FSlateColor(FLinearColor::White));
     FSlateFontInfo Font = Label->GetFont();
     Font.Size = 18;
-    Font.Typeface = FName(TEXT("Bold"));
     Label->SetFont(Font);
     Button->AddChild(Label);
 
