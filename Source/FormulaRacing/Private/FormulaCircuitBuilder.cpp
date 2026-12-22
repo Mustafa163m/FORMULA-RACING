@@ -137,6 +137,7 @@ void AFormulaCircuitBuilder::BeginPlay()
     {
         if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(Actor))
         {
+            Car->SetVehicleMesh(CarBodyMesh);
             if (UFormulaRaceProgressComponent* Progress = Car->GetRaceProgress())
                 Progress->CheckpointsPerLap = CheckpointCount;
         }
