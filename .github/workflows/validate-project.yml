@@ -1,0 +1,33 @@
+name: Validate FORMULA RACING source
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "FormulaRacing.uproject"
+      - "Config/**"
+      - "Source/**"
+      - "Tools/**"
+      - ".github/workflows/validate-project.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Unreal project descriptor
+        run: python -m json.tool FormulaRacing.uproject > /dev/null
+
+      - name: Validate project automation scripts
+        run: python -m compileall -q Tools
+
+      - name: Check patch whitespace
+        run: git diff --check HEAD^ HEAD
+
+      - name: Report build boundary
+        run: |
+          echo "Static project checks passed."
+          echo "This job does not compile Unreal C++; a matching Unreal Engine installation is required."
