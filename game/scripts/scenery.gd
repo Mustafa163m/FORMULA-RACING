@@ -268,7 +268,16 @@ static func _trees(track: Track) -> void:
 	rng.seed = 23
 	var places: Array[Transform3D] = []
 	var tries := 0
-	while places.size() < 650 and tries < 6000:
+	# keep the forest within a triangle budget that a phone can draw
+	var triangles := 0
+	for part: Array in parts:
+		var mesh := part[0] as ArrayMesh
+		if mesh:
+			for surface in mesh.get_surface_count():
+				triangles += mesh.surface_get_array_index_len(surface) / 3
+	var wanted := clampi(900000 / maxi(triangles, 1), 60, 650)
+	print("tree triangles ", triangles, ", trees ", wanted)
+	while places.size() < wanted and tries < 6000:
 		tries += 1
 		var i := rng.randi() % track.count
 		var dir := -1.0 if rng.randf() < 0.5 else 1.0

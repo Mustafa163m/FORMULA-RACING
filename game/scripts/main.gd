@@ -26,6 +26,7 @@ func _ready() -> void:
 	_load_settings()
 	_build_world()
 	if "--sim" in OS.get_cmdline_user_args():
+		set_physics_process(false)
 		_simulate()
 		return
 	add_child(camera)
@@ -217,6 +218,8 @@ func _on_radio(id: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if _shots != "" and Engine.get_physics_frames() % 60 == 0:
+		printerr("sim second %.0f, drawn frames %d, wall %d ms" % [_clock, Engine.get_frames_drawn(), Time.get_ticks_msec()])
 	if state == State.RACE:
 		var car := race.player
 		car.steer = hud.steer

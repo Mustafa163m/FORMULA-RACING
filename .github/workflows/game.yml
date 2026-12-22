@@ -95,11 +95,18 @@ jobs:
           mkdir -p ci-out
           "$G" --headless --path game --import > ci-out/import.log 2>&1 || true
           timeout 600 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
-          timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path game --resolution 1280x590 --fixed-fps 15 --audio-driver Dummy -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 || true
+          shoot() {
+            timeout "$1" xvfb-run -a -s "-screen 0 1280x720x24" stdbuf -oL -eL "$G" --path game --resolution 960x443 --fixed-fps 10 --audio-driver Dummy "${@:2}" -- --shots="$PWD/ci-out"
+          }
+          shoot 600 > ci-out/run.log 2>&1 || echo "vulkan exit $?" >> ci-out/run.log
+          if [ ! -f ci-out/3-racing.png ]; then
+            echo "Mobile renderer too slow or stuck under software Vulkan; drawing with OpenGL" >> ci-out/run.log
+            shoot 900 --rendering-method gl_compatibility --rendering-driver opengl3 > ci-out/run-gl.log 2>&1 || echo "gl exit $?" >> ci-out/run-gl.log
+          fi
           cp game/assets/icon.png ci-out/
       - name: The game must load, race and draw
         run: |
-          if grep -E "SCRIPT ERROR|Parse Error" ci-out/sim.log ci-out/run.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error" ci-out/*.log; then exit 1; fi
           grep -q "SIM track length" ci-out/sim.log
           test -f ci-out/3-racing.png
       - name: Save results
