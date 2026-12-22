@@ -16,6 +16,16 @@ AFormulaCheckpoint::AFormulaCheckpoint()
     Trigger->OnComponentBeginOverlap.AddDynamic(this, &AFormulaCheckpoint::HandleOverlap);
 }
 
+void AFormulaCheckpoint::SetHalfWidth(float HalfWidth)
+{
+    if (Trigger)
+    {
+        FVector Extent = Trigger->GetUnscaledBoxExtent();
+        Extent.Y = FMath::Max(100.0f, HalfWidth);
+        Trigger->SetBoxExtent(Extent, true);
+    }
+}
+
 void AFormulaCheckpoint::HandleOverlap(
     UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
     UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep,
