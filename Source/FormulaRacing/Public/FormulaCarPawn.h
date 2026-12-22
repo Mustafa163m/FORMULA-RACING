@@ -61,11 +61,11 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Vehicle|Tyres", meta=(ClampMin="0.1"))
     float LongitudinalGrip = 1.75f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Vehicle|Powertrain", meta=(ClampMin="0.0"))
-    float PeakDriveForce = 185000.0f;
+    float PeakDriveForce = 1250000.0f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Vehicle|Powertrain", meta=(ClampMin="0.0"))
-    float PeakBrakeForce = 260000.0f;
+    float PeakBrakeForce = 1500000.0f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Vehicle|Aerodynamics", meta=(ClampMin="0.0"))
-    float DownforceCoefficient = 1.65f;
+    float DownforceCoefficient = 3.5f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Vehicle|Aerodynamics", meta=(ClampMin="0.0"))
     float DragCoefficient = 0.00042f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Vehicle|Steering", meta=(ClampMin="0.0", ClampMax="45.0"))
@@ -85,5 +85,4 @@ private:
     float SteeringInput = 0.0f;
     float BrakeInput = 0.0f;
     bool bHandbrake = false;
-    TArray<float> PreviousSuspensionLengths;
 };
