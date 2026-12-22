@@ -6,7 +6,7 @@ Run inside Unreal Editor 5.8 after the C++ project has compiled:
 The script refuses to overwrite an existing level. It requires one imported
 straight track mesh and the tevy formula car static mesh.
 """
-import math
+import os
 import unreal
 
 MAP_PATH = "/Game/Maps/GrandPrixCircuit"
@@ -168,7 +168,20 @@ sky_light_component.set_editor_property("real_time_capture", True)
 if not level_editor.save_current_level():
     raise RuntimeError("Unreal could not save " + MAP_PATH)
 
+# Point the project at the generated map for the next editor/game launch.
+config_path = os.path.join(unreal.Paths.project_dir(), "Config", "DefaultEngine.ini")
+with open(config_path, "w", encoding="utf-8") as config_file:
+    config_file.write(
+        "[/Script/EngineSettings.GameMapsSettings]\\n"
+        "EditorStartupMap=%s\\n"
+        "GameDefaultMap=%s\\n"
+        "GlobalDefaultGameMode=/Script/FormulaRacing.FormulaRacingGameMode\\n\\n"
+        "[/Script/Engine.Engine]\\n"
+        "bUseFixedFrameRate=False\\n" % (MAP_PATH, MAP_PATH)
+    )
+
 print("Created " + MAP_PATH)
+print("Restart Unreal Editor once so the generated default-map setting is reloaded.")
 print("Vehicle mesh: " + vehicle_path)
 print("Track module: " + track_path)
 print("Grid: 1 player + %d spline-following opponents" % len(grid))
