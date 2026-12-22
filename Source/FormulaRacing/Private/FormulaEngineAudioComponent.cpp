@@ -20,7 +20,7 @@ void UFormulaEngineAudioComponent::BeginPlay()
         EngineAudio = UGameplayStatics::SpawnSoundAttached(
             EngineLoopSound, GetOwner()->GetRootComponent(), NAME_None,
             FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-            true, 0.65f, 0.8f, 0.0f, nullptr, nullptr, false, true);
+            true, 0.65f, 0.8f, 0.0f, nullptr, nullptr, false);
     }
 
     if (TyreSkidSound && GetOwner() && GetOwner()->GetRootComponent())
