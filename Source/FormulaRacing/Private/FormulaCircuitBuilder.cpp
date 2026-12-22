@@ -1,0 +1,100 @@
+#include "FormulaCircuitBuilder.h"
+#include "FormulaCheckpoint.h"
+#include "Components/SplineComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+
+AFormulaCircuitBuilder::AFormulaCircuitBuilder()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    RacingLine = CreateDefaultSubobject<USplineComponent>(TEXT("CircuitCentreLine"));
+    SetRootComponent(RacingLine);
+    RacingLine->SetClosedLoop(true);
+    Tags.AddUnique(TEXT("RacingLine"));
+}
+
+void AFormulaCircuitBuilder::ClearGeneratedTrack()
+{
+    for (USplineMeshComponent* MeshComponent : GeneratedTrackMeshes)
+    {
+        if (IsValid(MeshComponent))
+            MeshComponent->DestroyComponent();
+    }
+    GeneratedTrackMeshes.Reset();
+}
+
+void AFormulaCircuitBuilder::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    ClearGeneratedTrack();
+
+    if (!bGenerateTrackSurface || !TrackSegmentMesh || !RacingLine ||
+        RacingLine->GetNumberOfSplinePoints() < 3)
+        return;
+
+    const int32 SegmentCount = RacingLine->GetNumberOfSplineSegments();
+    const int32 PointCount = RacingLine->GetNumberOfSplinePoints();
+
+    for (int32 SegmentIndex = 0; SegmentIndex < SegmentCount; ++SegmentIndex)
+    {
+        const int32 EndIndex = (SegmentIndex + 1) % PointCount;
+        const FVector StartPosition = RacingLine->GetLocationAtSplinePoint(
+            SegmentIndex, ESplineCoordinateSpace::Local);
+        const FVector EndPosition = RacingLine->GetLocationAtSplinePoint(
+            EndIndex, ESplineCoordinateSpace::Local);
+        const FVector StartTangent = RacingLine->GetTangentAtSplinePoint(
+            SegmentIndex, ESplineCoordinateSpace::Local);
+        const FVector EndTangent = RacingLine->GetTangentAtSplinePoint(
+            EndIndex, ESplineCoordinateSpace::Local);
+
+        USplineMeshComponent* Segment = NewObject<USplineMeshComponent>(this);
+        Segment->SetMobility(EComponentMobility::Static);
+        Segment->SetupAttachment(RacingLine);
+        Segment->SetStaticMesh(TrackSegmentMesh);
+        Segment->SetForwardAxis(MeshForwardAxis, true);
+        Segment->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        Segment->SetCollisionProfileName(TEXT("BlockAll"));
+        Segment->SetStartAndEnd(StartPosition, StartTangent, EndPosition, EndTangent, true);
+        AddInstanceComponent(Segment);
+        Segment->RegisterComponent();
+        GeneratedTrackMeshes.Add(Segment);
+    }
+}
+
+void AFormulaCircuitBuilder::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (!RacingLine || RacingLine->GetSplineLength() <= SMALL_NUMBER || CheckpointCount <= 0)
+        return;
+
+    for (AFormulaCheckpoint* Existing : GeneratedCheckpoints)
+    {
+        if (IsValid(Existing))
+            Existing->Destroy();
+    }
+    GeneratedCheckpoints.Reset();
+
+    const float TrackLength = RacingLine->GetSplineLength();
+    for (int32 Index = 0; Index < CheckpointCount; ++Index)
+    {
+        const float Distance = TrackLength * static_cast<float>(Index) /
+            static_cast<float>(CheckpointCount);
+        const FVector Location = RacingLine->GetLocationAtDistanceAlongSpline(
+            Distance, ESplineCoordinateSpace::World);
+        const FRotator Rotation = RacingLine->GetRotationAtDistanceAlongSpline(
+            Distance, ESplineCoordinateSpace::World);
+
+        FActorSpawnParameters SpawnParams;
+        SpawnParams.Owner = this;
+        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        AFormulaCheckpoint* Gate = GetWorld()->SpawnActor<AFormulaCheckpoint>(
+            AFormulaCheckpoint::StaticClass(), Location, Rotation, SpawnParams);
+        if (Gate)
+        {
+            Gate->SetCheckpointIndex(Index);
+            Gate->SetHalfWidth(CheckpointHalfWidth);
+            GeneratedCheckpoints.Add(Gate);
+        }
+    }
+}
