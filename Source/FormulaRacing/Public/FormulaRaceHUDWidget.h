@@ -29,9 +29,12 @@ protected:
 
 private:
     UButton* CreateControlButton(const FText& Caption, const FAnchors& Anchors, const FMargin& Offsets);
-    void SetSteering(float Value);
+    void UpdateSteering();
 
     TObjectPtr<UCanvasPanel> RootCanvas;
     TObjectPtr<UTextBlock> SpeedText;
     TObjectPtr<UTextBlock> LapText;
+    TObjectPtr<UTextBlock> PositionText;
+    bool bLeftHeld = false;
+    bool bRightHeld = false;
 };
