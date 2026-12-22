@@ -55,10 +55,10 @@ AFormulaCarPawn::AFormulaCarPawn()
 void AFormulaCarPawn::BeginPlay()
 {
     Super::BeginPlay();
-    if (VehicleBody && VehicleBody->IsSimulatingPhysics())
+    if (ChassisCollider && ChassisCollider->IsSimulatingPhysics())
     {
-        VehicleBody->SetMassOverrideInKg(NAME_None, 798.0f, true);
-        VehicleBody->WakeAllRigidBodies();
+        ChassisCollider->SetMassOverrideInKg(NAME_None, 798.0f, true);
+        ChassisCollider->WakeAllRigidBodies();
     }
 }
 
@@ -87,8 +87,8 @@ void AFormulaCarPawn::Tick(float DeltaSeconds)
 
     // Mild yaw damping prevents endless spin without cancelling normal rotation.
     const FVector AngularVelocity = ChassisCollider->GetPhysicsAngularVelocityInRadians();
-    const float YawRate = FVector::DotProduct(AngularVelocity, VehicleBody->GetUpVector());
-    ChassisCollider->AddTorqueInRadians(-VehicleBody->GetUpVector() * YawRate * 180000.0f);
+    const float YawRate = FVector::DotProduct(AngularVelocity, ChassisCollider->GetUpVector());
+    ChassisCollider->AddTorqueInRadians(-ChassisCollider->GetUpVector() * YawRate * 180000.0f);
 }
 
 void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
@@ -96,7 +96,7 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
     if (!WheelAnchors.IsValidIndex(WheelIndex))
         return;
 
-    const FVector Up = VehicleBody->GetUpVector();
+    const FVector Up = ChassisCollider->GetUpVector();
     const FVector Anchor = ChassisCollider->GetComponentTransform().TransformPosition(WheelAnchors[WheelIndex]);
     const FVector TraceEnd = Anchor - Up * (SuspensionRestLength + WheelRadius + 8.0f);
 
@@ -160,7 +160,7 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
         LongitudinalForce *= Scale;
     }
 
-    VehicleBody->AddForceAtLocation(
+    ChassisCollider->AddForceAtLocation(
         TireForward * LongitudinalForce + TireRight * LateralForce,
         Hit.ImpactPoint);
 }
