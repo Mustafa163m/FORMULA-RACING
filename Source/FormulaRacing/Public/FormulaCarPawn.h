@@ -5,6 +5,8 @@
 #include "FormulaCarPawn.generated.h"
 
 class UStaticMeshComponent;
+class UBoxComponent;
+class UStaticMesh;
 class USpringArmComponent;
 class UCameraComponent;
 class UFormulaRaceProgressComponent;
@@ -22,6 +24,7 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
     UFUNCTION(BlueprintCallable, Category="Driving") void SetThrottleInput(float Value);
+    void SetVehicleMesh(UStaticMesh* Mesh);
     UFUNCTION(BlueprintCallable, Category="Driving") void SetSteeringInput(float Value);
     UFUNCTION(BlueprintCallable, Category="Driving") void SetBrakeInput(float Value);
     UFUNCTION(BlueprintCallable, Category="Driving") void SetHandbrakeInput(bool bPressed);
@@ -33,6 +36,8 @@ public:
 protected:
     virtual void BeginPlay() override;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle")
+    TObjectPtr<UBoxComponent> ChassisCollider;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle")
     TObjectPtr<UStaticMeshComponent> VehicleBody;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
