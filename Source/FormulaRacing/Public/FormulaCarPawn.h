@@ -8,6 +8,7 @@ class UStaticMeshComponent;
 class USpringArmComponent;
 class UCameraComponent;
 class UFormulaRaceProgressComponent;
+class UFormulaEngineAudioComponent;
 
 /** Four-contact-point formula car chassis simulation. Assign a licensed vehicle mesh in a Blueprint child. */
 UCLASS()
@@ -38,6 +39,8 @@ protected:
     TObjectPtr<USpringArmComponent> CameraBoom;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Race")
     TObjectPtr<UFormulaRaceProgressComponent> RaceProgress;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Audio")
+    TObjectPtr<UFormulaEngineAudioComponent> EngineAudioDynamics;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
 
