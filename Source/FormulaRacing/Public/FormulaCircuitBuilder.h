@@ -43,6 +43,9 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Build")
     bool bGenerateTrackSurface = true;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Build", meta=(ClampMin="500.0", ClampMax="5000.0"))
+    float TrackMeshSegmentLength = 2000.0f;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Race", meta=(ClampMin="1", ClampMax="12"))
     int32 CheckpointCount = 3;
 
