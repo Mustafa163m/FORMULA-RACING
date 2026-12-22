@@ -48,6 +48,21 @@ track_mesh, track_path = find_static_mesh(
     CIRCUIT_ASSET_ROOT, ["straight20", "straight_20", "straight", "track_straight"]
 )
 
+# The track is static world geometry; use its triangle mesh for collision against
+# the cars' simple box chassis. The moving cars themselves do not use complex collision.
+body_setup = track_mesh.get_editor_property("body_setup")
+if not body_setup:
+    track_mesh.create_body_setup()
+    body_setup = track_mesh.get_editor_property("body_setup")
+if not body_setup:
+    raise RuntimeError("Could not create collision setup for the imported track mesh.")
+body_setup.set_editor_property(
+    "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+)
+body_setup.modify()
+track_mesh.modify()
+unreal.EditorAssetLibrary.save_loaded_asset(track_mesh)
+
 level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 if not level_editor.new_level(MAP_PATH):
     raise RuntimeError("Unreal could not create " + MAP_PATH)
