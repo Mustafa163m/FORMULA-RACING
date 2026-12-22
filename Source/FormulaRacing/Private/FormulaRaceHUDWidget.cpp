@@ -27,6 +27,19 @@ void UFormulaRaceHUDWidget::NativeConstruct()
         Slot->SetOffsets(FMargin(32.0f, 26.0f, 280.0f, 54.0f));
     }
 
+    PositionText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PositionReadout"));
+    PositionText->SetText(FText::FromString(TEXT("P 01")));
+    PositionText->SetColorAndOpacity(FSlateColor(FLinearColor(1.0f, 0.78f, 0.18f, 1.0f)));
+    FSlateFontInfo PositionFont = PositionText->GetFont();
+    PositionFont.Size = 30;
+    PositionText->SetFont(PositionFont);
+    if (UCanvasPanelSlot* Slot = RootCanvas->AddChildToCanvas(PositionText))
+    {
+        Slot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
+        Slot->SetAlignment(FVector2D(1.0f, 0.0f));
+        Slot->SetOffsets(FMargin(-30.0f, 28.0f, 130.0f, 50.0f));
+    }
+
     LapText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("LapReadout"));
     LapText->SetText(FText::FromString(TEXT("LAP 1 / 5   |   00:00.000")));
     LapText->SetColorAndOpacity(FSlateColor(FLinearColor(0.88f, 0.92f, 1.0f, 1.0f)));
@@ -43,7 +56,7 @@ void UFormulaRaceHUDWidget::NativeConstruct()
     LeftButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::LeftPressed);
     LeftButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::LeftReleased);
 
-    UButton* RightButton = CreateControlButton(FText::FromString(TEXT("RIGHT")), FAnchors(0.0f, 1.0f), FMargin(154.0f, -126.0f, 112.0f, 92.0f));
+    UButton* RightButton = CreateControlButton(FText::FromString(TEXT("RIGHT")), FAnchors(0.0f, 1.0f, 0.0f, 1.0f), FMargin(154.0f, -126.0f, 112.0f, 92.0f));
     RightButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::RightPressed);
     RightButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::RightReleased);
 
@@ -51,7 +64,7 @@ void UFormulaRaceHUDWidget::NativeConstruct()
     BrakeButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::BrakePressed);
     BrakeButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::BrakeReleased);
 
-    UButton* ThrottleButton = CreateControlButton(FText::FromString(TEXT("THROTTLE")), FAnchors(1.0f, 1.0f), FMargin(-148.0f, -126.0f, 120.0f, 92.0f));
+    UButton* ThrottleButton = CreateControlButton(FText::FromString(TEXT("THROTTLE")), FAnchors(1.0f, 1.0f, 1.0f, 1.0f), FMargin(-148.0f, -126.0f, 120.0f, 92.0f));
     ThrottleButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottlePressed);
     ThrottleButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottleReleased);
 }
@@ -90,9 +103,12 @@ void UFormulaRaceHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
     if (SpeedText)
         SpeedText->SetText(FText::FromString(FString::Printf(TEXT("%03.0f KM/H"), Car->GetSpeedKPH())));
 
+    const UFormulaRaceProgressComponent* Progress = Car->GetRaceProgress();
+    if (PositionText && Progress)
+        PositionText->SetText(FText::FromString(FString::Printf(TEXT("P %02d"), Progress->GetRacePosition())));
+
     if (LapText)
     {
-        const UFormulaRaceProgressComponent* Progress = Car->GetRaceProgress();
         if (Progress)
         {
             const float Time = Progress->GetCurrentLapTime();
@@ -105,15 +121,15 @@ void UFormulaRaceHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
     }
 }
 
-void UFormulaRaceHUDWidget::SetSteering(float Value)
+void UFormulaRaceHUDWidget::UpdateSteering()
 {
     if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(GetOwningPlayerPawn()))
-        Car->SetSteeringInput(Value);
+        Car->SetSteeringInput((bRightHeld ? 1.0f : 0.0f) - (bLeftHeld ? 1.0f : 0.0f));
 }
-void UFormulaRaceHUDWidget::LeftPressed() { SetSteering(-1.0f); }
-void UFormulaRaceHUDWidget::LeftReleased() { if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(GetOwningPlayerPawn())) Car->SetSteeringInput(0.0f); }
-void UFormulaRaceHUDWidget::RightPressed() { SetSteering(1.0f); }
-void UFormulaRaceHUDWidget::RightReleased() { if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(GetOwningPlayerPawn())) Car->SetSteeringInput(0.0f); }
+void UFormulaRaceHUDWidget::LeftPressed() { bLeftHeld = true; UpdateSteering(); }
+void UFormulaRaceHUDWidget::LeftReleased() { bLeftHeld = false; UpdateSteering(); }
+void UFormulaRaceHUDWidget::RightPressed() { bRightHeld = true; UpdateSteering(); }
+void UFormulaRaceHUDWidget::RightReleased() { bRightHeld = false; UpdateSteering(); }
 void UFormulaRaceHUDWidget::ThrottlePressed() { if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(GetOwningPlayerPawn())) Car->SetThrottleInput(1.0f); }
 void UFormulaRaceHUDWidget::ThrottleReleased() { if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(GetOwningPlayerPawn())) Car->SetThrottleInput(0.0f); }
 void UFormulaRaceHUDWidget::BrakePressed() { if (AFormulaCarPawn* Car = Cast<AFormulaCarPawn>(GetOwningPlayerPawn())) Car->SetBrakeInput(1.0f); }
