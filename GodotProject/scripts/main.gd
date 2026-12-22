@@ -22,7 +22,7 @@ func _physics_process(delta: float) -> void:
 	if car == null:
 		return
 	car.throttle_input = 1.0 if touch_state.throttle else 0.0
-	car.steer_input = float(touch_state.right) - float(touch_state.left)
+	car.steer_input = (1.0 if touch_state.right else 0.0) - (1.0 if touch_state.left else 0.0)
 	car.braking = touch_state.brake
 	lap_time += delta
 	if speed_label:
@@ -57,6 +57,14 @@ func _build_world() -> void:
 	ground.material_override = grass
 	ground.position.y = -0.12
 	add_child(ground)
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "GroundCollision"
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := WorldBoundaryShape3D.new()
+	ground_shape.plane = Plane(Vector3.UP, -0.12)
+	ground_collision.shape = ground_shape
+	ground_body.add_child(ground_collision)
+	add_child(ground_body)
 
 func _build_track() -> void:
 	# Oval road generated from a centerline, using a mobile-friendly untextured mesh.
@@ -148,7 +156,7 @@ func _spawn_car() -> void:
 	car = CAR_SCRIPT.new()
 	car.name = "PlayerFormulaCar"
 	car.position = Vector3(72, 1.2, -5)
-	car.rotation.y = PI / 2.0
+	car.rotation.y = PI
 	add_child(car)
 	camera = Camera3D.new()
 	camera.current = true
@@ -182,7 +190,9 @@ func _make_hold_button(parent: Control, caption: String, offset: Vector2, size: 
 	var button := Button.new()
 	button.text = caption
 	button.size = size
-	button.position = Vector2(offset.x, get_viewport().get_visible_rect().size.y + offset.y)
+	var screen_size := get_viewport().get_visible_rect().size
+	var button_x := offset.x if key == "left" or key == "right" else screen_size.x + offset.x
+	button.position = Vector2(button_x, screen_size.y + offset.y)
 	button.add_theme_font_size_override("font_size", 19)
 	button.modulate = Color(1, 1, 1, 0.88)
 	parent.add_child(button)
