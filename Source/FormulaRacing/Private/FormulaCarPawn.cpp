@@ -3,6 +3,8 @@
 #include "FormulaEngineAudioComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/BoxComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
@@ -12,18 +14,24 @@ AFormulaCarPawn::AFormulaCarPawn()
 {
     PrimaryActorTick.bCanEverTick = true;
 
-    VehicleBody = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Chassis"));
-    SetRootComponent(VehicleBody);
-    VehicleBody->SetSimulatePhysics(true);
-    VehicleBody->SetLinearDamping(0.035f);
-    VehicleBody->SetAngularDamping(0.75f);
-    VehicleBody->SetCollisionProfileName(TEXT("PhysicsActor"));
-    VehicleBody->SetNotifyRigidBodyCollision(true);
+    ChassisCollider = CreateDefaultSubobject<UBoxComponent>(TEXT("ChassisCollider"));
+    SetRootComponent(ChassisCollider);
+    ChassisCollider->SetBoxExtent(FVector(215.0f, 92.0f, 48.0f));
+    ChassisCollider->SetSimulatePhysics(true);
+    ChassisCollider->SetLinearDamping(0.035f);
+    ChassisCollider->SetAngularDamping(0.75f);
+    ChassisCollider->SetCollisionProfileName(TEXT("PhysicsActor"));
+    ChassisCollider->SetNotifyRigidBodyCollision(true);
+
+    VehicleBody = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("VehicleVisual"));
+    VehicleBody->SetupAttachment(ChassisCollider);
+    VehicleBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
     RaceProgress = CreateDefaultSubobject<UFormulaRaceProgressComponent>(TEXT("RaceProgress"));
     EngineAudioDynamics = CreateDefaultSubobject<UFormulaEngineAudioComponent>(TEXT("EngineAudioDynamics"));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("ChaseCameraBoom"));
-    CameraBoom->SetupAttachment(VehicleBody);
+    CameraBoom->SetupAttachment(ChassisCollider);
     CameraBoom->TargetArmLength = 720.0f;
     CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, 190.0f));
     CameraBoom->SetRelativeRotation(FRotator(-10.0f, 0.0f, 0.0f));
@@ -57,30 +65,30 @@ void AFormulaCarPawn::BeginPlay()
 void AFormulaCarPawn::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (!VehicleBody || !VehicleBody->IsSimulatingPhysics() || DeltaSeconds <= SMALL_NUMBER)
+    if (!ChassisCollider || !ChassisCollider->IsSimulatingPhysics() || DeltaSeconds <= SMALL_NUMBER)
         return;
 
     for (int32 WheelIndex = 0; WheelIndex < WheelAnchors.Num(); ++WheelIndex)
         SimulateWheel(WheelIndex, DeltaSeconds);
 
-    const FVector Velocity = VehicleBody->GetPhysicsLinearVelocity();
+    const FVector Velocity = ChassisCollider->GetPhysicsLinearVelocity();
     const float Speed = Velocity.Size();
 
     // Aerodynamic load and drag are applied to the chassis centre of pressure.
     if (Speed > 100.0f)
     {
         const float SpeedSquared = Speed * Speed;
-        const FVector AeroForce = -VehicleBody->GetUpVector() *
+        const FVector AeroForce = -ChassisCollider->GetUpVector() *
             SpeedSquared * DownforceCoefficient * 0.001f;
         const FVector DragForce = -Velocity.GetSafeNormal() *
             SpeedSquared * DragCoefficient;
-        VehicleBody->AddForce(AeroForce + DragForce);
+        ChassisCollider->AddForce(AeroForce + DragForce);
     }
 
     // Mild yaw damping prevents endless spin without cancelling normal rotation.
-    const FVector AngularVelocity = VehicleBody->GetPhysicsAngularVelocityInRadians();
+    const FVector AngularVelocity = ChassisCollider->GetPhysicsAngularVelocityInRadians();
     const float YawRate = FVector::DotProduct(AngularVelocity, VehicleBody->GetUpVector());
-    VehicleBody->AddTorqueInRadians(-VehicleBody->GetUpVector() * YawRate * 180000.0f);
+    ChassisCollider->AddTorqueInRadians(-VehicleBody->GetUpVector() * YawRate * 180000.0f);
 }
 
 void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
@@ -89,7 +97,7 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
         return;
 
     const FVector Up = VehicleBody->GetUpVector();
-    const FVector Anchor = VehicleBody->GetComponentTransform().TransformPosition(WheelAnchors[WheelIndex]);
+    const FVector Anchor = ChassisCollider->GetComponentTransform().TransformPosition(WheelAnchors[WheelIndex]);
     const FVector TraceEnd = Anchor - Up * (SuspensionRestLength + WheelRadius + 8.0f);
 
     FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(FormulaWheelSuspension), false, this);
@@ -104,12 +112,12 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
 
     const float SuspensionLength = FMath::Clamp(Hit.Distance - WheelRadius, 0.0f, SuspensionRestLength + 8.0f);
     const float Compression = FMath::Max(0.0f, SuspensionRestLength - SuspensionLength);
-    const FVector PointVelocity = VehicleBody->GetPhysicsLinearVelocityAtPoint(Hit.ImpactPoint);
+    const FVector PointVelocity = ChassisCollider->GetPhysicsLinearVelocityAtPoint(Hit.ImpactPoint);
     const float SuspensionVelocity = FVector::DotProduct(PointVelocity, Up);
     const float SpringForce = FMath::Max(0.0f,
         Compression * SuspensionSpringRate - SuspensionVelocity * SuspensionDamping);
     const FVector NormalForce = Hit.ImpactNormal * SpringForce;
-    VehicleBody->AddForceAtLocation(NormalForce, Hit.ImpactPoint);
+    ChassisCollider->AddForceAtLocation(NormalForce, Hit.ImpactPoint);
 
     const bool bFrontAxle = WheelIndex < 2;
     const float SteeringAngle = bFrontAxle
@@ -117,7 +125,7 @@ void AFormulaCarPawn::SimulateWheel(int32 WheelIndex, float DeltaSeconds)
             FMath::Clamp(GetSpeedKPH() / 320.0f, 0.0f, 1.0f))
         : 0.0f;
     const FQuat SteerRotation(Up, FMath::DegreesToRadians(SteeringAngle));
-    const FVector TireForward = SteerRotation.RotateVector(VehicleBody->GetForwardVector()).GetSafeNormal();
+    const FVector TireForward = SteerRotation.RotateVector(ChassisCollider->GetForwardVector()).GetSafeNormal();
     const FVector TireRight = FVector::CrossProduct(Up, TireForward).GetSafeNormal();
 
     const float ForwardSpeed = FVector::DotProduct(PointVelocity, TireForward);
@@ -173,6 +181,12 @@ void AFormulaCarPawn::ApplyBrake(float Value) { SetBrakeInput(Value); }
 void AFormulaCarPawn::ApplyHandbrakePressed() { SetHandbrakeInput(true); }
 void AFormulaCarPawn::ApplyHandbrakeReleased() { SetHandbrakeInput(false); }
 
+void AFormulaCarPawn::SetVehicleMesh(UStaticMesh* Mesh)
+{
+    if (VehicleBody && Mesh)
+        VehicleBody->SetStaticMesh(Mesh);
+}
+
 void AFormulaCarPawn::SetThrottleInput(float Value)
 {
     ThrottleInput = FMath::Clamp(Value, 0.0f, 1.0f);
@@ -195,5 +209,5 @@ void AFormulaCarPawn::SetHandbrakeInput(bool bPressed)
 
 float AFormulaCarPawn::GetSpeedKPH() const
 {
-    return VehicleBody ? VehicleBody->GetPhysicsLinearVelocity().Size() * 0.036f : 0.0f;
+    return ChassisCollider ? ChassisCollider->GetPhysicsLinearVelocity().Size() * 0.036f : 0.0f;
 }
