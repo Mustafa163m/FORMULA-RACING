@@ -9,7 +9,6 @@
 void UFormulaRaceHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
-
     if (!WidgetTree)
         return;
 
@@ -19,7 +18,6 @@ void UFormulaRaceHUDWidget::NativeConstruct()
     SpeedText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("SpeedReadout"));
     SpeedText->SetText(FText::FromString(TEXT("000 KM/H")));
     SpeedText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
-    SpeedText->SetJustification(ETextJustify::Left);
     FSlateFontInfo SpeedFont = SpeedText->GetFont();
     SpeedFont.Size = 34;
     SpeedText->SetFont(SpeedFont);
@@ -30,7 +28,7 @@ void UFormulaRaceHUDWidget::NativeConstruct()
     }
 
     LapText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("LapReadout"));
-    LapText->SetText(FText::FromString(TEXT("LAP 1 / 5   •   00:00.000")));
+    LapText->SetText(FText::FromString(TEXT("LAP 1 / 5   |   00:00.000")));
     LapText->SetColorAndOpacity(FSlateColor(FLinearColor(0.88f, 0.92f, 1.0f, 1.0f)));
     FSlateFontInfo LapFont = LapText->GetFont();
     LapFont.Size = 19;
@@ -41,22 +39,21 @@ void UFormulaRaceHUDWidget::NativeConstruct()
         Slot->SetOffsets(FMargin(34.0f, 78.0f, 360.0f, 38.0f));
     }
 
-    CreateControlButton(FText::FromString(TEXT("LEFT")), FAnchors(0.0f, 1.0f), FMargin(28.0f, -34.0f, 112.0f, 92.0f))
-        ->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::LeftPressed);
-    CreateControlButton(FText::FromString(TEXT("RIGHT")), FAnchors(0.0f, 1.0f), FMargin(154.0f, -34.0f, 112.0f, 92.0f))
-        ->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::RightPressed);
-    CreateControlButton(FText::FromString(TEXT("BRAKE")), FAnchors(1.0f, 1.0f), FMargin(-274.0f, -34.0f, 112.0f, 92.0f))
-        ->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::BrakePressed);
-    CreateControlButton(FText::FromString(TEXT("THROTTLE")), FAnchors(1.0f, 1.0f), FMargin(-148.0f, -34.0f, 120.0f, 92.0f))
-        ->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottlePressed);
+    UButton* LeftButton = CreateControlButton(FText::FromString(TEXT("LEFT")), FAnchors(0.0f, 1.0f), FMargin(28.0f, -34.0f, 112.0f, 92.0f));
+    LeftButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::LeftPressed);
+    LeftButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::LeftReleased);
 
-    // Release delegates are bound separately so controls never remain stuck after touch-up.
-    TArray<UButton*> Buttons;
-    RootCanvas->GetAllChildren(Buttons);
-    if (Buttons.IsValidIndex(0)) Buttons[0]->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::LeftReleased);
-    if (Buttons.IsValidIndex(1)) Buttons[1]->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::RightReleased);
-    if (Buttons.IsValidIndex(2)) Buttons[2]->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::BrakeReleased);
-    if (Buttons.IsValidIndex(3)) Buttons[3]->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottleReleased);
+    UButton* RightButton = CreateControlButton(FText::FromString(TEXT("RIGHT")), FAnchors(0.0f, 1.0f), FMargin(154.0f, -34.0f, 112.0f, 92.0f));
+    RightButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::RightPressed);
+    RightButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::RightReleased);
+
+    UButton* BrakeButton = CreateControlButton(FText::FromString(TEXT("BRAKE")), FAnchors(1.0f, 1.0f), FMargin(-274.0f, -34.0f, 112.0f, 92.0f));
+    BrakeButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::BrakePressed);
+    BrakeButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::BrakeReleased);
+
+    UButton* ThrottleButton = CreateControlButton(FText::FromString(TEXT("THROTTLE")), FAnchors(1.0f, 1.0f), FMargin(-148.0f, -34.0f, 120.0f, 92.0f));
+    ThrottleButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottlePressed);
+    ThrottleButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottleReleased);
 }
 
 UButton* UFormulaRaceHUDWidget::CreateControlButton(
@@ -99,13 +96,12 @@ void UFormulaRaceHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
         const UFormulaRaceProgressComponent* Progress = Car->GetRaceProgress();
         if (Progress)
         {
-            const int32 Lap = Progress->GetCurrentLap();
-            const int32 TotalLaps = Progress->TotalLaps;
             const float Time = Progress->GetCurrentLapTime();
             const int32 Minutes = FMath::FloorToInt(Time / 60.0f);
             const float Seconds = FMath::Fmod(Time, 60.0f);
             LapText->SetText(FText::FromString(FString::Printf(
-                TEXT("LAP %d / %d   •   %02d:%06.3f"), Lap, TotalLaps, Minutes, Seconds)));
+                TEXT("LAP %d / %d   |   %02d:%06.3f"),
+                Progress->GetCurrentLap(), Progress->TotalLaps, Minutes, Seconds)));
         }
     }
 }
