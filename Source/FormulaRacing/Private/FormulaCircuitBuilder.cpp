@@ -35,20 +35,22 @@ void AFormulaCircuitBuilder::OnConstruction(const FTransform& Transform)
         RacingLine->GetNumberOfSplinePoints() < 3)
         return;
 
-    const int32 SegmentCount = RacingLine->GetNumberOfSplineSegments();
-    const int32 PointCount = RacingLine->GetNumberOfSplinePoints();
+    const float TrackLength = RacingLine->GetSplineLength();
+    const int32 SegmentCount = FMath::Max(1, FMath::CeilToInt(
+        TrackLength / FMath::Max(500.0f, TrackMeshSegmentLength)));
 
     for (int32 SegmentIndex = 0; SegmentIndex < SegmentCount; ++SegmentIndex)
     {
-        const int32 EndIndex = (SegmentIndex + 1) % PointCount;
-        const FVector StartPosition = RacingLine->GetLocationAtSplinePoint(
-            SegmentIndex, ESplineCoordinateSpace::Local);
-        const FVector EndPosition = RacingLine->GetLocationAtSplinePoint(
-            EndIndex, ESplineCoordinateSpace::Local);
-        const FVector StartTangent = RacingLine->GetTangentAtSplinePoint(
-            SegmentIndex, ESplineCoordinateSpace::Local);
-        const FVector EndTangent = RacingLine->GetTangentAtSplinePoint(
-            EndIndex, ESplineCoordinateSpace::Local);
+        const float StartDistance = TrackLength * static_cast<float>(SegmentIndex) / SegmentCount;
+        const float EndDistance = TrackLength * static_cast<float>(SegmentIndex + 1) / SegmentCount;
+        const FVector StartPosition = RacingLine->GetLocationAtDistanceAlongSpline(
+            StartDistance, ESplineCoordinateSpace::Local);
+        const FVector EndPosition = RacingLine->GetLocationAtDistanceAlongSpline(
+            EndDistance, ESplineCoordinateSpace::Local);
+        const FVector StartTangent = RacingLine->GetTangentAtDistanceAlongSpline(
+            StartDistance, ESplineCoordinateSpace::Local);
+        const FVector EndTangent = RacingLine->GetTangentAtDistanceAlongSpline(
+            EndDistance, ESplineCoordinateSpace::Local);
 
         USplineMeshComponent* Segment = NewObject<USplineMeshComponent>(this);
         Segment->SetMobility(EComponentMobility::Static);
