@@ -18,7 +18,23 @@ env:
   GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every script must compile
+        run: |
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          G="/tmp/godot/Godot_v${GODOT}_linux.x86_64"
+          "$G" --headless --path game --import > /tmp/import.log 2>&1 || true
+          timeout 120 "$G" --headless --path game -s res://lint.gd 2>&1 | tee /tmp/lint.log
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/lint.log; then exit 1; fi
+          grep -q "LINT OK" /tmp/lint.log
+
   assets:
+    needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -81,6 +97,11 @@ jobs:
           timeout 600 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
           timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path game --resolution 1280x590 --fixed-fps 15 --audio-driver Dummy -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 || true
           cp game/assets/icon.png ci-out/
+      - name: The game must load, race and draw
+        run: |
+          if grep -E "SCRIPT ERROR|Parse Error" ci-out/sim.log ci-out/run.log; then exit 1; fi
+          grep -q "SIM track length" ci-out/sim.log
+          test -f ci-out/3-racing.png
       - name: Save results
         if: always()
         run: |
@@ -93,7 +114,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
 
   ios:
-    needs: assets
+    needs: [assets, check]
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -134,6 +155,11 @@ jobs:
         run: |
           APP=$(ls -d build/derived/Build/Products/Release-iphoneos/*.app | head -1)
           /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 27.0" "$APP/Info.plist"
+          # Lets the player open the game's log from the Files app.
+          for key in UIFileSharingEnabled LSSupportsOpeningDocumentsInPlace; do
+            /usr/libexec/PlistBuddy -c "Delete :$key" "$APP/Info.plist" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :$key bool true" "$APP/Info.plist"
+          done
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry FormulaRacing.ipa Payload

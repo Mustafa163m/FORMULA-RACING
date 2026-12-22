@@ -89,7 +89,7 @@ func point_at(s: float, lateral := 0.0) -> Vector3:
 	var f := fposmod(s, length) / step
 	var i := int(f) % count
 	var j := (i + 1) % count
-	var t := f - floor(f)
+	var t := f - floorf(f)
 	return pos[i].lerp(pos[j], t) + side[i].lerp(side[j], t) * lateral
 
 ## Nearest place on the centre line, searching around the previous index.

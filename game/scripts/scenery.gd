@@ -165,13 +165,13 @@ static func _start(track: Track, white: Material) -> void:
 	for s: float in [-1.0, 1.0]:
 		box(track, track.point_at(6.0, s * 10.0) + Vector3(0, 3.5, 0), Vector3(0.5, 7.0, 0.5), steel)
 	box(track, track.point_at(6.0) + Vector3(0, 7.0, 0), Vector3(20.5, 1.1, 0.7), steel)
-	var sign := Label3D.new()
-	sign.text = "FORMULA RACING  •  BABIL GRAND PRIX"
-	sign.font_size = 96
-	sign.pixel_size = 0.007
-	sign.position = track.point_at(6.0) + Vector3(0, 7.0, -0.37)
-	sign.rotation.y = PI
-	track.add_child(sign)
+	var banner := Label3D.new()
+	banner.text = "FORMULA RACING  •  BABIL GRAND PRIX"
+	banner.font_size = 96
+	banner.pixel_size = 0.007
+	banner.position = track.point_at(6.0) + Vector3(0, 7.0, -0.37)
+	banner.rotation.y = PI
+	track.add_child(banner)
 
 static func _stands(track: Track, concrete: Material) -> void:
 	var roof := flat(Color(0.06, 0.1, 0.2), 0.3, 0.6)

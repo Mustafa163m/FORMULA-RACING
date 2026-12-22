@@ -12,6 +12,9 @@ boot_splash/image="res://assets/splash.png"
 [audio]
 general/ios/mix_with_others=true
 
+[debug]
+file_logging/enable_file_logging=true
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=590
