@@ -1,0 +1,54 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Components/SplineMeshComponent.h"
+#include "FormulaCircuitBuilder.generated.h"
+
+class USplineComponent;
+class UStaticMesh;
+class AFormulaCheckpoint;
+
+/** Builds a closed race surface from a licensed modular track mesh along a centre-line spline. */
+UCLASS()
+class FORMULARACING_API AFormulaCircuitBuilder : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AFormulaCircuitBuilder();
+    virtual void OnConstruction(const FTransform& Transform) override;
+    virtual void BeginPlay() override;
+
+    UFUNCTION(BlueprintPure, Category="Circuit")
+    USplineComponent* GetRacingLine() const { return RacingLine; }
+
+protected:
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Circuit")
+    TObjectPtr<USplineComponent> RacingLine;
+
+    /** Assign a straight track module from the imported CC0 circuit kit. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Meshes")
+    TObjectPtr<UStaticMesh> TrackSegmentMesh;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Meshes")
+    TEnumAsByte<ESplineMeshAxis::Type> MeshForwardAxis = ESplineMeshAxis::X;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Build")
+    bool bGenerateTrackSurface = true;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Race", meta=(ClampMin="1", ClampMax="12"))
+    int32 CheckpointCount = 3;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Race", meta=(ClampMin="100.0"))
+    float CheckpointHalfWidth = 1200.0f;
+
+private:
+    void ClearGeneratedTrack();
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<USplineMeshComponent>> GeneratedTrackMeshes;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<AFormulaCheckpoint>> GeneratedCheckpoints;
+};
