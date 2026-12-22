@@ -71,7 +71,7 @@ void AFormulaCarPawn::Tick(float DeltaSeconds)
     {
         const float SpeedSquared = Speed * Speed;
         const FVector AeroForce = -VehicleBody->GetUpVector() *
-            SpeedSquared * DownforceCoefficient * 0.0001f;
+            SpeedSquared * DownforceCoefficient * 0.001f;
         const FVector DragForce = -Velocity.GetSafeNormal() *
             SpeedSquared * DragCoefficient;
         VehicleBody->AddForce(AeroForce + DragForce);
