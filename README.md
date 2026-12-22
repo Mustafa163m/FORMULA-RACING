@@ -1,67 +1,62 @@
 # FORMULA RACING
 
-An original 3D open-wheel racing game project targeting iPhone.
+A mobile-first, original open-wheel circuit racing game built with **Unreal Engine 5.8** and C++.
 
-## Active iOS project
+This repository is being rebuilt as an actual Unreal project. The earlier Swift/SceneKit and Godot experiments are legacy prototypes, not the active game.
 
-The current build target is the native iOS project in `iOS/`, implemented in Swift + SceneKit. It is designed to be built on a GitHub-hosted macOS runner with Xcode; no local Mac is needed to start a cloud build.
+## Engine and iPhone target
 
-The older Unreal and Godot folders are experimental scaffolding from earlier technical explorations. They are not the active iOS build target.
+- Engine: Unreal Engine 5.8.
+- Rendering: Unreal's iOS Metal renderer, with scalable mobile quality tiers.
+- Intended device floor: Apple A13-class hardware and newer.
+- Intended OS floor: iOS 27 and newer.
+- The final iOS 27 SDK/Xcode toolchain and real-device performance still need verification before a distributable IPA can be claimed.
+- Lumen is not part of the iOS rendering plan; Epic documents that Lumen is not supported on iOS. The visual target will use mobile-appropriate baked lighting, reflection captures, material detail, and carefully budgeted dynamic lighting.
 
-## Current prototype scope
+## Implemented C++ foundations
 
-- 3D circuit environment with an oval race surface, curbs and simple scenery
-- Player-controlled open-wheel car with acceleration, braking and steering
-- Chase camera and landscape touch controls
-- Basic opponent car movement
-- Speed and lap HUD
+- Four independent suspension contact points using chassis raycasts.
+- Spring and damper response at each wheel.
+- Per-wheel lateral and longitudinal tyre forces with a combined grip limit.
+- Rear-wheel drive, brake distribution, steering-angle reduction at speed, aerodynamic downforce and drag.
+- Chase camera with position and rotation lag.
+- Spline-following opponent controller with look-ahead steering and corner-speed reduction.
+- Ordered checkpoint validation, lap timing, best-lap tracking and race-finish events.
 
-This is an early playable-prototype codebase, not a finished commercial racing game. The current car, circuit and scenery use procedural placeholder geometry. It does not yet include realistic licensed car models, detailed circuits, recorded engine sounds, announcer voice, full race rules, or production-grade vehicle physics.
+These are source-code systems, not a claim that a complete playable build has been tested. The C++ project still needs to be opened, compiled and tuned in Unreal Editor 5.8; vehicle hardpoints, collision, track spline and Blueprint defaults must be authored and tested.
 
-## Build from GitHub
+## Licensed starter assets
 
-The workflow at `.github/workflows/build-ios.yml` runs on pushes affecting `iOS/` and can also be started manually from the repository's Actions tab.
+Run Tools/ImportLicensedAssets.py inside Unreal Editor 5.8 using Tools → Execute Python Script. It downloads and imports:
+- A modern open-wheel formula car model with 3 LODs from tevy (CC0 1.0).
+- An 83-piece modular formula car and Grand Prix circuit kit from 3DAssets.dev (CC0 1.0).
 
-It:
-1. Starts a GitHub-hosted macOS runner.
-2. Installs XcodeGen and generates the Xcode project from `iOS/project.yml`.
-3. Builds the iOS app for a generic iPhone device target.
-4. Packages an **unsigned IPA** and uploads it as a workflow artifact.
+The script imports the GLB files through Unreal's Interchange pipeline into /Game/Vehicles/Source and /Game/Circuits/Source. The imported models still need to be assembled into the final car Blueprint and a complete race level. See ASSET_CREDITS.md.
 
-The first build must complete successfully before an IPA can be claimed as available. Unsigned output is not directly installable on an iPhone. Device installation requires signing with a compatible Apple certificate and provisioning profile. Keep signing materials private; never commit certificates, passwords, or provisioning profiles to this public repository. GitHub's documented approach is to store signing material in protected Actions secrets.
+## Audio plan
 
-## Downloading the build
+- Engine, transmission, tyre, wind and impact audio: layered in-engine audio/MetaSounds, tuned against speed and throttle telemetry.
+- Race-control and engineer radio: generated through ElevenLabs and stored as local game audio assets. API credentials must remain outside the repository (environment variables or protected CI secrets); never commit API keys.
+- The ElevenLabs audio-generation pipeline is not yet connected or generated in this repository.
 
-After a successful workflow run:
-- Open the repository's **Actions** tab.
-- Open the completed **Build FORMULA RACING iOS** run.
-- Download the `FORMULA-RACING-unsigned-IPA` artifact.
+## Build status
 
-The workflow also publishes the IPA as an asset in a GitHub prerelease named `FORMULA RACING iOS Build N` (tag `ios-build-N`). This is still an **unsigned** build and cannot be installed until signed with a matching certificate and provisioning profile.
+There is no finished Unreal iOS IPA in this repository yet. An Unreal iOS package must be built with the matching Unreal Engine installation, Apple SDK and Xcode toolchain, then tested on real supported iPhones. The previous tiny SceneKit IPA is not the new Unreal game and must not be treated as a release.
 
-## Target and performance
+## Development gates before release
 
-The deployment target is iOS 17.0, so newer iOS versions are included. Performance on A13-class devices must be measured on real hardware before setting final graphics quality or frame-rate promises.
+1. Compile the Unreal C++ project and fix all engine-version/API issues.
+2. Import the licensed assets, create the car Blueprint and build the complete circuit from modular pieces.
+3. Add race grid, countdown, AI field, position/order logic, pit lane and race results.
+4. Add mobile touch controls, HUD, menus, settings and accessibility.
+5. Add engine/tyre/ambience audio and ElevenLabs team-radio clips.
+6. Profile GPU, CPU, memory, thermals and battery on A13-class devices; tune quality tiers.
+7. Verify the iOS 27 SDK/Xcode packaging path and produce a real IPA only after successful device testing.
 
-## Intellectual property and assets
+## Intellectual property
 
-This is an original formula-style racing project, not an official Formula One product. Do not add protected F1/team logos, real team liveries, broadcast graphics, branded circuits, or ripped game assets without permission. Any third-party asset added later must be documented in `ASSET_CREDITS.md` with its license and attribution requirements.
-
-## Roadmap
-
-- [x] Create a native iOS project structure
-- [x] Add a first SceneKit racing prototype
-- [x] Add a cloud macOS build workflow
-- [x] Verify a successful GitHub Actions compile and unsigned IPA packaging
-- [ ] Improve track geometry, barriers, scenery and lighting
-- [x] Add wheel animation, off-track slowdown and lap-finish handling
-- [ ] Add race start, checkpoints, reliable lap counting and results
-- [ ] Add AI opponents with racing lines and difficulty
-- [ ] Add original engine, tire and environment audio
-- [ ] Add properly licensed high-quality vehicle and circuit assets
-- [ ] Profile and optimize on an A13 iPhone
-- [ ] Configure private signing secrets and produce a verified signed IPA
+This is an original formula-style racing game, not an official Formula One product. No official F1, team or sponsor logos, protected liveries, broadcast graphics, commercial-game extracts or real-world circuit assets may be added without permission. Third-party assets must have a redistribution-compatible license recorded in ASSET_CREDITS.md.
 
 ## License
 
-Original source code: MIT. Third-party assets, if added later, retain their own licenses.
+Original source code: MIT. Third-party assets retain their own licenses.
