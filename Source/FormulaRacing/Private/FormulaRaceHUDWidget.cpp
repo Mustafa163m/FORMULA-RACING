@@ -39,19 +39,19 @@ void UFormulaRaceHUDWidget::NativeConstruct()
         Slot->SetOffsets(FMargin(34.0f, 78.0f, 360.0f, 38.0f));
     }
 
-    UButton* LeftButton = CreateControlButton(FText::FromString(TEXT("LEFT")), FAnchors(0.0f, 1.0f, 0.0f, 1.0f), FMargin(28.0f, -34.0f, 112.0f, 92.0f));
+    UButton* LeftButton = CreateControlButton(FText::FromString(TEXT("LEFT")), FAnchors(0.0f, 1.0f, 0.0f, 1.0f), FMargin(28.0f, -126.0f, 112.0f, 92.0f));
     LeftButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::LeftPressed);
     LeftButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::LeftReleased);
 
-    UButton* RightButton = CreateControlButton(FText::FromString(TEXT("RIGHT")), FAnchors(0.0f, 1.0f), FMargin(154.0f, -34.0f, 112.0f, 92.0f));
+    UButton* RightButton = CreateControlButton(FText::FromString(TEXT("RIGHT")), FAnchors(0.0f, 1.0f), FMargin(154.0f, -126.0f, 112.0f, 92.0f));
     RightButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::RightPressed);
     RightButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::RightReleased);
 
-    UButton* BrakeButton = CreateControlButton(FText::FromString(TEXT("BRAKE")), FAnchors(1.0f, 1.0f, 1.0f, 1.0f), FMargin(-274.0f, -34.0f, 112.0f, 92.0f));
+    UButton* BrakeButton = CreateControlButton(FText::FromString(TEXT("BRAKE")), FAnchors(1.0f, 1.0f, 1.0f, 1.0f), FMargin(-274.0f, -126.0f, 112.0f, 92.0f));
     BrakeButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::BrakePressed);
     BrakeButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::BrakeReleased);
 
-    UButton* ThrottleButton = CreateControlButton(FText::FromString(TEXT("THROTTLE")), FAnchors(1.0f, 1.0f), FMargin(-148.0f, -34.0f, 120.0f, 92.0f));
+    UButton* ThrottleButton = CreateControlButton(FText::FromString(TEXT("THROTTLE")), FAnchors(1.0f, 1.0f), FMargin(-148.0f, -126.0f, 120.0f, 92.0f));
     ThrottleButton->OnPressed.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottlePressed);
     ThrottleButton->OnReleased.AddDynamic(this, &UFormulaRaceHUDWidget::ThrottleReleased);
 }
