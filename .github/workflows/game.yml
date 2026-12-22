@@ -1,0 +1,149 @@
+name: Build game IPA
+
+on:
+  push:
+    branches: [godot-game]
+    paths: ["game/**", "tools/assets/**", ".github/workflows/game.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7.2-stable
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri >/dev/null
+          python3 -c "import numpy, PIL" 2>/dev/null || sudo apt-get install -y -qq python3-numpy python3-pil >/dev/null
+          bash tools/assets/setup_convert.sh
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "G=/tmp/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Fetch assets and make sounds
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          bash tools/assets/fetch.sh
+          python3 tools/assets/synth.py game/assets/audio
+          python3 tools/assets/voices.py
+      - name: Icon
+        run: |
+          mkdir -p /tmp/iconproj/assets
+          cp game/assets/car.glb /tmp/iconproj/assets/
+          cp tools/assets/icon.gd /tmp/iconproj/
+          printf 'config_version=5\n[application]\nconfig/name="icon"\n[rendering]\nrenderer/rendering_method="mobile"\n' > /tmp/iconproj/project.godot
+          xvfb-run -a "$G" --headless --path /tmp/iconproj --import
+          xvfb-run -a "$G" --path /tmp/iconproj --audio-driver Dummy -s icon.gd
+          cp /tmp/iconproj/assets/icon_car.png game/assets/
+          python3 tools/assets/icon.py game/assets
+          rm game/assets/icon_car.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-assets
+          path: game/assets
+          retention-days: 1
+          include-hidden-files: true
+
+  check:
+    needs: assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-assets
+          path: game/assets
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri >/dev/null
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "G=/tmp/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import, simulate a race, take screenshots
+        run: |
+          mkdir -p ci-out
+          "$G" --headless --path game --import > ci-out/import.log 2>&1 || true
+          timeout 600 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
+          timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path game --resolution 1280x590 --fixed-fps 15 --audio-driver Dummy -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 || true
+          cp game/assets/icon.png ci-out/
+      - name: Save results
+        if: always()
+        run: |
+          cd ci-out
+          git init -q -b ci-results
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -qm "results of run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
+
+  ios:
+    needs: assets
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-assets
+          path: game/assets
+      - name: Godot and iOS template
+        run: |
+          # An iOS 26 SDK build still launches on iOS 27 without the scene lifecycle.
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_macos.universal.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          curl -fsSL -o /tmp/templates.tpz "$GODOT_URL/Godot_v${GODOT}_export_templates.tpz"
+          T="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          mkdir -p "$T"
+          unzip -q -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d "$T"
+          rm /tmp/templates.tpz
+          echo "G=/tmp/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Export Xcode project
+        run: |
+          sed -i '' "s/application\/version=\"1\"/application\/version=\"${{ github.run_number }}\"/" game/export_presets.cfg
+          "$G" --headless --path game --import || true
+          mkdir -p build/ios
+          "$G" --headless --path game --export-release iOS "$PWD/build/ios/FormulaRacing.ipa"
+          ls build/ios
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild -project build/ios/FormulaRacing.xcodeproj -scheme FormulaRacing -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/derived \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build/xcode.log 2>&1 \
+            || { grep -E "error|warning: .*sign" build/xcode.log | head -60; tail -40 build/xcode.log; exit 1; }
+      - name: Package IPA
+        run: |
+          APP=$(ls -d build/derived/Build/Products/Release-iphoneos/*.app | head -1)
+          /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 27.0" "$APP/Info.plist"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry FormulaRacing.ipa Payload
+          ls -l FormulaRacing.ipa
+          du -sh Payload
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "f1-build-${{ github.run_number }}" FormulaRacing.ipa --target "${{ github.sha }}" \
+            --title "Formula Racing build ${{ github.run_number }}" \
+            --notes "Unsigned IPA. Sign it with your certificate. iOS 27 or later, landscape." \
+            --latest

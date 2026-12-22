@@ -1,0 +1,171 @@
+class_name Track
+extends Node3D
+## The circuit: centre line, queries used by cars and AI, and all trackside geometry.
+
+const HALF_WIDTH := 7.0
+const KERB := 1.3
+const WALL := 17.0
+const STEP := 4.0
+const POINTS: Array[Vector2] = [
+	Vector2(0, 0), Vector2(0, 170), Vector2(0, 340), Vector2(8, 430), Vector2(55, 482),
+	Vector2(125, 484), Vector2(178, 440), Vector2(202, 375), Vector2(265, 342), Vector2(372, 358),
+	Vector2(445, 325), Vector2(466, 245), Vector2(420, 188), Vector2(335, 172), Vector2(292, 118),
+	Vector2(318, 48), Vector2(405, 8), Vector2(468, -72), Vector2(456, -175), Vector2(372, -232),
+	Vector2(268, -212), Vector2(188, -232), Vector2(135, -305), Vector2(62, -332), Vector2(8, -285),
+	Vector2(0, -170)]
+
+var pos: PackedVector3Array = []
+var tan: PackedVector3Array = []
+var side: PackedVector3Array = [] # points to the driver's right
+var curv: PackedFloat32Array = [] # signed, positive turns right
+var length := 0.0
+var count := 0
+var step := STEP
+
+func build_line() -> void:
+	var dense: Array[Vector3] = []
+	var n := POINTS.size()
+	for i in n:
+		var p0 := POINTS[(i - 1 + n) % n]
+		var p1 := POINTS[i]
+		var p2 := POINTS[(i + 1) % n]
+		var p3 := POINTS[(i + 2) % n]
+		for k in 40:
+			var t := k / 40.0
+			var p := _catmull(p0, p1, p2, p3, t)
+			dense.append(Vector3(p.x, 0.0, p.y))
+	var total := 0.0
+	for i in dense.size():
+		total += dense[i].distance_to(dense[(i + 1) % dense.size()])
+	count = int(round(total / STEP))
+	step = total / count
+	length = total
+	var walked := 0.0
+	var next := 0.0
+	for i in dense.size():
+		var a := dense[i]
+		var b := dense[(i + 1) % dense.size()]
+		var d := a.distance_to(b)
+		while next < walked + d and pos.size() < count:
+			pos.append(a.lerp(b, (next - walked) / d))
+			next += step
+		walked += d
+	count = pos.size()
+	for i in count:
+		var t := (pos[(i + 1) % count] - pos[(i - 1 + count) % count]).normalized()
+		tan.append(t)
+		side.append(Vector3(-t.z, 0.0, t.x))
+	var raw: PackedFloat32Array = []
+	for i in count:
+		var a := tan[(i - 1 + count) % count]
+		var b := tan[(i + 1) % count]
+		var angle := atan2(a.z * b.x - a.x * b.z, a.x * b.x + a.z * b.z)
+		# A positive angle turns towards +yaw, which is the driver's left.
+		raw.append(-angle / (2.0 * step))
+	for i in count:
+		var sum := 0.0
+		for k in range(-2, 3):
+			sum += raw[(i + k + count) % count]
+		curv.append(sum / 5.0)
+
+static func _catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
+	# Centripetal Catmull-Rom: no loops or cusps between uneven points.
+	var t0 := 0.0
+	var t1 := t0 + sqrt(p0.distance_to(p1))
+	var t2 := t1 + sqrt(p1.distance_to(p2))
+	var t3 := t2 + sqrt(p2.distance_to(p3))
+	var u := lerpf(t1, t2, t)
+	var a1 := p0 * ((t1 - u) / (t1 - t0)) + p1 * ((u - t0) / (t1 - t0))
+	var a2 := p1 * ((t2 - u) / (t2 - t1)) + p2 * ((u - t1) / (t2 - t1))
+	var a3 := p2 * ((t3 - u) / (t3 - t2)) + p3 * ((u - t2) / (t3 - t2))
+	var b1 := a1 * ((t2 - u) / (t2 - t0)) + a2 * ((u - t0) / (t2 - t0))
+	var b2 := a2 * ((t3 - u) / (t3 - t1)) + a3 * ((u - t1) / (t3 - t1))
+	return b1 * ((t2 - u) / (t2 - t1)) + b2 * ((u - t1) / (t2 - t1))
+
+func index_at(s: float) -> int:
+	return int(floor(fposmod(s, length) / step)) % count
+
+func point_at(s: float, lateral := 0.0) -> Vector3:
+	var f := fposmod(s, length) / step
+	var i := int(f) % count
+	var j := (i + 1) % count
+	var t := f - floor(f)
+	return pos[i].lerp(pos[j], t) + side[i].lerp(side[j], t) * lateral
+
+## Nearest place on the centre line, searching around the previous index.
+func locate(p: Vector3, hint: int) -> Dictionary:
+	var best := hint
+	var best_d := INF
+	var span := 14 if hint >= 0 else count
+	var start := hint - span if hint >= 0 else 0
+	var end := hint + span if hint >= 0 else count - 1
+	for k in range(start, end + 1):
+		var i := (k + count) % count
+		var d := Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared()
+		if d < best_d:
+			best_d = d
+			best = i
+	var rel := p - pos[best]
+	var along := rel.dot(tan[best])
+	return {"index": best, "s": fposmod(best * step + along, length), "lateral": rel.dot(side[best])}
+
+# MARK: geometry
+
+## A flat strip between two lateral offsets, over a range of samples.
+func ribbon(from_i: int, to_i: int, inner: float, outer: float, y: float, material: Material,
+		uv_scale := 8.0, colors: Callable = Callable(), y_outer := INF) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var yo := y if y_outer == INF else y_outer
+	for k in range(from_i, to_i):
+		var i := (k + count) % count
+		var j := (k + 1 + count) % count
+		var color := Color.WHITE
+		if colors.is_valid():
+			color = colors.call(k)
+		var v0 := k * step / uv_scale
+		var v1 := (k + 1) * step / uv_scale
+		var a := pos[i] + side[i] * inner + Vector3(0, y, 0)
+		var b := pos[i] + side[i] * outer + Vector3(0, yo, 0)
+		var c := pos[j] + side[j] * outer + Vector3(0, yo, 0)
+		var d := pos[j] + side[j] * inner + Vector3(0, y, 0)
+		var quad := [[a, Vector2(inner / uv_scale, v0)], [b, Vector2(outer / uv_scale, v0)],
+			[c, Vector2(outer / uv_scale, v1)], [d, Vector2(inner / uv_scale, v1)]]
+		if outer < inner:
+			quad = [quad[1], quad[0], quad[3], quad[2]]
+		for q: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(color)
+			st.set_uv(quad[q][1])
+			st.set_normal(Vector3.UP)
+			st.add_vertex(quad[q][0])
+	st.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+## A vertical wall that follows the track at a lateral offset.
+func wall(from_i: int, to_i: int, offset: float, y0: float, y1: float, material: Material, uv_scale := 4.0) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(from_i, to_i):
+		var i := (k + count) % count
+		var j := (k + 1 + count) % count
+		var a := pos[i] + side[i] * offset
+		var b := pos[j] + side[j] * offset
+		var normal := -side[i] * signf(offset)
+		var u0 := k * step / uv_scale
+		var u1 := (k + 1) * step / uv_scale
+		var quad := [[a + Vector3(0, y0, 0), Vector2(u0, 1)], [b + Vector3(0, y0, 0), Vector2(u1, 1)],
+			[b + Vector3(0, y1, 0), Vector2(u1, 0)], [a + Vector3(0, y1, 0), Vector2(u0, 0)]]
+		for q: int in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(quad[q][1])
+			st.set_normal(normal)
+			st.add_vertex(quad[q][0])
+	st.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	node.material_override = material
+	add_child(node)

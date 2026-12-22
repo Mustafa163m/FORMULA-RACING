@@ -1,0 +1,124 @@
+class_name Sound
+extends Node
+## Engine layers, tyres, wind, contact and the radio.
+
+const RPMS: Array[float] = [4500.0, 6500.0, 9000.0, 11500.0]
+const RADIO := {
+	"start": "انطلق! انطلق! حافظ على هدوءك بأول منعطف",
+	"gained": "تجاوز ممتاز، كمّل على هذا المستوى",
+	"lost": "خسرنا مركز، ركّز وارجع عليه",
+	"fastest": "أسرع لفة بالسباق، أداء رائع",
+	"lastlap": "آخر لفة! طلّع كل ما عندك",
+	"win": "الأول! فزت بالسباق! شغل عظيم",
+	"finish": "انتهى السباق، أحسنت",
+}
+
+var enabled := true
+var _engine: Array[AudioStreamPlayer] = []
+var _rivals: Array[AudioStreamPlayer3D] = []
+var _tyres: AudioStreamPlayer
+var _wind: AudioStreamPlayer
+var _gravel: AudioStreamPlayer
+var _fx: AudioStreamPlayer
+var _voice: AudioStreamPlayer
+var _cooldown := 0.0
+
+func _ready() -> void:
+	for rpm in RPMS:
+		_engine.append(_loop("engine_%d" % int(rpm)))
+	_tyres = _loop("tyres")
+	_wind = _loop("wind")
+	_gravel = _loop("gravel")
+	_fx = AudioStreamPlayer.new()
+	add_child(_fx)
+	_voice = AudioStreamPlayer.new()
+	_voice.volume_db = 3.0
+	add_child(_voice)
+
+func _stream(name: String, loop: bool) -> AudioStream:
+	var path := "res://assets/audio/%s.wav" % name
+	if not ResourceLoader.exists(path):
+		return null
+	var stream := load(path) as AudioStreamWAV
+	if loop:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	return stream
+
+func _loop(name: String) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = _stream(name, true)
+	player.volume_db = -80.0
+	add_child(player)
+	return player
+
+func attach_rivals(cars: Array[Car]) -> void:
+	for car in cars:
+		if car.is_player:
+			continue
+		var p := AudioStreamPlayer3D.new()
+		p.stream = _stream("engine_9000", true)
+		p.unit_size = 9.0
+		p.max_distance = 140.0
+		p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+		p.set_meta("car", car)
+		car.add_child(p)
+		_rivals.append(p)
+
+func _set(player: AudioStreamPlayer, gain: float, pitch: float) -> void:
+	if player.stream == null:
+		return
+	if not player.playing:
+		player.play()
+	player.volume_db = linear_to_db(maxf(gain if enabled else 0.0, 0.0001))
+	player.pitch_scale = clampf(pitch, 0.3, 2.5)
+
+func update(car: Car, racing: bool, dt: float) -> void:
+	var rpm := car.rpm
+	var load_gain := 0.55 + 0.45 * car.throttle
+	for k in RPMS.size():
+		var low := RPMS[k - 1] if k > 0 else 0.0
+		var high := RPMS[k + 1] if k < RPMS.size() - 1 else 20000.0
+		var w := 0.0
+		if rpm <= RPMS[k]:
+			w = 1.0 if k == 0 else clampf((rpm - low) / (RPMS[k] - low), 0.0, 1.0)
+		else:
+			w = 1.0 if k == RPMS.size() - 1 else clampf((high - rpm) / (high - RPMS[k]), 0.0, 1.0)
+		_set(_engine[k], sqrt(w) * load_gain * (0.8 if racing else 0.4), rpm / RPMS[k])
+	var v := absf(car.speed)
+	var skid := clampf((absf(car.slide) - 0.6) / 4.0 + (car.brake * clampf((v - 30.0) / 40.0, 0.0, 1.0)) * 0.35 + maxf(absf(car.wheel_angle) - 0.7, 0.0) * clampf(v / 40.0, 0.0, 1.0), 0.0, 1.0)
+	_set(_tyres, skid * 0.55 if racing and not car.off_track else 0.0, 0.9 + v * 0.002)
+	_set(_wind, clampf(v / 100.0, 0.0, 1.0) * 0.5 if racing else 0.0, 0.8 + v * 0.004)
+	_set(_gravel, clampf(v / 30.0, 0.0, 1.0) * 0.8 if racing and car.off_track else 0.0, 1.0)
+	_cooldown = maxf(0.0, _cooldown - dt)
+	if racing and car.impact > 0.35 and _cooldown <= 0.0:
+		_cooldown = 0.4
+		one_shot("crash", linear_to_db(car.impact))
+	for p in _rivals:
+		if p.stream == null:
+			continue
+		var other: Car = p.get_meta("car")
+		if not p.playing:
+			p.play()
+		p.pitch_scale = clampf(other.rpm / 9000.0, 0.4, 1.5)
+		p.volume_db = -4.0 if enabled and racing else -80.0
+
+func one_shot(name: String, db := 0.0) -> void:
+	var stream := _stream(name, false)
+	if stream and enabled:
+		_fx.stream = stream
+		_fx.volume_db = db
+		_fx.play()
+
+func say(id: String) -> void:
+	var path := "res://assets/voice/%s.mp3" % id
+	if enabled and ResourceLoader.exists(path):
+		_voice.stream = load(path)
+		_voice.play()
+
+func stop_all() -> void:
+	for p in _engine + [_tyres, _wind, _gravel]:
+		p.stop()
+	for p in _rivals:
+		p.stop()
