@@ -1,0 +1,63 @@
+name: Build FORMULA RACING iOS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "iOS/**"
+      - ".github/workflows/build-ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: iOS
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        working-directory: iOS
+        run: |
+          xcodebuild \
+            -project FormulaRacing.xcodeproj \
+            -scheme FormulaRacing \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: iOS
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/FormulaRacing.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          /usr/bin/zip -qr FORMULA-RACING-unsigned.ipa Payload
+          shasum -a 256 FORMULA-RACING-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FORMULA-RACING-unsigned-IPA
+          path: iOS/build/FORMULA-RACING-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
