@@ -301,7 +301,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         let dz = CGFloat(car.position.z)
         let radius = sqrt(dx * dx + dz * dz)
         if radius < 18.0 || radius > 30.5 {
-            speed = max(speed - 32 * dt, 55)
+            speed = max(speed - 32 * dt, 0)
         }
         let angle = atan2(dz, dx)
         var delta = angle - previousAngle
