@@ -23,6 +23,8 @@ public:
 
     UFUNCTION(BlueprintPure, Category="Circuit")
     USplineComponent* GetRacingLine() const { return RacingLine; }
+    UStaticMesh* GetCarBodyMesh() const { return CarBodyMesh; }
+    int32 GetCheckpointCount() const { return CheckpointCount; }
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Circuit")
@@ -31,6 +33,9 @@ protected:
     /** Assign a straight track module from the imported CC0 circuit kit. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Meshes")
     TObjectPtr<UStaticMesh> TrackSegmentMesh;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Meshes")
+    TObjectPtr<UStaticMesh> CarBodyMesh;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Circuit|Meshes")
     TEnumAsByte<ESplineMeshAxis::Type> MeshForwardAxis = ESplineMeshAxis::X;
