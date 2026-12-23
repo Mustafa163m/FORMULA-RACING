@@ -1,0 +1,4 @@
+16019 {'highway': 6588, 'other': 3793, 'building': 4851, 'natural': 778, 'waterway': 9}
+overture buildings 103117 with height 19 {'OpenStreetMap': 4844, 'Microsoft ML Buildings': 98259}
+26089 {'highway': 10171, 'other': 5817, 'building': 9715, 'natural': 381, 'waterway': 5}
+overture buildings 208853 with height 76 {'Microsoft ML Buildings': 199173, 'OpenStreetMap': 9644}
