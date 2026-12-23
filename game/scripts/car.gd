@@ -54,6 +54,23 @@ var _roll := 0.0
 var _pitch := 0.0
 var _last_speed := 0.0
 
+## Tyres arrive from the model as flat grey plastic; anything dull on a wheel is rubber.
+static func is_rubber(mesh_node: Node, material: BaseMaterial3D) -> bool:
+	var on_wheel := false
+	var node := mesh_node
+	while node:
+		if String(node.name).begins_with("wheel_"):
+			on_wheel = true
+		node = node.get_parent()
+	var c := material.albedo_color
+	return on_wheel and material.metallic < 0.5 and maxf(c.r, maxf(c.g, c.b)) < 0.55
+
+static func make_rubber(material: BaseMaterial3D) -> void:
+	material.albedo_color = Color(0.018, 0.018, 0.02)
+	material.roughness = 0.82
+	material.metallic = 0.0
+	material.metallic_specular = 0.25
+
 func setup_visual(model: PackedScene, accent: Color) -> void:
 	if _body:
 		_body.free()
@@ -82,6 +99,12 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 						copy.roughness = 0.32
 						cache[source.resource_name] = copy
 					mesh_node.set_surface_override_material(i, cache[source.resource_name])
+			if mesh_node.get_surface_override_material(i) == null and is_rubber(mesh_node, source):
+				if not cache.has(source.resource_name):
+					var tyre := source.duplicate() as BaseMaterial3D
+					make_rubber(tyre)
+					cache[source.resource_name] = tyre
+				mesh_node.set_surface_override_material(i, cache[source.resource_name])
 	for name: String in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
 		var hub := _body.find_child(name, true, false) as Node3D
 		if hub:

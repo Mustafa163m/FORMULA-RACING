@@ -66,6 +66,7 @@ jobs:
           mkdir -p /tmp/iconproj/assets
           cp game/assets/car.glb /tmp/iconproj/assets/
           cp tools/assets/icon.gd /tmp/iconproj/
+          cp game/assets/sky.hdr /tmp/iconproj/assets/
           printf 'config_version=5\n[application]\nconfig/name="icon"\n[rendering]\nrenderer/rendering_method="mobile"\n' > /tmp/iconproj/project.godot
           timeout 200 xvfb-run -a "$G" --headless --path /tmp/iconproj --import
           # software Vulkan can stall on a runner; OpenGL draws the same picture
@@ -104,14 +105,11 @@ jobs:
           mkdir -p ci-out
           "$G" --headless --path game --import > ci-out/import.log 2>&1 || true
           timeout 600 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
-          shoot() {
-            timeout "$1" xvfb-run -a -s "-screen 0 1600x900x24" stdbuf -oL -eL "$G" --path game --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy "${@:2}" -- --shots="$PWD/ci-out"
-          }
-          shoot 900 > ci-out/run.log 2>&1 || echo "vulkan exit $?" >> ci-out/run.log
-          if [ ! -f ci-out/05-babil.png ]; then
-            echo "Mobile renderer too slow or stuck under software Vulkan; drawing with OpenGL" >> ci-out/run.log
-            shoot 1200 --rendering-method gl_compatibility --rendering-driver opengl3 > ci-out/run-gl.log 2>&1 || echo "gl exit $?" >> ci-out/run-gl.log
-          fi
+          # The pictures are drawn with OpenGL: software Vulkan stalls on these runners.
+          timeout 1800 xvfb-run -a -s "-screen 0 1600x900x24" stdbuf -oL -eL "$G" --path game --resolution 1280x590 --fixed-fps 10 \
+            --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 -- --shots="$PWD/ci-out" \
+            > ci-out/run.log 2>&1 || echo "exit $?" >> ci-out/run.log
+          cp game/assets/splash.png ci-out/
           cp game/assets/icon.png ci-out/
       - name: The game must load, race and draw
         run: |
