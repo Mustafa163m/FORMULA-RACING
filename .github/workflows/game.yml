@@ -126,7 +126,8 @@ jobs:
 
   ios:
     needs: [lint, assets]
-    runs-on: macos-26
+    # Intel Macs: the Apple silicon pool is often too busy to pick the job up
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
