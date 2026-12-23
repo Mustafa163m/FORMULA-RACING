@@ -67,8 +67,11 @@ jobs:
           cp game/assets/car.glb /tmp/iconproj/assets/
           cp tools/assets/icon.gd /tmp/iconproj/
           printf 'config_version=5\n[application]\nconfig/name="icon"\n[rendering]\nrenderer/rendering_method="mobile"\n' > /tmp/iconproj/project.godot
-          xvfb-run -a "$G" --headless --path /tmp/iconproj --import
-          xvfb-run -a "$G" --path /tmp/iconproj --audio-driver Dummy -s icon.gd
+          timeout 200 xvfb-run -a "$G" --headless --path /tmp/iconproj --import
+          # software Vulkan can stall on a runner; OpenGL draws the same picture
+          timeout 150 xvfb-run -a "$G" --path /tmp/iconproj --audio-driver Dummy -s icon.gd \
+            || timeout 300 xvfb-run -a "$G" --path /tmp/iconproj --rendering-method gl_compatibility \
+              --rendering-driver opengl3 --audio-driver Dummy -s icon.gd
           cp /tmp/iconproj/assets/icon_car.png game/assets/
           python3 tools/assets/icon.py game/assets
           rm game/assets/icon_car.png
