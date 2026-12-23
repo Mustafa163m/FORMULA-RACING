@@ -3,7 +3,7 @@ name: Fetch the real map
 on:
   push:
     branches: [godot-game]
-    paths: ["tools/map/fetch_osm.py", ".github/workflows/map.yml"]
+    paths: ["tools/map/fetch_osm.py", "tools/map/slim_buildings.py", ".github/workflows/map.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,11 @@ jobs:
         run: |
           mkdir -p out
           python3 tools/map/fetch_osm.py out/adhamiya_kadhimiya.json.gz | tee out/summary.txt
+      - name: Building outlines (Overture Maps)
+        run: |
+          pip install -q overturemaps
+          overturemaps download --bbox=44.322,33.345,44.392,33.402 -f geojson --type=building -o buildings.geojson
+          python3 tools/map/slim_buildings.py buildings.geojson out/buildings.json.gz | tee -a out/summary.txt
       - name: Save
         run: |
           cd out
