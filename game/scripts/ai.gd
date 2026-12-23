@@ -44,7 +44,7 @@ static func control(car: Car, others: Array[Car], dt: float) -> void:
 static func target_speed(car: Car, skill: float) -> float:
 	var track := car.track
 	var target := 101.0
-	var brake_rate := 27.0 * skill
+	var brake_rate := 27.0 * skill * car.surface * car.brakes
 	var distance := 0.0
 	while distance < 320.0:
 		var i := track.index_at(car.s + distance)
@@ -54,7 +54,7 @@ static func target_speed(car: Car, skill: float) -> float:
 			var denom := 1.0 - 0.0046 * radius
 			var corner := 101.0
 			if denom > 0.05:
-				corner = sqrt(Car.G * 1.75 * skill * radius / denom) * 1.04
+				corner = sqrt(Car.G * 1.75 * skill * car.surface * car.tyres * radius / denom) * 1.04
 			target = minf(target, sqrt(corner * corner + 2.0 * brake_rate * maxf(distance - 8.0, 0.0)))
 		distance += 8.0
 	return target

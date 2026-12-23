@@ -1,0 +1,34 @@
+{
+  "speakers": {
+    "engineer": {"name": "سارة — مهندسة السباق", "gender": "female"},
+    "boss": {"name": "أبو علي — مدير الفريق", "gender": "male"},
+    "host": {"name": "المعلّق", "gender": "male"}
+  },
+  "lines": {
+    "welcome": ["boss", "أهلاً بيك بالفريق. هذا كراجنا، وهاي سيارتك. الموسم ثلاث جولات، وأريد منك الكأس."],
+    "brief_babil": ["boss", "حلبة بابل. خط مستقيم طويل، وبعده منعطف أول حاد. لا تتأخر بالفرامل."],
+    "brief_anbar": ["boss", "صحراء الأنبار وقت الغروب. منعطفات سريعة، والحصى على الأطراف ما يرحم. خليك على الخط."],
+    "brief_baghdad": ["boss", "سباق ليلي ببغداد، والأرض مبللة. الفرامل تحتاج مسافة أطول، فخليك هادئ."],
+    "upgraded": ["boss", "اختيار ممتاز. الميكانيكية بدوا يشتغلون على السيارة."],
+    "champion": ["boss", "بطل الموسم! رفعت راسنا كلنا. هذا يوم ما ينتسى."],
+    "season_over": ["boss", "خلص الموسم. تعبنا سوا، والسنة الجاية نرجع أقوى."],
+    "start": ["engineer", "انطلق! انطلق! حافظ على هدوءك بأول منعطف."],
+    "gained": ["engineer", "تجاوز ممتاز، كمّل على هذا المستوى."],
+    "lost": ["engineer", "خسرنا مركز. ركّز وارجع عليه."],
+    "fastest": ["engineer", "أسرع لفة بالسباق! أداء رائع."],
+    "lastlap": ["engineer", "آخر لفة! طلّع كل ما عندك."],
+    "win": ["engineer", "الأول! فزت بالسباق! شغل عظيم!"],
+    "finish": ["engineer", "انتهى السباق. أحسنت، رجع للحظيرة."],
+    "offtrack": ["engineer", "طلعت برة الحلبة! ارجع بهدوء."],
+    "crash": ["engineer", "ضربة قوية! دير بالك على السيارة."],
+    "grid": ["host", "السيارات على خط الانطلاق، والمدرجات مليانة. استعدوا!"],
+    "winner": ["host", "يا سلام! بطلنا يعبر خط النهاية أولاً!"],
+    "podium": ["host", "سباق ناري انتهى. وهسه، تصفيق حار للأبطال على منصة التتويج!"]
+  },
+  "effects": {
+    "crowd": ["large motorsport grandstand crowd ambience, outdoor, distant cheering and murmur", 10.0],
+    "cheer": ["huge crowd erupting in celebration with applause, whistles and airhorns", 6.0],
+    "garage": ["race team pit garage ambience, pneumatic wheel guns, tools clinking, quiet distant voices", 10.0],
+    "rain": ["light steady rain falling on wet asphalt, outdoor ambience", 10.0]
+  }
+}

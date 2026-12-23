@@ -3,15 +3,7 @@ extends Node
 ## Engine layers, tyres, wind, contact and the radio.
 
 const RPMS: Array[float] = [4500.0, 6500.0, 9000.0, 11500.0]
-const RADIO := {
-	"start": "انطلق! انطلق! حافظ على هدوءك بأول منعطف",
-	"gained": "تجاوز ممتاز، كمّل على هذا المستوى",
-	"lost": "خسرنا مركز، ركّز وارجع عليه",
-	"fastest": "أسرع لفة بالسباق، أداء رائع",
-	"lastlap": "آخر لفة! طلّع كل ما عندك",
-	"win": "الأول! فزت بالسباق! شغل عظيم",
-	"finish": "انتهى السباق، أحسنت",
-}
+static var _script: Dictionary = {}
 
 var enabled := true
 var _engine: Array[AudioStreamPlayer] = []
@@ -21,6 +13,8 @@ var _wind: AudioStreamPlayer
 var _gravel: AudioStreamPlayer
 var _fx: AudioStreamPlayer
 var _voice: AudioStreamPlayer
+var _ambience: Dictionary = {}
+var _queue: Array[String] = []
 var _cooldown := 0.0
 
 func _ready() -> void:
@@ -34,6 +28,7 @@ func _ready() -> void:
 	_voice = AudioStreamPlayer.new()
 	_voice.volume_db = 3.0
 	add_child(_voice)
+	_voice.finished.connect(_next_line)
 
 func _stream(name: String, loop: bool) -> AudioStream:
 	var path := "res://assets/audio/%s.wav" % name
@@ -54,6 +49,8 @@ func _loop(name: String) -> AudioStreamPlayer:
 	return player
 
 func attach_rivals(cars: Array[Car]) -> void:
+	# the old ones were freed along with their cars
+	_rivals.clear()
 	for car in cars:
 		if car.is_player:
 			continue
@@ -111,11 +108,82 @@ func one_shot(name: String, db := 0.0) -> void:
 		_fx.volume_db = db
 		_fx.play()
 
-func say(id: String) -> void:
+static func script_data() -> Dictionary:
+	if _script.is_empty():
+		var file := FileAccess.open("res://data/voices.json", FileAccess.READ)
+		if file:
+			_script = JSON.parse_string(file.get_as_text())
+	return _script
+
+## The subtitle of a line, with who is speaking.
+static func subtitle(id: String) -> String:
+	var line: Array = script_data().get("lines", {}).get(id, [])
+	if line.is_empty():
+		return ""
+	var who: String = script_data().speakers[line[0]].name
+	return who.split(" — ")[0] + ":  " + line[1]
+
+static func speaker(id: String) -> String:
+	var line: Array = script_data().get("lines", {}).get(id, [])
+	return "" if line.is_empty() else String(script_data().speakers[line[0]].name)
+
+static func text(id: String) -> String:
+	var line: Array = script_data().get("lines", {}).get(id, [])
+	return "" if line.is_empty() else String(line[1])
+
+## Speaks a line. A line asked for while another plays waits its turn.
+func say(id: String, interrupt := false) -> void:
 	var path := "res://assets/voice/%s.mp3" % id
+	if not enabled or not ResourceLoader.exists(path):
+		return
+	if interrupt:
+		_queue.clear()
+		_voice.stop()
+	if _voice.playing:
+		if _queue.size() < 2:
+			_queue.append(id)
+		return
+	_voice.stream = load(path)
+	_voice.play()
+
+func _next_line() -> void:
+	if not _queue.is_empty():
+		say(_queue.pop_front())
+
+func hush() -> void:
+	_queue.clear()
+	_voice.stop()
+
+## Fades a looping background in or out; 0 silences it.
+func ambience(id: String, gain: float) -> void:
+	var player: AudioStreamPlayer = _ambience.get(id)
+	if player == null:
+		var path := "res://assets/sfx/%s.mp3" % id
+		if not ResourceLoader.exists(path):
+			return
+		var stream := load(path) as AudioStreamMP3
+		stream.loop = true
+		player = AudioStreamPlayer.new()
+		player.stream = stream
+		add_child(player)
+		_ambience[id] = player
+	if gain <= 0.0 or not enabled:
+		player.stop()
+		return
+	player.volume_db = linear_to_db(gain)
+	if not player.playing:
+		player.play()
+
+func clip(id: String, db := 0.0) -> void:
+	var path := "res://assets/sfx/%s.mp3" % id
 	if enabled and ResourceLoader.exists(path):
-		_voice.stream = load(path)
-		_voice.play()
+		_fx.stream = load(path)
+		_fx.volume_db = db
+		_fx.play()
+
+func silence_world() -> void:
+	for id: String in _ambience:
+		_ambience[id].stop()
 
 func stop_all() -> void:
 	for p in _engine + [_tyres, _wind, _gravel]:

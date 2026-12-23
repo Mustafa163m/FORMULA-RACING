@@ -6,13 +6,7 @@ const HALF_WIDTH := 7.0
 const KERB := 1.3
 const WALL := 17.0
 const STEP := 4.0
-const POINTS: Array[Vector2] = [
-	Vector2(0, 0), Vector2(0, 170), Vector2(0, 340), Vector2(8, 430), Vector2(55, 482),
-	Vector2(125, 484), Vector2(178, 440), Vector2(202, 375), Vector2(265, 342), Vector2(372, 358),
-	Vector2(445, 325), Vector2(466, 245), Vector2(420, 188), Vector2(335, 172), Vector2(292, 118),
-	Vector2(318, 48), Vector2(405, 8), Vector2(468, -72), Vector2(456, -175), Vector2(372, -232),
-	Vector2(268, -212), Vector2(188, -232), Vector2(135, -305), Vector2(62, -332), Vector2(8, -285),
-	Vector2(0, -170)]
+const CHUNK := 24 # samples per mesh, so the camera and the lights can cull
 
 var pos: PackedVector3Array = []
 var tan: PackedVector3Array = []
@@ -22,14 +16,18 @@ var length := 0.0
 var count := 0
 var step := STEP
 
-func build_line() -> void:
+func build_line(points: Array) -> void:
+	pos.clear()
+	tan.clear()
+	side.clear()
+	curv.clear()
 	var dense: Array[Vector3] = []
-	var n := POINTS.size()
+	var n := points.size()
 	for i in n:
-		var p0 := POINTS[(i - 1 + n) % n]
-		var p1 := POINTS[i]
-		var p2 := POINTS[(i + 1) % n]
-		var p3 := POINTS[(i + 2) % n]
+		var p0: Vector2 = points[(i - 1 + n) % n]
+		var p1: Vector2 = points[i]
+		var p2: Vector2 = points[(i + 1) % n]
+		var p3: Vector2 = points[(i + 2) % n]
 		for k in 40:
 			var t := k / 40.0
 			var p := _catmull(p0, p1, p2, p3, t)
@@ -109,63 +107,81 @@ func locate(p: Vector3, hint: int) -> Dictionary:
 	var along := rel.dot(tan[best])
 	return {"index": best, "s": fposmod(best * step + along, length), "lateral": rel.dot(side[best])}
 
+## Distance from a point to the nearest part of the centre line.
+func clearance(p: Vector3) -> float:
+	var best := INF
+	for i in range(0, count, 2):
+		best = minf(best, Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared())
+	return sqrt(best)
+
+## Where the fast line runs across the track at a sample, as -1 (left) to 1.
+func racing_line(i: int) -> float:
+	var ahead := (i + 7 + count) % count
+	return clampf(curv[ahead] * 260.0, -1.0, 1.0) * (HALF_WIDTH - 2.0) / HALF_WIDTH
+
 # MARK: geometry
 
 ## A flat strip between two lateral offsets, over a range of samples.
 func ribbon(from_i: int, to_i: int, inner: float, outer: float, y: float, material: Material,
-		uv_scale := 8.0, colors: Callable = Callable(), y_outer := INF) -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		uv_scale := 8.0, colors: Callable = Callable(), y_outer := INF) -> void:
 	var yo := y if y_outer == INF else y_outer
-	for k in range(from_i, to_i):
-		var i := (k + count) % count
-		var j := (k + 1 + count) % count
-		var color := Color.WHITE
-		if colors.is_valid():
-			color = colors.call(k)
-		var v0 := k * step / uv_scale
-		var v1 := (k + 1) * step / uv_scale
-		var a := pos[i] + side[i] * inner + Vector3(0, y, 0)
-		var b := pos[i] + side[i] * outer + Vector3(0, yo, 0)
-		var c := pos[j] + side[j] * outer + Vector3(0, yo, 0)
-		var d := pos[j] + side[j] * inner + Vector3(0, y, 0)
-		var quad := [[a, Vector2(inner / uv_scale, v0)], [b, Vector2(outer / uv_scale, v0)],
-			[c, Vector2(outer / uv_scale, v1)], [d, Vector2(inner / uv_scale, v1)]]
-		if outer < inner:
-			quad = [quad[1], quad[0], quad[3], quad[2]]
-		for q: int in [0, 1, 2, 0, 2, 3]:
-			st.set_color(color)
-			st.set_uv(quad[q][1])
-			st.set_normal(Vector3.UP)
-			st.add_vertex(quad[q][0])
-	st.generate_tangents()
-	var node := MeshInstance3D.new()
-	node.mesh = st.commit()
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	return node
+	for first in range(from_i, to_i, CHUNK):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in range(first, mini(first + CHUNK, to_i)):
+			var i := (k + count) % count
+			var j := (k + 1 + count) % count
+			var color_a := Color.WHITE
+			var color_b := Color.WHITE
+			if colors.is_valid():
+				color_a = colors.call(k)
+				color_b = color_a
+			var v0 := k * step / uv_scale
+			var v1 := (k + 1) * step / uv_scale
+			var a := pos[i] + side[i] * inner + Vector3(0, y, 0)
+			var b := pos[i] + side[i] * outer + Vector3(0, yo, 0)
+			var c := pos[j] + side[j] * outer + Vector3(0, yo, 0)
+			var d := pos[j] + side[j] * inner + Vector3(0, y, 0)
+			var quad := [[a, Vector2(inner / uv_scale, v0), color_a], [b, Vector2(outer / uv_scale, v0), color_a],
+				[c, Vector2(outer / uv_scale, v1), color_b], [d, Vector2(inner / uv_scale, v1), color_b]]
+			if outer < inner:
+				quad = [quad[1], quad[0], quad[3], quad[2]]
+			# clockwise seen from above: that is the side Godot lights
+			for q: int in [0, 2, 1, 0, 3, 2]:
+				st.set_color(quad[q][2])
+				st.set_uv(quad[q][1])
+				st.set_normal(Vector3.UP)
+				st.add_vertex(quad[q][0])
+		st.generate_tangents()
+		var node := MeshInstance3D.new()
+		node.mesh = st.commit()
+		node.material_override = material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
 
 ## A vertical wall that follows the track at a lateral offset.
 func wall(from_i: int, to_i: int, offset: float, y0: float, y1: float, material: Material, uv_scale := 4.0) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(from_i, to_i):
-		var i := (k + count) % count
-		var j := (k + 1 + count) % count
-		var a := pos[i] + side[i] * offset
-		var b := pos[j] + side[j] * offset
-		var normal := -side[i] * signf(offset)
-		var u0 := k * step / uv_scale
-		var u1 := (k + 1) * step / uv_scale
-		var quad := [[a + Vector3(0, y0, 0), Vector2(u0, 1)], [b + Vector3(0, y0, 0), Vector2(u1, 1)],
-			[b + Vector3(0, y1, 0), Vector2(u1, 0)], [a + Vector3(0, y1, 0), Vector2(u0, 0)]]
-		for q: int in [0, 1, 2, 0, 2, 3]:
-			st.set_uv(quad[q][1])
-			st.set_normal(normal)
-			st.add_vertex(quad[q][0])
-	st.generate_tangents()
-	var node := MeshInstance3D.new()
-	node.mesh = st.commit()
-	node.material_override = material
-	add_child(node)
+	for first in range(from_i, to_i, CHUNK):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in range(first, mini(first + CHUNK, to_i)):
+			var i := (k + count) % count
+			var j := (k + 1 + count) % count
+			var a := pos[i] + side[i] * offset
+			var b := pos[j] + side[j] * offset
+			var normal := -side[i] * signf(offset)
+			var u0 := k * step / uv_scale
+			var u1 := (k + 1) * step / uv_scale
+			var quad := [[a + Vector3(0, y0, 0), Vector2(u0, 1)], [b + Vector3(0, y0, 0), Vector2(u1, 1)],
+				[b + Vector3(0, y1, 0), Vector2(u1, 0)], [a + Vector3(0, y1, 0), Vector2(u0, 0)]]
+			# the face the drivers see must be the front one
+			var order: Array = [0, 1, 2, 0, 2, 3] if offset > 0.0 else [0, 2, 1, 0, 3, 2]
+			for q: int in order:
+				st.set_uv(quad[q][1])
+				st.set_normal(normal)
+				st.add_vertex(quad[q][0])
+		st.generate_tangents()
+		var node := MeshInstance3D.new()
+		node.mesh = st.commit()
+		node.material_override = material
+		add_child(node)

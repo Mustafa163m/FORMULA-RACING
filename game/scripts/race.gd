@@ -31,8 +31,16 @@ var fastest := INF
 var _hold := 1.0
 var _player_place := 8
 var _finished := 0
+var _was_off := false
+var _warned := 0.0
 
-func setup(parent: Node3D, circuit: Track, model: PackedScene) -> void:
+static func index_of(driver: String) -> int:
+	for k in TEAMS.size():
+		if TEAMS[k][0] == driver:
+			return k
+	return 0
+
+func setup(parent: Node3D, circuit: Track, model: PackedScene, colours: Array = [], grip := 1.0) -> void:
 	track = circuit
 	for k in TEAMS.size():
 		var car := Car.new()
@@ -40,8 +48,13 @@ func setup(parent: Node3D, circuit: Track, model: PackedScene) -> void:
 		car.driver = TEAMS[k][0]
 		car.team_color = TEAMS[k][1]
 		car.is_player = k == 0
+		car.surface = grip
+		var accent: Color = TEAMS[k][2]
+		if car.is_player and not colours.is_empty():
+			car.team_color = colours[1]
+			accent = colours[2]
 		parent.add_child(car)
-		car.setup_visual(model, TEAMS[k][2])
+		car.setup_visual(model, accent)
 		cars.append(car)
 	player = cars[0]
 	reset()
@@ -117,6 +130,15 @@ func step(dt: float, autopilot := false) -> void:
 	if time > 8.0 and place != _player_place and not player.finished:
 		radio.emit("gained" if place < _player_place else "lost")
 	_player_place = place
+	_warned = maxf(0.0, _warned - dt)
+	if not player.finished and _warned <= 0.0:
+		if player.impact > 0.55:
+			radio.emit("crash")
+			_warned = 14.0
+		elif player.off_track and not _was_off:
+			radio.emit("offtrack")
+			_warned = 14.0
+	_was_off = player.off_track
 
 func _lap_done(car: Car) -> void:
 	car.last_lap = time - car.lap_start

@@ -37,6 +37,13 @@ var last_lap := 0.0
 var best_lap := 0.0
 var lane := 0.0
 
+# circuit surface and the workshop's upgrades
+var surface := 1.0
+var power := 1.0
+var aero := 1.0
+var tyres := 1.0
+var brakes := 1.0
+
 var _wheels: Array[Node3D] = []
 var _spins: Array[Node3D] = []
 var _steering_wheel: Node3D
@@ -48,6 +55,11 @@ var _pitch := 0.0
 var _last_speed := 0.0
 
 func setup_visual(model: PackedScene, accent: Color) -> void:
+	if _body:
+		_body.free()
+		_wheels.clear()
+		_spins.clear()
+		_base_yaw.clear()
 	_body = model.instantiate()
 	add_child(_body)
 	var paints := {"paint_primary": team_color, "paint_secondary": accent, "paint_accent": accent.lightened(0.25)}
@@ -62,6 +74,12 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 					if not cache.has(source.resource_name):
 						var copy := source.duplicate() as BaseMaterial3D
 						copy.albedo_color = paints[key]
+						# lacquered carbon: a sharp clear coat over the colour
+						copy.clearcoat_enabled = true
+						copy.clearcoat = 1.0
+						copy.clearcoat_roughness = 0.04
+						copy.metallic = 0.35
+						copy.roughness = 0.32
 						cache[source.resource_name] = copy
 					mesh_node.set_surface_override_material(i, cache[source.resource_name])
 	for name: String in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]:
@@ -94,7 +112,7 @@ func drive(dt: float) -> void:
 	var v := velocity.dot(fwd)
 	off_track = absf(lateral) > Track.HALF_WIDTH + Track.KERB + 0.3
 	var mu := 0.55 if off_track else 1.0
-	var grip := mu * minf(G * 1.75 + 0.0046 * v * v, 48.0)
+	var grip := mu * surface * tyres * minf(G * 1.75 + 0.0046 * aero * v * v, 48.0 * aero)
 
 	# engine, brakes, drag
 	var accel := 0.0
@@ -103,9 +121,9 @@ func drive(dt: float) -> void:
 		accel = -6.0 if v > -10.0 else 0.0
 	else:
 		if throttle > 0.0:
-			accel += throttle * minf(mu * (13.0 + 0.0016 * v * v), 760000.0 / (800.0 * maxf(v, 14.0)))
+			accel += throttle * minf(mu * surface * (13.0 + 0.0016 * v * v), 760000.0 * power / (800.0 * maxf(v, 14.0)))
 		if brake > 0.0 and v > 0.0:
-			accel -= brake * mu * minf(27.0 + 0.0042 * v * v, 49.0)
+			accel -= brake * mu * surface * brakes * minf(27.0 + 0.0042 * v * v, 49.0)
 	accel -= signf(v) * (0.00092 * v * v + 0.35 + (7.0 if off_track and absf(v) > 18.0 else 0.0))
 	var next := v + accel * dt
 	if brake > 0.0 and not reversing and v > 0.0 and next < 0.0:

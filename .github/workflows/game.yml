@@ -48,11 +48,17 @@ jobs:
           curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
           echo "G=/tmp/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: .voice-cache
+          key: voices-${{ hashFiles('game/data/voices.json') }}
+          restore-keys: voices-
       - name: Fetch assets and make sounds
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
           bash tools/assets/fetch.sh
+          python3 tools/assets/fetch_world.py
           python3 tools/assets/synth.py game/assets/audio
           python3 tools/assets/voices.py
       - name: Icon
@@ -96,19 +102,20 @@ jobs:
           "$G" --headless --path game --import > ci-out/import.log 2>&1 || true
           timeout 600 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
           shoot() {
-            timeout "$1" xvfb-run -a -s "-screen 0 1280x720x24" stdbuf -oL -eL "$G" --path game --resolution 960x443 --fixed-fps 10 --audio-driver Dummy "${@:2}" -- --shots="$PWD/ci-out"
+            timeout "$1" xvfb-run -a -s "-screen 0 1600x900x24" stdbuf -oL -eL "$G" --path game --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy "${@:2}" -- --shots="$PWD/ci-out"
           }
-          shoot 600 > ci-out/run.log 2>&1 || echo "vulkan exit $?" >> ci-out/run.log
-          if [ ! -f ci-out/3-racing.png ]; then
+          shoot 900 > ci-out/run.log 2>&1 || echo "vulkan exit $?" >> ci-out/run.log
+          if [ ! -f ci-out/05-babil.png ]; then
             echo "Mobile renderer too slow or stuck under software Vulkan; drawing with OpenGL" >> ci-out/run.log
-            shoot 900 --rendering-method gl_compatibility --rendering-driver opengl3 > ci-out/run-gl.log 2>&1 || echo "gl exit $?" >> ci-out/run-gl.log
+            shoot 1200 --rendering-method gl_compatibility --rendering-driver opengl3 > ci-out/run-gl.log 2>&1 || echo "gl exit $?" >> ci-out/run-gl.log
           fi
           cp game/assets/icon.png ci-out/
       - name: The game must load, race and draw
         run: |
           if grep -E "SCRIPT ERROR|Parse Error" ci-out/*.log; then exit 1; fi
           grep -q "SIM track length" ci-out/sim.log
-          test -f ci-out/3-racing.png
+          test -f ci-out/05-babil.png
+          test -f ci-out/10-baghdad.png
       - name: Save results
         if: always()
         run: |
@@ -121,7 +128,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
 
   ios:
-    needs: [assets, check]
+    needs: [lint, assets]
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -172,11 +179,26 @@ jobs:
           zip -qry FormulaRacing.ipa Payload
           ls -l FormulaRacing.ipa
           du -sh Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: FormulaRacing.ipa
+          retention-days: 3
+
+  # only a game that loaded, raced and drew on every circuit is published
+  publish:
+    needs: [check, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "f1-build-${{ github.run_number }}" FormulaRacing.ipa --target "${{ github.sha }}" \
-            --title "Formula Racing build ${{ github.run_number }}" \
+          gh release create "f1-build-${{ github.run_number }}" FormulaRacing.ipa --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" --title "Formula Racing build ${{ github.run_number }}" \
             --notes "Unsigned IPA. Sign it with your certificate. iOS 27 or later, landscape." \
             --latest
