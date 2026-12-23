@@ -9,10 +9,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: game-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   GODOT: 4.7.2-stable
   GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
