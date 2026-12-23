@@ -45,7 +45,7 @@ def sidecar(path, normal=False):
     """Ask Godot to compress the texture for the GPU, with mipmaps."""
     path.with_name(path.name + '.import').write_text(
         '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=2\n'
-        'compress/high_quality=true\ncompress/normal_map=%d\nmipmaps/generate=true\n' % (1 if normal else 0))
+        'compress/normal_map=%d\nmipmaps/generate=true\n' % (1 if normal else 0))
 
 
 for name, (group, code, opacity) in PEOPLE.items():
@@ -111,9 +111,3 @@ for name, choices in SKIES.items():
             break
         except Exception as error:
             print('::warning::sky %s skipped: %s' % (choice, error))
-
-# the road and ground scans at the higher of the two GPU compression grades
-for sidecar_file in (out / 'textures').glob('*.import'):
-    text = sidecar_file.read_text()
-    if 'compress/high_quality' not in text:
-        sidecar_file.write_text(text.replace('compress/mode=2\n', 'compress/mode=2\ncompress/high_quality=true\n'))
