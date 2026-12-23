@@ -19,8 +19,14 @@ PEOPLE = {
 MOVES = ['idle_neutral_01', 'idle_neutral_02', 'gestic_talk_neutral_01', 'cheer_01']
 PROPS = {'metal_tool_chest': '2k', 'barrel_03': '2k', 'wooden_crate_02': '2k', 'propane_tank': '2k',
          'boulder_01': '4k', 'rock_face_01': '4k'}
-SKIES = {'sky_dusk': ['kloppenheim_06_puresky', 'kloofendal_43d_clear_puresky'],
-         'sky_night': ['dikhololo_night', 'satara_night']}
+# 8K skies: a phone screen shows about a fifth of the panorama at a time
+SKIES = {'sky': ['kloofendal_48d_partly_cloudy_puresky'],
+         'sky_dusk': ['kloppenheim_06_puresky', 'kloofendal_43d_clear_puresky'],
+         'sky_night': ['dikhololo_night', 'satara_night'],
+         'sky_harbour': ['kloppenheim_02_puresky', 'kloofendal_43d_clear_puresky'],
+         'sky_mountain': ['drakensberg_solitary_mountain', 'kloofendal_43d_clear_puresky']}
+# extra ground scans, each with an already downloaded one to stand in if missing
+GROUNDS = {'aerial_beach_01': 'gravel_floor', 'rocky_terrain_02': 'aerial_grass_rock'}
 
 
 def get(url):
@@ -39,7 +45,7 @@ def sidecar(path, normal=False):
     """Ask Godot to compress the texture for the GPU, with mipmaps."""
     path.with_name(path.name + '.import').write_text(
         '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=2\n'
-        'compress/normal_map=%d\nmipmaps/generate=true\n' % (1 if normal else 0))
+        'compress/high_quality=true\ncompress/normal_map=%d\nmipmaps/generate=true\n' % (1 if normal else 0))
 
 
 for name, (group, code, opacity) in PEOPLE.items():
@@ -82,11 +88,32 @@ for prop, size in PROPS.items():
     except Exception as error:
         print('::warning::prop %s skipped: %s' % (prop, error))
 
+for ground, stand_in in GROUNDS.items():
+    for part in ('diff', 'nor_gl', 'rough'):
+        target = out / 'textures' / ('%s_%s.jpg' % (ground, part))
+        try:
+            target.write_bytes(get('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/%s/%s_%s_4k.jpg' % (ground, ground, part)))
+        except Exception as error:
+            print('::warning::ground %s %s: %s, using %s' % (ground, part, error, stand_in))
+            target.write_bytes((out / 'textures' / ('%s_%s.jpg' % (stand_in, part))).read_bytes())
+        sidecar(target, part == 'nor_gl')
+    print('ground', ground)
+
 for name, choices in SKIES.items():
     for choice in choices:
         try:
-            (out / (name + '.hdr')).write_bytes(get('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/%s_4k.hdr' % choice))
-            print('sky', name, choice)
+            data = get('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/%s_8k.hdr' % choice)
+            (out / (name + '.hdr')).write_bytes(data)
+            # kept at full float quality: block compression bands a sunset badly
+            (out / (name + '.hdr.import')).write_text(
+                '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=3\nmipmaps/generate=false\n')
+            print('sky', name, choice, len(data))
             break
         except Exception as error:
             print('::warning::sky %s skipped: %s' % (choice, error))
+
+# the road and ground scans at the higher of the two GPU compression grades
+for sidecar_file in (out / 'textures').glob('*.import'):
+    text = sidecar_file.read_text()
+    if 'compress/high_quality' not in text:
+        sidecar_file.write_text(text.replace('compress/mode=2\n', 'compress/mode=2\ncompress/high_quality=true\n'))

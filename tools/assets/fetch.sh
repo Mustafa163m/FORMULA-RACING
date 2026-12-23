@@ -21,5 +21,4 @@ for t in asphalt_02 aerial_grass_rock gravel_floor concrete_wall_008; do
     printf '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=2\ncompress/normal_map=%s\nmipmaps/generate=true\n' "$normal" > "$out/textures/${t}_${m}.jpg.import"
   done
 done
-get "$out/sky.hdr" "$P/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr"
 get "$out/fonts/cairo.ttf" "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"

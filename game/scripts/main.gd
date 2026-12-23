@@ -301,9 +301,15 @@ func _show_quick() -> void:
 	var column := _panel()
 	column.add_child(_label("سباق سريع", 36))
 	for entry: Dictionary in Circuits.LIST:
-		column.add_child(_button(entry.name, func(): _brief(entry, false)))
-		column.add_child(_label(entry.subtitle, 15, Color(0.7, 0.8, 0.95)))
+		column.add_child(_button("%s  —  %d م" % [entry.name, _lap_length(entry)], func(): _brief(entry, false)))
 	column.add_child(_button("رجوع", _show_hub))
+
+func _lap_length(entry: Dictionary) -> int:
+	var points: Array = entry.points
+	var total := 0.0
+	for k in points.size():
+		total += (points[k] as Vector2).distance_to(points[(k + 1) % points.size()])
+	return int(round(total / 10.0)) * 10
 
 func _show_garage() -> void:
 	shot_view = "garage"
@@ -639,7 +645,7 @@ func _capture() -> void:
 	_show_podium()
 	await _wait(2.0)
 	await _shot("07-podium")
-	for k: int in [1, 2]:
+	for k: int in [1, 2, 3, 4]:
 		circuit = Circuits.LIST[k]
 		career_round = false
 		await _start()

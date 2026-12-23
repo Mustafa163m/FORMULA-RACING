@@ -71,7 +71,10 @@ static func build(track: Track, circuit: Dictionary) -> void:
 	var far_grass := grass.duplicate() as StandardMaterial3D
 	far_grass.uv1_scale = Vector3(150, 150, 1)
 	ground.material_override = far_grass
-	ground.position = Vector3(250, -0.06, 80)
+	var middle := Vector3.ZERO
+	for p in track.pos:
+		middle += p / float(n)
+	ground.position = Vector3(middle.x, -0.06, middle.z)
 	track.add_child(ground)
 
 	var hw := Track.HALF_WIDTH
@@ -121,6 +124,8 @@ static func build(track: Track, circuit: Dictionary) -> void:
 		_trees(track)
 	if circuit.rocks:
 		_rocks(track)
+	if circuit.get("harbour", false):
+		_harbour(track)
 	if circuit.night:
 		_floodlights(track)
 		_probes(track)
@@ -431,3 +436,55 @@ static func _probes(track: Track) -> void:
 		probe.box_projection = false
 		probe.max_distance = 180.0
 		track.add_child(probe)
+
+## A corrugated shipping container, ribs and all, coloured per instance.
+static func _container() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	var shell := BoxMesh.new()
+	shell.size = Vector3(2.44, 2.59, 12.19)
+	st.append_from(shell, 0, Transform3D.IDENTITY)
+	var rib := BoxMesh.new()
+	rib.size = Vector3(0.07, 2.4, 0.22)
+	for side: float in [-1.0, 1.0]:
+		for k in 24:
+			st.append_from(rib, 0, Transform3D(Basis.IDENTITY, Vector3(side * 1.245, 0, -5.75 + k * 0.5)))
+	var mesh := st.commit()
+	var paint := flat(Color.WHITE, 0.55, 0.35)
+	paint.vertex_color_use_as_albedo = true
+	mesh.surface_set_material(0, paint)
+	return mesh
+
+## Container yards and cranes along the quays.
+static func _harbour(track: Track) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var colours: Array[Color] = [Color(0.45, 0.07, 0.05), Color(0.05, 0.17, 0.36), Color(0.06, 0.28, 0.2),
+		Color(0.62, 0.34, 0.04), Color(0.55, 0.56, 0.58), Color(0.3, 0.05, 0.03)]
+	var xforms: Array[Transform3D] = []
+	var paints: Array[Color] = []
+	var s := 60.0
+	while s < track.length:
+		var i := track.index_at(s)
+		var dir := 1.0 if rng.randf() < 0.5 else -1.0
+		var out := Track.WALL + rng.randf_range(14.0, 34.0)
+		var centre := track.pos[i] + track.side[i] * dir * out
+		if track.clearance(centre) > Track.WALL + 11.0:
+			var yaw := atan2(track.tan[i].x, track.tan[i].z)
+			var basis := Basis(Vector3.UP, yaw)
+			for column in 3:
+				for level in rng.randi_range(1, 3):
+					var at := centre + basis * Vector3((column - 1) * 2.55, 1.3 + level * 2.6, 0)
+					xforms.append(Transform3D(basis, at))
+					paints.append(colours[rng.randi() % colours.size()])
+		s += 26.0
+	_multi(track, _container(), xforms, paints)
+	var steel := flat(Color(0.75, 0.42, 0.05), 0.45, 0.6)
+	for k in 5:
+		var i := track.index_at(track.length * (k + 0.4) / 5.0)
+		var foot := track.pos[i] + track.side[i] * (Track.WALL + 75.0)
+		if track.clearance(foot) < Track.WALL + 40.0:
+			continue
+		for x: float in [-9.0, 9.0]:
+			box(track, foot + Vector3(x, 17.0, 0), Vector3(1.4, 34.0, 1.4), steel)
+		box(track, foot + Vector3(0, 34.0, 0), Vector3(22.0, 1.8, 2.0), steel)
+		box(track, foot + Vector3(0, 36.5, 14.0), Vector3(1.6, 1.4, 46.0), steel)

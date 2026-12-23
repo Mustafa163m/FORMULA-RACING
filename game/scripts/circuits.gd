@@ -1,5 +1,5 @@
 class_name Circuits
-## The three rounds of the season: layout, sky, light and surface of each.
+## The five rounds of the season: layout, sky, light and surface of each.
 
 const LIST: Array[Dictionary] = [
 	{
@@ -39,5 +39,31 @@ const LIST: Array[Dictionary] = [
 		"fog_color": Color(0.05, 0.07, 0.13), "fog": 0.0016,
 		"ground": "concrete_wall_008", "ground_tint": Color(0.3, 0.31, 0.34),
 		"trees": false, "rocks": false, "night": true, "wet": 0.85, "grip": 0.88,
+	},
+	{
+		"id": "basra", "name": "ميناء البصرة", "subtitle": "جائزة البصرة — عصرية على الميناء", "banner": "BASRA HARBOUR GRAND PRIX",
+		"points": [Vector2(0, 0), Vector2(0, 180), Vector2(0, 360), Vector2(30, 425), Vector2(95, 450), Vector2(160, 430),
+			Vector2(185, 370), Vector2(185, 250), Vector2(215, 200), Vector2(280, 190), Vector2(420, 190), Vector2(480, 160),
+			Vector2(500, 100), Vector2(470, 45), Vector2(400, 30), Vector2(300, 30), Vector2(255, 0), Vector2(255, -60),
+			Vector2(300, -95), Vector2(430, -100), Vector2(485, -135), Vector2(480, -205), Vector2(420, -240), Vector2(250, -245),
+			Vector2(90, -240), Vector2(25, -200), Vector2(0, -120)],
+		"sky": "harbour", "sky_energy": 0.9, "ambient": 0.9,
+		"sun_angle": Vector3(-28, 55, 0), "sun_color": Color(1.0, 0.88, 0.72), "sun": 1.3,
+		"fog_color": Color(0.74, 0.78, 0.84), "fog": 0.0009,
+		"ground": "aerial_beach_01", "ground_tint": Color(0.86, 0.8, 0.7),
+		"trees": false, "rocks": false, "harbour": true, "night": false, "wet": 0.0, "grip": 1.0,
+	},
+	{
+		"id": "erbil", "name": "جبال أربيل", "subtitle": "جائزة أربيل — منعطفات الجبل", "banner": "ERBIL MOUNTAIN GRAND PRIX",
+		"points": [Vector2(0, 0), Vector2(0, 160), Vector2(0, 300), Vector2(-35, 375), Vector2(-110, 400), Vector2(-175, 365),
+			Vector2(-185, 290), Vector2(-140, 235), Vector2(-140, 175), Vector2(-200, 140), Vector2(-285, 160), Vector2(-350, 220),
+			Vector2(-430, 215), Vector2(-465, 150), Vector2(-440, 75), Vector2(-355, 50), Vector2(-300, 0), Vector2(-320, -70),
+			Vector2(-400, -100), Vector2(-420, -180), Vector2(-370, -245), Vector2(-270, -250), Vector2(-190, -190),
+			Vector2(-120, -200), Vector2(-75, -255), Vector2(-10, -245), Vector2(0, -150)],
+		"sky": "mountain", "sky_energy": 1.0, "ambient": 0.9,
+		"sun_angle": Vector3(-36, 25, 0), "sun_color": Color(1.0, 0.95, 0.88), "sun": 1.3,
+		"fog_color": Color(0.66, 0.74, 0.86), "fog": 0.0007,
+		"ground": "rocky_terrain_02", "ground_tint": Color(0.72, 0.82, 0.55),
+		"trees": true, "rocks": true, "night": false, "wet": 0.0, "grip": 1.0,
 	},
 ]
