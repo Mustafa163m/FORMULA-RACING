@@ -15,15 +15,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: OpenStreetMap
+      - name: Streets, water and buildings
         run: |
           mkdir -p out
-          python3 tools/map/fetch_osm.py out/adhamiya_kadhimiya.json.gz | tee out/summary.txt
-      - name: Building outlines (Overture Maps)
-        run: |
           pip install -q overturemaps
-          overturemaps download --bbox=44.322,33.345,44.392,33.402 -f geojson --type=building -o buildings.geojson
-          python3 tools/map/slim_buildings.py buildings.geojson out/buildings.json.gz | tee -a out/summary.txt
+          fetch() { # name south west north east
+            python3 tools/map/fetch_osm.py "out/$1.json.gz" "$2,$3,$4,$5" | tee -a out/summary.txt
+            overturemaps download --bbox="$3,$2,$5,$4" -f geojson --type=building -o "$1.geojson"
+            python3 tools/map/slim_buildings.py "$1.geojson" "out/$1_buildings.json.gz" | tee -a out/summary.txt
+          }
+          fetch adhamiya_kadhimiya 33.345 44.322 33.402 44.392
+          fetch palestine_zayouna 33.305 44.400 33.385 44.490
       - name: Save
         run: |
           cd out

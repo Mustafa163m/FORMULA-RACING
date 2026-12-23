@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Downloads the real map of Adhamiya and Kadhimiya (OpenStreetMap, ODbL)."""
+"""Downloads a piece of the real map (OpenStreetMap, ODbL): out.json.gz south,west,north,east"""
 import gzip, json, sys, time, urllib.parse, urllib.request
 
-BBOX = "33.345,44.322,33.402,44.392"  # south,west,north,east
+BBOX = sys.argv[2]  # south,west,north,east
 QUERY = f"""[out:json][timeout:180];
 (
   way["highway"]({BBOX});
