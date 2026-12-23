@@ -94,7 +94,7 @@ func _light_garage() -> void:
 	environment.background_color = Color(0.008, 0.01, 0.016)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.42, 0.46, 0.55)
-	environment.ambient_light_energy = 0.55
+	environment.ambient_light_energy = 1.0
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.fog_enabled = false
 	sun.visible = false
@@ -242,11 +242,19 @@ func _panel(side := 0) -> VBoxContainer:
 	if side == 0:
 		holder.anchor_right = 0.4
 	elif side == 2:
-		holder.anchor_top = 0.62
+		holder.anchor_top = 0.6
 	menu.add_child(holder)
+	# smoked glass behind the words so they read over any scene
+	var glass := PanelContainer.new()
+	var smoke := StyleBoxFlat.new()
+	smoke.bg_color = Color(0.01, 0.015, 0.035, 0.66)
+	smoke.set_corner_radius_all(14)
+	smoke.set_content_margin_all(14)
+	glass.add_theme_stylebox_override("panel", smoke)
+	holder.add_child(glass)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	holder.add_child(column)
+	column.add_theme_constant_override("separation", 7)
+	glass.add_child(column)
 	return column
 
 func _close_menu() -> void:
@@ -507,7 +515,7 @@ func _look_around_garage() -> void:
 		var man := garage.boss
 		var front := Vector3(sin(man.rotation.y), 0, cos(man.rotation.y))
 		var drift := sin(_clock * 0.3) * 0.12
-		_aim(man.position + front * 2.3 + Vector3(drift, 1.52, 0), man.position + Vector3(0, 1.22, 0), 40.0, 0.0)
+		_aim(man.position + front * 2.7 + Vector3(drift, 1.5, 0), man.position + Vector3(0, 1.02, 0), 40.0, 0.0)
 		return
 	var close := shot_view == "garage"
 	var a := (0.62 if close else 0.42) + sin(_clock * 0.12) * (0.3 if close else 0.45)
@@ -518,7 +526,7 @@ func _look_at_podium() -> void:
 	var forward := Vector3(sin(podium.rotation.y), 0, cos(podium.rotation.y))
 	var sway := sin(_clock * 0.25) * 0.7
 	var side := Vector3(-forward.z, 0, forward.x)
-	_aim(podium.position + forward * 6.8 + side * sway + Vector3(0, 2.0, 0), podium.position + Vector3(0, 1.55, 0), 46.0, 1.7)
+	_aim(podium.position + forward * 6.0 + side * sway + Vector3(0, 2.0, 0), podium.position + Vector3(0, 1.75, 0), 46.0, 1.55)
 
 func _follow(delta: float) -> void:
 	var car := race.player

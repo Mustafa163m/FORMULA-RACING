@@ -39,12 +39,12 @@ static func build(track: Track, order: Array[Car]) -> Node3D:
 		name.position = Vector3(x, h + 2.25, 0)
 		name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		root.add_child(name)
-	Scenery.box(root, Vector3(0, 1.9, -1.3), Vector3(7.0, 3.8, 0.2), dark)
+	Scenery.box(root, Vector3(0, 2.25, -1.3), Vector3(7.0, 4.5, 0.2), dark)
 	var banner := Label3D.new()
 	banner.text = "FORMULA RACING"
 	banner.font_size = 160
 	banner.pixel_size = 0.0035
-	banner.position = Vector3(0, 3.3, -1.18)
+	banner.position = Vector3(0, 4.0, -1.18)
 	root.add_child(banner)
 	_cup(root, Vector3(0.55, 0.9, 0.45))
 	var light := OmniLight3D.new()

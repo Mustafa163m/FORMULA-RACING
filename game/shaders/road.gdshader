@@ -31,7 +31,10 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-	vec3 base = texture(albedo_map, UV).rgb * tint;
+	// two differently turned samples, traded by a slow noise, hide the repeat
+	vec2 turned = UV.yx * 0.83 + vec2(0.37, 0.61);
+	float swap = smoothstep(0.35, 0.65, noise(metres * vec2(0.19, 0.11) + 17.0));
+	vec3 base = mix(texture(albedo_map, UV).rgb, texture(albedo_map, turned).rgb, swap) * tint;
 	float broad = noise(metres * 0.07) * 0.6 + noise(metres * 0.31) * 0.4;
 	base *= 0.84 + broad * 0.32;
 	// two tyre tracks of rubber either side of the racing line

@@ -110,7 +110,7 @@ jobs:
       - name: The game must load, race and draw
         run: |
           if grep -E "SCRIPT ERROR|Parse Error" ci-out/*.log; then exit 1; fi
-          grep -q "SIM track length" ci-out/sim.log
+          grep -qE "SIM baghdad track length" ci-out/sim.log
           test -f ci-out/05-babil.png
           test -f ci-out/10-baghdad.png
       - name: Save results

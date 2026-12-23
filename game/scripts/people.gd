@@ -3,9 +3,9 @@ class_name People
 
 const CAST := {
 	"boss": {"model": "Business_Male_01", "sex": "m"},
-	"engineer": {"model": "Female_Adult_01", "sex": "f", "hue": [0.9, 0.035], "saturation": 0.28},
+	"engineer": {"model": "Female_Adult_01", "sex": "f", "hue": [0.9, 0.02], "saturation": 0.22},
 	"mechanic": {"model": "Male_Adult_08", "sex": "m", "hue": [0.5, 0.72], "saturation": 0.12},
-	"mechanic2": {"model": "Delivery_Male_01", "sex": "m", "hue": [0.965, 0.025], "saturation": 0.55},
+	"mechanic2": {"model": "Delivery_Male_01", "sex": "m"},
 }
 const MOVES := {"idle": "idle_neutral_01", "wait": "idle_neutral_02", "talk": "gestic_talk_neutral_01", "cheer": "cheer_01"}
 

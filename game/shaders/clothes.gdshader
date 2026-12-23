@@ -19,7 +19,7 @@ vec3 to_hsv(vec3 c) {
 
 void fragment() {
 	vec3 colour = texture(albedo_map, UV).rgb;
-	vec3 hsv = to_hsv(pow(colour, vec3(1.0 / 2.2)));
+	vec3 hsv = to_hsv(colour);
 	bool inside = hue_from <= hue_to ? (hsv.x >= hue_from && hsv.x <= hue_to) : (hsv.x >= hue_from || hsv.x <= hue_to);
 	if (inside && hsv.y >= min_saturation) {
 		float shade = dot(colour, vec3(0.299, 0.587, 0.114));

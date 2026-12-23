@@ -20,7 +20,7 @@ func build(model: PackedScene, colours: Array) -> void:
 		floor_mat.normal_scale = 0.12
 		floor_mat.uv1_scale = Vector3(5, 5, 1)
 	Scenery.box(self, Vector3(0, -0.1, 0), Vector3(20, 0.2, 18), floor_mat)
-	var walls := Scenery.pbr("concrete_wall_008", Color(0.34, 0.36, 0.4))
+	var walls := Scenery.pbr("concrete_wall_008", Color(0.62, 0.65, 0.72))
 	walls.uv1_triplanar = true
 	walls.uv1_scale = Vector3(0.25, 0.25, 0.25)
 	Scenery.box(self, Vector3(0, 3.0, -7.6), Vector3(20, 6.2, 0.4), walls)
@@ -88,7 +88,7 @@ func build(model: PackedScene, colours: Array) -> void:
 	Scenery.prop(self, "propane_tank", Vector3(5.6, 0, -6.6), 0.9)
 
 	boss = _person("boss", Vector3(-3.3, 0, 1.3), 0.9, "idle", team)
-	engineer = _person("engineer", Vector3(3.4, 0, 0.6), -0.95, "talk", team)
+	engineer = _person("engineer", Vector3(4.6, 0, 0.9), -1.0, "talk", team)
 	mechanics = []
 	mechanics.append(_person("mechanic", Vector3(-4.4, 0, -3.3), 0.7, "wait", team))
 	mechanics.append(_person("mechanic2", Vector3(4.5, 0, -3.1), -0.7, "idle", team))
@@ -109,6 +109,20 @@ func build(model: PackedScene, colours: Array) -> void:
 		lamp.light_energy = spot[2]
 		lamp.omni_range = 13.0
 		add_child(lamp)
+	# washes that show the walls, and a soft light on whoever is talking
+	for x: float in [-7.0, 0.0, 7.0]:
+		var wash := OmniLight3D.new()
+		wash.position = Vector3(x, 4.4, -5.6)
+		wash.light_color = Color(0.82, 0.88, 1.0)
+		wash.light_energy = 1.8
+		wash.omni_range = 8.0
+		add_child(wash)
+	var face := OmniLight3D.new()
+	face.position = Vector3(-2.0, 2.3, 2.6)
+	face.light_color = Color(1.0, 0.92, 0.84)
+	face.light_energy = 1.6
+	face.omni_range = 4.5
+	add_child(face)
 	var probe := ReflectionProbe.new()
 	probe.position = Vector3(0, 2.6, 0)
 	probe.size = Vector3(20, 6.4, 18)
