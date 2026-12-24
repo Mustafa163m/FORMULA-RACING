@@ -1,0 +1,30 @@
+name: Voice samples
+
+on:
+  push:
+    branches: [godot-game]
+    paths: ["tools/assets/voice_samples.py", ".github/workflows/voices.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the trial clips
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: python3 tools/assets/voice_samples.py
+      - name: Publish them on their own branch
+        run: |
+          cd samples
+          git init -q -b voice-samples
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Voice samples"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice-samples
