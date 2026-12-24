@@ -1,0 +1,34 @@
+name: Publish a built IPA
+
+# For when a build succeeded but its release did not: takes the file from that run.
+on:
+  push:
+    branches: [godot-game]
+    paths: [".github/workflows/publish.yml"]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  RUN_ID: "51538951030"
+  TAG: f1-build-14
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" FormulaRacing.ipa --repo "${{ github.repository }}" \
+            --title "Formula Racing ${TAG#f1-}" \
+            --notes "Unsigned IPA. Sign it with your certificate. iOS 27 or later, landscape." \
+            --latest
