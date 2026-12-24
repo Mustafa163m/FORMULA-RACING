@@ -201,6 +201,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "f1-build-${{ github.run_number }}" FormulaRacing.ipa --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" --title "Formula Racing build ${{ github.run_number }}" \
+            --title "Formula Racing build ${{ github.run_number }}" \
             --notes "Unsigned IPA. Sign it with your certificate. iOS 27 or later, landscape." \
             --latest
