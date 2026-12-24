@@ -1,0 +1,46 @@
+failed /v1/user/subscription: 401 b'{"detail":{"type":"authentication_error","code":"unauthorized","message":"The API key you used is missing the permission user_read to execute this operation.","status":"missing_permissions","request_id":"09fd22b4b0c062a018f81adf3a34ca0f"}}'
+voice Roger - Laid-Back, Casual, Resonant | male | american | premade
+voice Sarah - Mature, Reassuring, Confident | female | american | premade
+voice Laura - Enthusiast, Quirky Attitude | female | american | premade
+voice Charlie - Deep, Confident, Energetic | male | australian | premade
+voice George - Warm, Captivating Storyteller | male | british | premade
+voice Callum - Husky Trickster | male | american | premade
+voice River - Relaxed, Neutral, Informative | neutral | american | premade
+voice Harry - Fierce Warrior | male | american | premade
+voice Liam - Energetic, Social Media Creator | male | american | premade
+voice Alice - Clear, Engaging Educator | female | british | premade
+voice Matilda - Knowledgable, Professional | female | american | premade
+voice Will - Relaxed Optimist | male | american | premade
+voice Jessica - Playful, Bright, Warm | female | american | premade
+voice Eric - Smooth, Trustworthy | male | american | premade
+voice Bella - Professional, Bright, Warm | female | american | premade
+voice Chris - Charming, Down-to-Earth | male | american | premade
+voice Brian - Deep, Resonant and Comforting | male | american | premade
+voice Daniel - Steady Broadcaster | male | british | premade
+voice Lily - Velvety Actress | female | british | premade
+voice Adam - Dominant, Firm | male | american | premade
+voice Bill - Wise, Mature, Balanced | male | american | premade
+library Jeddawi - Calm, Confident, and Deep | saudi | narrative_story
+library Mazen Lawand - Deep & Professional | modern standard | advertisement
+library Hamid - Friendly, Natural and Positive | moroccan | entertainment_tv
+library Hamida - Professional and Positive | modern standard | entertainment_tv
+library Abdullah - Professional, and Energetic | modern standard | entertainment_tv
+library Haytham - Energetic, Warm and Cheerful | egyptian | narrative_story
+library Chaouki - Deep, Clear and Engaging | modern standard | informative_educational
+library Anas - Calm, Attractive and Clear | modern standard | narrative_story
+library Abdullah - Dramatic Bass | modern standard | narrative_story
+library Hijazi - Professional, and Expressive | modern standard | narrative_story
+library Mo Wiseman - Neutral and Professional | modern standard | narrative_story
+library Khaled Alnajjar - Strong and Expressive | palestinian | social_media
+failed /v1/voices/add/563508e8457812075659ee86832f6a38d5dec38622b9ec9783ed5002775dbcce/yXEnnEln9armDCyhkXcA: 401 b'{"detail":{"type":"authentication_error","code":"unauthorized","message":"The API key you used is missing the permission voices_write to execute this operation.","status":"missing_permissions","request_id":"b785dacba059e31a08ec2f02d12b1fcb"}}'
+failed /v1/voices/add/bd9e6abcee49d1f5d2719dc198adf98eb02d17cf1192574a670143c0bfb4997a/rPNcQ53R703tTmtue1AT: 401 b'{"detail":{"type":"authentication_error","code":"unauthorized","message":"The API key you used is missing the permission voices_write to execute this operation.","status":"missing_permissions","request_id":"5609fdb3c0e5231ce4719a0b0e0f66cb"}}'
+failed /v1/voices/add/d74ce40e46c888fdd931f12f3539c38326bb9a5f1c97716e3567e22101914ea6/A9ATTqUUQ6GHu0coCz8t: 401 b'{"detail":{"type":"authentication_error","code":"unauthorized","message":"The API key you used is missing the permission voices_write to execute this operation.","status":"missing_permissions","request_id":"bd9514a81f40919e941668664197dcd9"}}'
+failed /v1/voices/add/862f0dee8bdcee9e3d384a74b27a95831ef0ad136062dc22e2d964cfb9f8ccd9/JjTirzdD7T3GMLkwdd3a: 401 b'{"detail":{"type":"authentication_error","code":"unauthorized","message":"The API key you used is missing the permission voices_write to execute this operation.","status":"missing_permissions","request_id":"21a681fd258f0681f93b1585ac75a1e3"}}'
+voice1-commentator.mp3 = Roger - Laid-Back, Casual, Resonant (account)
+voice1-manager.mp3 = Roger - Laid-Back, Casual, Resonant (account)
+voice2-commentator.mp3 = Charlie - Deep, Confident, Energetic (account)
+voice2-manager.mp3 = Charlie - Deep, Confident, Energetic (account)
+voice3-commentator.mp3 = George - Warm, Captivating Storyteller (account)
+voice3-manager.mp3 = George - Warm, Captivating Storyteller (account)
+voice4-commentator.mp3 = Callum - Husky Trickster (account)
+voice4-manager.mp3 = Callum - Husky Trickster (account)
