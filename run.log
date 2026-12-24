@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PEOPLE bones 81, clips [&"cheer", &"idle", &"talk", &"wait"], tracks in idle 58
+shot 01-hub at 32785 ms
+shot 02-garage at 37107 ms
+shot 03-settings at 41329 ms
+shot 04-briefing at 44771 ms
+shot 05-grid at 77019 ms
+shot 06-adhamiya at 101904 ms
+shot 07-cockpit at 124159 ms
+shot 08-near-shrine at 137579 ms
+shot 08-near-hanifa at 161478 ms
+shot 08-near-clock at 186217 ms
+shot 09-bridge at 213648 ms
+shot 10-air-start at 222522 ms
+shot 11-air-shrine at 226214 ms
+shot 12-podium at 255878 ms
+shot 13-palestine at 282589 ms
+shot 14-palestine-air at 304267 ms
+tree triangles 14282, trees 63
+shot 15-babil at 318685 ms
+shot 16-anbar at 383024 ms
+shot 17-baghdad at 410487 ms
+shot 18-basra at 425520 ms
+tree triangles 14282, trees 63
+shot 19-erbil at 487699 ms
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

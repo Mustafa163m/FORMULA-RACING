@@ -1,0 +1,694 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (17 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | AIDriver[39m[0m
+[   5% ] [90m[1mupdate_scripts_classes[22m | Assets[39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | Car[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | Career[39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | Circuits[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | City[39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | Garage[39m[0m
+[  38% ] [90m[1mupdate_scripts_classes[22m | Hud[39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | Music[39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | People[39m[0m
+[  61% ] [90m[1mupdate_scripts_classes[22m | Podium[39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | Race[39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | Scenery[39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | Sound[39m[0m
+[  83% ] [90m[1mupdate_scripts_classes[22m | Track[39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (120 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | beep.wav[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | crash.wav[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | engine_4500.wav[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | engine_6500.wav[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | engine_9000.wav[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | engine_11500.wav[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | go.wav[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | gravel.wav[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | tyres.wav[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | wind.wav[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | cairo.ttf[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | f_cheer_01.fbx[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | f_gestic_talk_neutral_01.fbx[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | f_idle_neutral_01.fbx[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | f_idle_neutral_02.fbx[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | m_cheer_01.fbx[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | m_gestic_talk_neutral_01.fbx[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | m_idle_neutral_01.fbx[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | m_idle_neutral_02.fbx[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | Business_Male_01.fbx[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | m005_body_color.jpg[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | m005_body_normal.jpg[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | m005_head_color.jpg[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | m005_head_normal.jpg[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | m005_opacity_color.png[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | Delivery_Male_01.fbx[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | m112_body_color.jpg[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | m112_body_normal.jpg[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | m112_head_color.jpg[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | m112_head_normal.jpg[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | f001_body_color.jpg[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | f001_body_normal.jpg[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | f001_head_color.jpg[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | f001_head_normal.jpg[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | f001_opacity_color.png[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | Female_Adult_01.fbx[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | m014_body_color.jpg[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | m014_body_normal.jpg[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | m014_head_color.jpg[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | m014_head_normal.jpg[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | m014_opacity_color.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | Male_Adult_08.fbx[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | barrel_03_arm_2k.jpg[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | barrel_03_diff_2k.jpg[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | barrel_03_nor_gl_2k.jpg[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | barrel_03.gltf[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | boulder_01_arm_4k.jpg[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | boulder_01_diff_4k.jpg[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | boulder_01_nor_gl_4k.jpg[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | boulder_01.gltf[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | metal_tool_chest_arm_2k.jpg[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | metal_tool_chest_diff_2k.jpg[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | metal_tool_chest_nor_gl_2k.jpg[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | metal_tool_chest.gltf[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | propane_tank_arm_2k.jpg[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | propane_tank_diff_2k.jpg[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | propane_tank_nor_gl_2k.jpg[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | propane_tank.gltf[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | rock_face_01_arm_4k.jpg[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | rock_face_01_diff_4k.jpg[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | rock_face_01_nor_gl_4k.jpg[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | rock_face_01.gltf[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | wooden_crate_02_arm_2k.jpg[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | wooden_crate_02_diff_2k.jpg[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | wooden_crate_02_nor_gl_2k.jpg[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | wooden_crate_02.gltf[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | cheer.mp3[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | crowd.mp3[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | garage.mp3[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | rain.mp3[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | aerial_beach_01_diff.jpg[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | aerial_beach_01_nor_gl.jpg[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | aerial_beach_01_rough.jpg[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | aerial_grass_rock_diff.jpg[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | aerial_grass_rock_nor_gl.jpg[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | aerial_grass_rock_rough.jpg[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | asphalt_02_diff.jpg[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | asphalt_02_nor_gl.jpg[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | asphalt_02_rough.jpg[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | concrete_wall_008_diff.jpg[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | concrete_wall_008_nor_gl.jpg[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | concrete_wall_008_rough.jpg[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | gravel_floor_diff.jpg[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | gravel_floor_nor_gl.jpg[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | gravel_floor_rough.jpg[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | rocky_terrain_02_diff.jpg[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | rocky_terrain_02_nor_gl.jpg[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | rocky_terrain_02_rough.jpg[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | brief_adhamiya.mp3[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | brief_anbar.mp3[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | brief_babil.mp3[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | brief_baghdad.mp3[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | brief_basra.mp3[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | brief_erbil.mp3[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | brief_palestine.mp3[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | champion.mp3[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | crash.mp3[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | fastest.mp3[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | finish.mp3[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | gained.mp3[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | grid.mp3[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | lastlap.mp3[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | lost.mp3[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | offtrack.mp3[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | podium.mp3[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | season_over.mp3[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | start.mp3[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | upgraded.mp3[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | welcome.mp3[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | win.mp3[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | winner.mp3[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | car.glb[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | sky.hdr[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | sky_dusk.hdr[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | sky_harbour.hdr[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | sky_mountain.hdr[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | sky_night.hdr[39m[0m
+[  97% ] [90m[1m_update_scan_actions[22m | splash.png[39m[0m
+[  98% ] [90m[1m_update_scan_actions[22m | tree.glb[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (120 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   1% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   3% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  16% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  19% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  19% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  23% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  23% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  27% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  29% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  30% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  32% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  35% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  39% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  41% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  43% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  45% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  47% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  47% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  49% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  54% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  58% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  67% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  69% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  70% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  72% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  74% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  79% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  83% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  87% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  91% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  94% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  96% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  97% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  98% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | f001_body_normal.jpg[39m[0m
+[   0% ] [90m[1mreimport[22m | f001_head_color.jpg[39m[0m
+[   1% ] [90m[1mreimport[22m | f001_head_normal.jpg[39m[0m
+[   2% ] [90m[1mreimport[22m | f001_opacity_color.png[39m[0m
+[   3% ] [90m[1mreimport[22m | aerial_grass_rock_nor_gl.jpg[39m[0m
+[   4% ] [90m[1mreimport[22m | m014_body_color.jpg[39m[0m
+[   4% ] [90m[1mreimport[22m | m014_body_normal.jpg[39m[0m
+[   5% ] [90m[1mreimport[22m | m014_head_color.jpg[39m[0m
+[   6% ] [90m[1mreimport[22m | m014_head_normal.jpg[39m[0m
+[   7% ] [90m[1mreimport[22m | m014_opacity_color.png[39m[0m
+[   8% ] [90m[1mreimport[22m | aerial_grass_rock_diff.jpg[39m[0m
+[   9% ] [90m[1mreimport[22m | barrel_03_arm_2k.jpg[39m[0m
+[   9% ] [90m[1mreimport[22m | barrel_03_diff_2k.jpg[39m[0m
+[  10% ] [90m[1mreimport[22m | barrel_03_nor_gl_2k.jpg[39m[0m
+[  11% ] [90m[1mreimport[22m | aerial_beach_01_rough.jpg[39m[0m
+[  12% ] [90m[1mreimport[22m | boulder_01_arm_4k.jpg[39m[0m
+[  13% ] [90m[1mreimport[22m | boulder_01_diff_4k.jpg[39m[0m
+[  14% ] [90m[1mreimport[22m | boulder_01_nor_gl_4k.jpg[39m[0m
+[  14% ] [90m[1mreimport[22m | aerial_beach_01_nor_gl.jpg[39m[0m
+[  15% ] [90m[1mreimport[22m | metal_tool_chest_arm_2k.jpg[39m[0m
+[  16% ] [90m[1mreimport[22m | metal_tool_chest_diff_2k.jpg[39m[0m
+[  17% ] [90m[1mreimport[22m | metal_tool_chest_nor_gl_2k.jpg[39m[0m
+[  18% ] [90m[1mreimport[22m | aerial_beach_01_diff.jpg[39m[0m
+[  19% ] [90m[1mreimport[22m | propane_tank_arm_2k.jpg[39m[0m
+[  19% ] [90m[1mreimport[22m | propane_tank_diff_2k.jpg[39m[0m
+[  20% ] [90m[1mreimport[22m | propane_tank_nor_gl_2k.jpg[39m[0m
+[  21% ] [90m[1mreimport[22m | wooden_crate_02_diff_2k.jpg[39m[0m
+[  22% ] [90m[1mreimport[22m | rock_face_01_arm_4k.jpg[39m[0m
+[  23% ] [90m[1mreimport[22m | rock_face_01_diff_4k.jpg[39m[0m
+[  23% ] [90m[1mreimport[22m | rock_face_01_nor_gl_4k.jpg[39m[0m
+[  24% ] [90m[1mreimport[22m | wooden_crate_02_arm_2k.jpg[39m[0m
+[  25% ] [90m[1mreimport[22m | sky_night.hdr[39m[0m
+WARNING: Ignoring unsupported header information in HDR: GAMMA=1.
+     at: load_image (modules/hdr/image_loader_hdr.cpp:47)
+WARNING: Ignoring unsupported header information in HDR: PRIMARIES=0 0 0 0 0 0 0 0.
+     at: load_image (modules/hdr/image_loader_hdr.cpp:47)
+[  26% ] [90m[1mreimport[22m | sky_mountain.hdr[39m[0m
+[  27% ] [90m[1mreimport[22m | sky_harbour.hdr[39m[0m
+[  28% ] [90m[1mreimport[22m | sky_dusk.hdr[39m[0m
+[  28% ] [90m[1mreimport[22m | sky.hdr[39m[0m
+[  29% ] [90m[1mreimport[22m | wooden_crate_02_nor_gl_2k.jpg[39m[0m
+[  30% ] [90m[1mreimport[22m | rocky_terrain_02_rough.jpg[39m[0m
+[  31% ] [90m[1mreimport[22m | rocky_terrain_02_nor_gl.jpg[39m[0m
+[  32% ] [90m[1mreimport[22m | rocky_terrain_02_diff.jpg[39m[0m
+[  33% ] [90m[1mreimport[22m | gravel_floor_rough.jpg[39m[0m
+[  33% ] [90m[1mreimport[22m | gravel_floor_nor_gl.jpg[39m[0m
+[  34% ] [90m[1mreimport[22m | gravel_floor_diff.jpg[39m[0m
+[  35% ] [90m[1mreimport[22m | concrete_wall_008_rough.jpg[39m[0m
+[  36% ] [90m[1mreimport[22m | concrete_wall_008_nor_gl.jpg[39m[0m
+[  37% ] [90m[1mreimport[22m | f001_body_color.jpg[39m[0m
+[  38% ] [90m[1mreimport[22m | m112_head_normal.jpg[39m[0m
+[  38% ] [90m[1mreimport[22m | m112_head_color.jpg[39m[0m
+[  39% ] [90m[1mreimport[22m | m112_body_normal.jpg[39m[0m
+[  40% ] [90m[1mreimport[22m | m112_body_color.jpg[39m[0m
+[  41% ] [90m[1mreimport[22m | aerial_grass_rock_rough.jpg[39m[0m
+[  42% ] [90m[1mreimport[22m | m005_opacity_color.png[39m[0m
+[  42% ] [90m[1mreimport[22m | m005_head_normal.jpg[39m[0m
+[  43% ] [90m[1mreimport[22m | m005_head_color.jpg[39m[0m
+[  44% ] [90m[1mreimport[22m | m005_body_normal.jpg[39m[0m
+[  45% ] [90m[1mreimport[22m | m005_body_color.jpg[39m[0m
+[  46% ] [90m[1mreimport[22m | asphalt_02_diff.jpg[39m[0m
+[  47% ] [90m[1mreimport[22m | asphalt_02_nor_gl.jpg[39m[0m
+[  47% ] [90m[1mreimport[22m | asphalt_02_rough.jpg[39m[0m
+[  48% ] [90m[1mreimport[22m | concrete_wall_008_diff.jpg[39m[0m
+[  49% ] [90m[1mreimport[22m | cairo.ttf[39m[0m
+[  50% ] [90m[1mreimport[22m | f001_body_normal.jpg[39m[0m
+[  51% ] [90m[1mreimport[22m | f001_head_color.jpg[39m[0m
+[  52% ] [90m[1mreimport[22m | f001_head_normal.jpg[39m[0m
+[  52% ] [90m[1mreimport[22m | f001_opacity_color.png[39m[0m
+[  53% ] [90m[1mreimport[22m | aerial_grass_rock_nor_gl.jpg[39m[0m
+[  54% ] [90m[1mreimport[22m | m014_body_color.jpg[39m[0m
+[  55% ] [90m[1mreimport[22m | m014_body_normal.jpg[39m[0m
+[  56% ] [90m[1mreimport[22m | m014_head_color.jpg[39m[0m
+[  57% ] [90m[1mreimport[22m | m014_head_normal.jpg[39m[0m
+[  57% ] [90m[1mreimport[22m | m014_opacity_color.png[39m[0m
+[  58% ] [90m[1mreimport[22m | aerial_grass_rock_diff.jpg[39m[0m
+[  59% ] [90m[1mreimport[22m | barrel_03_arm_2k.jpg[39m[0m
+[  60% ] [90m[1mreimport[22m | barrel_03_diff_2k.jpg[39m[0m
+[  61% ] [90m[1mreimport[22m | barrel_03_nor_gl_2k.jpg[39m[0m
+[  61% ] [90m[1mreimport[22m | aerial_beach_01_rough.jpg[39m[0m
+[  62% ] [90m[1mreimport[22m | boulder_01_arm_4k.jpg[39m[0m
+[  63% ] [90m[1mreimport[22m | boulder_01_diff_4k.jpg[39m[0m
+[  64% ] [90m[1mreimport[22m | boulder_01_nor_gl_4k.jpg[39m[0m
+[  65% ] [90m[1mreimport[22m | aerial_beach_01_nor_gl.jpg[39m[0m
+[  66% ] [90m[1mreimport[22m | metal_tool_chest_arm_2k.jpg[39m[0m
+[  66% ] [90m[1mreimport[22m | metal_tool_chest_diff_2k.jpg[39m[0m
+[  67% ] [90m[1mreimport[22m | metal_tool_chest_nor_gl_2k.jpg[39m[0m
+[  68% ] [90m[1mreimport[22m | aerial_beach_01_diff.jpg[39m[0m
+[  69% ] [90m[1mreimport[22m | propane_tank_arm_2k.jpg[39m[0m
+[  70% ] [90m[1mreimport[22m | propane_tank_diff_2k.jpg[39m[0m
+[  71% ] [90m[1mreimport[22m | propane_tank_nor_gl_2k.jpg[39m[0m
+[  71% ] [90m[1mreimport[22m | wooden_crate_02_diff_2k.jpg[39m[0m
+[  72% ] [90m[1mreimport[22m | f001_body_normal.jpg[39m[0m
+[  73% ] [90m[1mreimport[22m | f001_head_color.jpg[39m[0m
+[  74% ] [90m[1mreimport[22m | f001_body_normal.jpg[39m[0m
+[  75% ] [90m[1mreimport[22m | f001_head_color.jpg[39m[0m
+[  76% ] [90m[1mreimport[22m | f001_head_normal.jpg[39m[0m
+[  76% ] [90m[1mreimport[22m | f001_opacity_color.png[39m[0m
+[  77% ] [90m[1mreimport[22m | aerial_grass_rock_nor_gl.jpg[39m[0m
+[  78% ] [90m[1mreimport[22m | m014_body_color.jpg[39m[0m
+[  79% ] [90m[1mreimport[22m | m014_body_normal.jpg[39m[0m
+[  80% ] [90m[1mreimport[22m | m014_head_color.jpg[39m[0m
+[  80% ] [90m[1mreimport[22m | m014_head_normal.jpg[39m[0m
+[  81% ] [90m[1mreimport[22m | m014_opacity_color.png[39m[0m
+[  82% ] [90m[1mreimport[22m | tree.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  83% ] [90m[1mreimport[22m | car.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  84% ] [90m[1mreimport[22m | f_cheer_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  85% ] [90m[1mreimport[22m | f_gestic_talk_neutral_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  85% ] [90m[1mreimport[22m | f_idle_neutral_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  86% ] [90m[1mreimport[22m | f_idle_neutral_02.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  87% ] [90m[1mreimport[22m | m_cheer_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  88% ] [90m[1mreimport[22m | m_gestic_talk_neutral_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  89% ] [90m[1mreimport[22m | m_idle_neutral_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  90% ] [90m[1mreimport[22m | m_idle_neutral_02.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  90% ] [90m[1mreimport[22m | Business_Male_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_body_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '0' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_body_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_body_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '1' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_body_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_body_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '2' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_body_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_head_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '3' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_head_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_head_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '4' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_head_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_head_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '5' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_head_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m005/textures/m005_opacity_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '6' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m005/textures/m005_opacity_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  91% ] [90m[1mreimport[22m | Delivery_Male_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/without_opacity_version/m112/textures/m112_body_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '0' couldn't be loaded from path: res://../../temp/Humans/without_opacity_version/m112/textures/m112_body_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/without_opacity_version/m112/textures/m112_body_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '1' couldn't be loaded from path: res://../../temp/Humans/without_opacity_version/m112/textures/m112_body_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/without_opacity_version/m112/textures/m112_body_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '2' couldn't be loaded from path: res://../../temp/Humans/without_opacity_version/m112/textures/m112_body_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/without_opacity_version/m112/textures/m112_head_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '3' couldn't be loaded from path: res://../../temp/Humans/without_opacity_version/m112/textures/m112_head_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/without_opacity_version/m112/textures/m112_head_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '4' couldn't be loaded from path: res://../../temp/Humans/without_opacity_version/m112/textures/m112_head_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/without_opacity_version/m112/textures/m112_head_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '5' couldn't be loaded from path: res://../../temp/Humans/without_opacity_version/m112/textures/m112_head_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  92% ] [90m[1mreimport[22m | Female_Adult_01.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_body_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '0' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_body_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_body_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '1' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_body_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_body_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '2' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_body_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_head_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '3' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_head_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_head_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '4' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_head_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_head_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '5' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_head_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/f001/textures/f001_opacity_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '6' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/f001/textures/f001_opacity_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  93% ] [90m[1mreimport[22m | Male_Adult_08.fbx[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_body_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '0' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_body_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_body_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '1' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_body_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_body_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '2' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_body_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_head_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '3' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_head_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_head_specular.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '4' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_head_specular.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_head_normal.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '5' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_head_normal.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+ERROR: Resource file not found: res:// (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't open file from path 'res://../../temp/Humans/with_opacity_version/m014/textures/m014_opacity_color.tga'.
+   at: get_file_as_bytes (core/io/file_access.cpp:907)
+WARNING: FBX: Image index '6' couldn't be loaded from path: res://../../temp/Humans/with_opacity_version/m014/textures/m014_opacity_color.tga because there was no data to load. Skipping it.
+     at: _parse_images (modules/fbx/fbx_document.cpp:1081)
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  94% ] [90m[1mreimport[22m | barrel_03.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  95% ] [90m[1mreimport[22m | boulder_01.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  95% ] [90m[1mreimport[22m | metal_tool_chest.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  96% ] [90m[1mreimport[22m | propane_tank.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  97% ] [90m[1mreimport[22m | rock_face_01.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  98% ] [90m[1mreimport[22m | wooden_crate_02.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  99% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (120 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
