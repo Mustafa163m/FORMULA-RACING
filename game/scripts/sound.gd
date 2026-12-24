@@ -17,16 +17,30 @@ var _ambience: Dictionary = {}
 var _queue: Array[String] = []
 var _cooldown := 0.0
 
+## The volume of one family of sounds (0 to 1).
+static func set_level(bus: String, gain: float) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	if index < 0:
+		AudioServer.add_bus()
+		index = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, bus)
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(gain, 0.0001)))
+	AudioServer.set_bus_mute(index, gain <= 0.0)
+
 func _ready() -> void:
+	set_level("Effects", 1.0)
+	set_level("Voice", 1.0)
 	for rpm in RPMS:
 		_engine.append(_loop("engine_%d" % int(rpm)))
 	_tyres = _loop("tyres")
 	_wind = _loop("wind")
 	_gravel = _loop("gravel")
 	_fx = AudioStreamPlayer.new()
+	_fx.bus = "Effects"
 	add_child(_fx)
 	_voice = AudioStreamPlayer.new()
 	_voice.volume_db = 3.0
+	_voice.bus = "Voice"
 	add_child(_voice)
 	_voice.finished.connect(_next_line)
 
@@ -45,6 +59,7 @@ func _loop(name: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.stream = _stream(name, true)
 	player.volume_db = -80.0
+	player.bus = "Effects"
 	add_child(player)
 	return player
 
@@ -60,6 +75,7 @@ func attach_rivals(cars: Array[Car]) -> void:
 		p.max_distance = 140.0
 		p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 		p.set_meta("car", car)
+		p.bus = "Effects"
 		car.add_child(p)
 		_rivals.append(p)
 
@@ -165,6 +181,7 @@ func ambience(id: String, gain: float) -> void:
 		stream.loop = true
 		player = AudioStreamPlayer.new()
 		player.stream = stream
+		player.bus = "Effects"
 		add_child(player)
 		_ambience[id] = player
 	if gain <= 0.0 or not enabled:

@@ -50,10 +50,14 @@ static func road(circuit: Dictionary) -> Material:
 	m.set_shader_parameter("normal_map", load(base + "nor_gl.jpg"))
 	m.set_shader_parameter("rough_map", load(base + "rough.jpg"))
 	m.set_shader_parameter("wetness", circuit.wet)
-	m.set_shader_parameter("half_width", Track.HALF_WIDTH)
+	m.set_shader_parameter("half_width", circuit.get("half_width", Track.HALF_WIDTH))
 	return m
 
 static func build(track: Track, circuit: Dictionary) -> void:
+	if circuit.get("city", false):
+		await City.build(track, circuit)
+		_start(track, flat(Color(0.92, 0.92, 0.9), 0.55), circuit.banner)
+		return
 	var n := track.count
 	var asphalt := road(circuit)
 	var grass := pbr(circuit.ground, circuit.ground_tint)
@@ -120,6 +124,7 @@ static func build(track: Track, circuit: Dictionary) -> void:
 	_stands(track, concrete)
 	_pits(track, concrete)
 	_boards(track, circuit.night)
+	await track.get_tree().process_frame
 	if circuit.trees:
 		_trees(track)
 	if circuit.rocks:

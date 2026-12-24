@@ -15,6 +15,9 @@ const LIVERIES := [
 	["أخضر دجلة", Color(0.0, 0.22, 0.14), Color(0.9, 0.9, 0.85)],
 ]
 
+const TEAMS := ["فريق الرافدين", "فريق بابل", "فريق بغداد", "فريق اللؤلؤة", "فريق دجلة"]
+
+var team_name := "فريق الرافدين"
 var money := 600
 var round_index := 0
 var points := {}
@@ -31,6 +34,7 @@ func load_file() -> void:
 	points = cfg.get_value("career", "points", {})
 	levels = cfg.get_value("career", "levels", levels)
 	livery = cfg.get_value("career", "livery", 0)
+	team_name = cfg.get_value("career", "team", team_name)
 	titles = cfg.get_value("career", "titles", 0)
 
 func save() -> void:
@@ -40,6 +44,7 @@ func save() -> void:
 	cfg.set_value("career", "points", points)
 	cfg.set_value("career", "levels", levels)
 	cfg.set_value("career", "livery", livery)
+	cfg.set_value("career", "team", team_name)
 	cfg.set_value("career", "titles", titles)
 	cfg.save(PATH)
 

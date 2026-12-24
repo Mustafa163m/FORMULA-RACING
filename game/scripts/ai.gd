@@ -9,14 +9,14 @@ static func control(car: Car, others: Array[Car], dt: float) -> void:
 
 	# racing line: towards the inside of the corner just ahead
 	var ahead := track.index_at(car.s + 12.0 + v * 0.55)
-	var wanted := clampf(track.curv[ahead] * 260.0, -1.0, 1.0) * (Track.HALF_WIDTH - 2.0)
+	var wanted := clampf(track.curv[ahead] * 260.0, -1.0, 1.0) * (track.half_width - 2.0)
 	for other in others:
 		if other == car:
 			continue
 		var gap := fposmod(other.s - car.s, track.length)
 		if gap > 0.0 and gap < 9.0 + v * 0.22 and absf(other.lateral - car.lateral) < 2.6:
 			var dir := -1.0 if other.lateral > 0.0 else 1.0
-			wanted = clampf(other.lateral + dir * 3.4, -Track.HALF_WIDTH + 1.2, Track.HALF_WIDTH - 1.2)
+			wanted = clampf(other.lateral + dir * 3.4, -track.half_width + 1.2, track.half_width - 1.2)
 			if gap < 7.0 and absf(other.lateral - car.lateral) < 1.9:
 				target = minf(target, other.speed + 1.0)
 	car.lane = move_toward(car.lane, wanted, dt * 4.5)

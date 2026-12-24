@@ -19,7 +19,7 @@ PEOPLE = {
 MOVES = ['idle_neutral_01', 'idle_neutral_02', 'gestic_talk_neutral_01', 'cheer_01']
 PROPS = {'metal_tool_chest': '2k', 'barrel_03': '2k', 'wooden_crate_02': '2k', 'propane_tank': '2k',
          'boulder_01': '4k', 'rock_face_01': '4k'}
-# 8K skies: a phone screen shows about a fifth of the panorama at a time
+# 4K skies: 8K ones took hundreds of MB of memory and stalled every screen change
 SKIES = {'sky': ['kloofendal_48d_partly_cloudy_puresky'],
          'sky_dusk': ['kloppenheim_06_puresky', 'kloofendal_43d_clear_puresky'],
          'sky_night': ['dikhololo_night', 'satara_night'],
@@ -102,7 +102,7 @@ for ground, stand_in in GROUNDS.items():
 for name, choices in SKIES.items():
     for choice in choices:
         try:
-            data = get('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/%s_8k.hdr' % choice)
+            data = get('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/%s_4k.hdr' % choice)
             (out / (name + '.hdr')).write_bytes(data)
             # kept at full float quality: block compression bands a sunset badly
             (out / (name + '.hdr.import')).write_text(

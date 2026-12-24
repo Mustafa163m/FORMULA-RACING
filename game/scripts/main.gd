@@ -4,6 +4,8 @@ extends Node3D
 enum State { HUB, BRIEFING, RACE, PAUSED, PODIUM, LOADING }
 
 const LEVELS := ["سهل", "متوسط", "صعب"]
+const GRAPHICS := ["عادية", "عالية", "فائقة"]
+const LOUDNESS := [1.0, 0.7, 0.4, 0.0]
 
 var state := State.HUB
 var career := Career.new()
@@ -30,11 +32,27 @@ var shot_view := "hub" # which camera the garage is using
 var difficulty := 1
 var laps := 3
 var brake_assist := true
+var graphics := 2
+var fps_cap := 60
+var steering := 1
+var music := Music.new()
+var voice_level := 0
+var effects_level := 0
+var music_level := 0
 
 var _clock := 0.0
 var _cam_pos := Vector3.ZERO
 var _shots := ""
 var _results_delay := 0.0
+var _garage_root: Node3D
+var _garage_key := ""
+var _race_root: Node3D
+var _race_key := ""
+var _skies: Dictionary = {}
+var _loading: Control
+var _bar: ProgressBar
+var _loading_text: Label
+var _booted := false
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -53,19 +71,81 @@ func _ready() -> void:
 	_build_environment()
 	add_child(camera)
 	camera.current = true
-	camera.far = 1600.0
 	add_child(sound)
+	add_child(music)
 	add_child(layer)
 	layer.add_child(hud)
 	hud.font = font
 	hud.visible = false
 	hud.pause_pressed.connect(_pause)
 	hud.camera_pressed.connect(func(): view = (view + 1) % 3)
+	_apply_settings()
+	_boot()
+
+## Everything small is read once here, behind a picture and a progress bar.
+func _boot() -> void:
+	state = State.LOADING
+	_show_loading("جاري تشغيل اللعبة…")
+	await get_tree().process_frame
+	var files := PackedStringArray()
+	for folder: String in ["res://assets/people", "res://assets/audio", "res://assets/sfx", "res://assets/voice", "res://assets/textures", "res://assets/props"]:
+		files.append_array(Assets.list(folder))
+	files.append("res://assets/car.glb")
+	await Assets.load_all(get_tree(), files, func(part: float): _progress(part * 0.85))
 	_enter_garage()
+	_progress(1.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_hide_loading()
 	_show_hub()
 	sound.say("welcome")
+	if music.tracks.size() > 0 and _shots == "":
+		music.play(0)
+	_booted = true
 	if _shots != "":
 		_capture()
+
+func _show_loading(message: String) -> void:
+	_hide_loading()
+	_close_menu()
+	_loading = Control.new()
+	_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_loading)
+	var back := ColorRect.new()
+	back.color = Color(0.015, 0.02, 0.045)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_loading.add_child(back)
+	if ResourceLoader.exists("res://assets/splash.png"):
+		var picture := TextureRect.new()
+		picture.texture = load("res://assets/splash.png")
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_loading.add_child(picture)
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.anchor_top = 0.72
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	_loading.add_child(column)
+	_loading_text = _label(message, 24)
+	column.add_child(_loading_text)
+	_bar = ProgressBar.new()
+	_bar.max_value = 1.0
+	_bar.step = 0.001
+	_bar.show_percentage = false
+	_bar.custom_minimum_size = Vector2(520, 12)
+	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_bar)
+
+func _progress(part: float) -> void:
+	if _bar:
+		_bar.value = part
+
+func _hide_loading() -> void:
+	if _loading:
+		_loading.queue_free()
+		_loading = null
+		_bar = null
 
 # MARK: scenes
 
@@ -99,17 +179,24 @@ func _light_garage() -> void:
 	environment.fog_enabled = false
 	sun.visible = false
 
+func _sky_file() -> String:
+	return "res://assets/%s.hdr" % ("sky" if circuit.sky == "day" else "sky_" + circuit.sky)
+
 func _light_circuit() -> void:
-	var sky := Sky.new()
-	sky.radiance_size = Sky.RADIANCE_SIZE_256
-	var file: String = "res://assets/%s.hdr" % ("sky" if circuit.sky == "day" else "sky_" + circuit.sky)
-	if ResourceLoader.exists(file):
-		var panorama := PanoramaSkyMaterial.new()
-		panorama.panorama = load(file)
-		panorama.energy_multiplier = circuit.sky_energy
-		sky.sky_material = panorama
-	else:
-		sky.sky_material = ProceduralSkyMaterial.new()
+	var key := "%s %.2f" % [circuit.sky, circuit.sky_energy]
+	if not _skies.has(key):
+		var made := Sky.new()
+		made.radiance_size = Sky.RADIANCE_SIZE_256
+		var file := _sky_file()
+		if ResourceLoader.exists(file):
+			var panorama := PanoramaSkyMaterial.new()
+			panorama.panorama = load(file)
+			panorama.energy_multiplier = circuit.sky_energy
+			made.sky_material = panorama
+		else:
+			made.sky_material = ProceduralSkyMaterial.new()
+		_skies[key] = made
+	var sky: Sky = _skies[key]
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -126,55 +213,103 @@ func _light_circuit() -> void:
 	sun.light_color = circuit.sun_color
 	sun.light_energy = circuit.sun
 
-func _clear_world() -> void:
+## Screens are kept alive and hidden, so going back to one costs nothing.
+func _enter_garage() -> void:
 	sound.stop_all()
 	sound.silence_world()
-	if world:
-		world.free()
-	world = null
-	garage = null
-	track = null
-	race = null
-	podium = null
+	music.racing(false)
+	_light_garage()
+	if _race_root:
+		_race_root.visible = false
+	_drop_podium()
 	rain = null
 	hud.race = null
-
-func _enter_garage() -> void:
-	_clear_world()
-	_light_garage()
-	world = Node3D.new()
-	add_child(world)
-	garage = Garage.new()
-	world.add_child(garage)
-	garage.build(car_model, career.colours())
+	var key := "%d %s" % [career.livery, career.team_name]
+	if key != _garage_key:
+		if _garage_root:
+			_garage_root.free()
+		_garage_root = Node3D.new()
+		add_child(_garage_root)
+		garage = Garage.new()
+		_garage_root.add_child(garage)
+		garage.build(car_model, career.colours(), career.team_name)
+		_garage_key = key
+	_garage_root.visible = true
+	world = _garage_root
 	shot_view = "hub"
 	sound.ambience("garage", 0.35)
 
+func _drop_podium() -> void:
+	if podium:
+		podium.queue_free()
+		podium = null
+
+func _laps_for(entry: Dictionary) -> int:
+	# one lap of a real city district is already 17 km
+	return maxi(1, laps / 3) if entry.get("city", false) else laps
+
+## Builds the circuit the first time and only rewinds the race after that.
 func _enter_circuit() -> void:
-	_clear_world()
-	_light_circuit()
-	world = Node3D.new()
-	add_child(world)
-	track = Track.new()
-	world.add_child(track)
-	track.build_line(circuit.points)
-	Scenery.build(track, circuit)
-	var cars := Node3D.new()
-	world.add_child(cars)
-	race = Race.new()
+	sound.stop_all()
+	sound.silence_world()
+	music.racing(true)
+	_drop_podium()
+	if _garage_root:
+		_garage_root.visible = false
+	var key := "%s %d" % [circuit.id, career.livery]
+	if key == _race_key:
+		_light_circuit()
+		_race_root.visible = true
+		world = _race_root
+		track = _race_root.get_meta("track")
+		race = _race_root.get_meta("race")
+		rain = _race_root.get_meta("rain")
+		for car in race.cars:
+			car.visible = true
+	else:
+		if _race_root:
+			_race_root.free()
+			_race_root = null
+			_race_key = ""
+		var files := PackedStringArray([_sky_file()])
+		await Assets.load_all(get_tree(), files, func(part: float): _progress(part * 0.2))
+		_light_circuit()
+		_race_root = Node3D.new()
+		add_child(_race_root)
+		world = _race_root
+		track = Track.new()
+		_race_root.add_child(track)
+		track.half_width = circuit.get("half_width", Track.HALF_WIDTH)
+		track.wall_at = circuit.get("wall", Track.WALL)
+		track.build_line(Circuits.points(circuit))
+		_progress(0.3)
+		await get_tree().process_frame
+		await Scenery.build(track, circuit)
+		_progress(0.85)
+		var cars := Node3D.new()
+		_race_root.add_child(cars)
+		race = Race.new()
+		race.setup(cars, track, car_model, career.colours(), circuit.grip)
+		race.radio.connect(_on_radio)
+		race.light.connect(func(n: int): sound.one_shot("beep" if n > 0 else "go", -4.0))
+		sound.attach_rivals(race.cars)
+		rain = null
+		if circuit.wet > 0.0:
+			rain = _make_rain()
+			_race_root.add_child(rain)
+		_race_root.set_meta("track", track)
+		_race_root.set_meta("race", race)
+		_race_root.set_meta("rain", rain)
+		_race_key = key
 	race.difficulty = difficulty
-	race.laps = laps
+	race.laps = _laps_for(circuit)
 	race.brake_assist = brake_assist
-	race.setup(cars, track, car_model, career.colours(), circuit.grip)
+	race.reset()
 	career.apply(race.player)
-	race.radio.connect(_on_radio)
-	race.light.connect(func(n: int): sound.one_shot("beep" if n > 0 else "go", -4.0))
-	sound.attach_rivals(race.cars)
 	hud.race = race
 	hud.build_map()
-	if circuit.wet > 0.0:
-		rain = _make_rain()
-		world.add_child(rain)
+	_apply_graphics()
+	_progress(1.0)
 
 func _make_rain() -> CPUParticles3D:
 	var drop := QuadMesh.new()
@@ -270,10 +405,12 @@ func _show_hub() -> void:
 	hud.visible = false
 	var column := _panel()
 	column.add_child(_label("FORMULA RACING", 48))
-	column.add_child(_label("فريق الرافدين للسباقات", 22, Color(0.4, 0.85, 1.0)))
+	column.add_child(_label(career.team_name, 22, Color(0.4, 0.85, 1.0)))
 	column.add_child(_button("المسيرة", _show_career, true))
 	column.add_child(_button("سباق سريع", _show_quick))
 	column.add_child(_button("الكراج", _show_garage))
+	column.add_child(_button("الأغاني", _show_music))
+	column.add_child(_button("الفريق", _show_team))
 	column.add_child(_button("الإعدادات", _show_settings))
 	if career.titles > 0:
 		column.add_child(_label("ألقاب الموسم: %d" % career.titles, 19, Color(1.0, 0.85, 0.25)))
@@ -286,7 +423,7 @@ func _show_career() -> void:
 	var table := career.standings()
 	for k in table.size():
 		var mine: bool = table[k][0] == "أنت"
-		column.add_child(_label("%d.  %s  —  %d نقطة" % [k + 1, table[k][0], table[k][1]], 16,
+		column.add_child(_label("%d.  %s  —  %d نقطة" % [k + 1, career.team_name if mine else table[k][0], table[k][1]], 16,
 			Color(0.4, 0.85, 1.0) if mine else Color(0.85, 0.87, 0.92)))
 	if career.season_over():
 		column.add_child(_button("موسم جديد", func():
@@ -300,12 +437,15 @@ func _show_career() -> void:
 func _show_quick() -> void:
 	var column := _panel()
 	column.add_child(_label("سباق سريع", 36))
+	var grid := GridContainer.new()
+	grid.columns = 2
 	for entry: Dictionary in Circuits.LIST:
-		column.add_child(_button("%s  —  %d م" % [entry.name, _lap_length(entry)], func(): _brief(entry, false)))
+		grid.add_child(_button("%s — %.1f كم" % [entry.name, _lap_length(entry) / 1000.0], func(): _brief(entry, false), entry.get("city", false), 330.0))
+	column.add_child(grid)
 	column.add_child(_button("رجوع", _show_hub))
 
 func _lap_length(entry: Dictionary) -> int:
-	var points: Array = entry.points
+	var points := Circuits.points(entry)
 	var total := 0.0
 	for k in points.size():
 		total += (points[k] as Vector2).distance_to(points[(k + 1) % points.size()])
@@ -334,28 +474,146 @@ func _show_garage() -> void:
 		_show_garage()))
 	column.add_child(_button("رجوع", _show_hub))
 
+func _setting(column: VBoxContainer, text: String, change: Callable) -> void:
+	column.add_child(_button(text, func():
+		change.call()
+		_save_settings()
+		_apply_settings()
+		_show_settings(), false, 330.0))
+
 func _show_settings() -> void:
+	var column := _panel(1)
+	column.add_child(_label("الإعدادات", 34))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	column.add_child(grid)
+	var left := VBoxContainer.new()
+	var right := VBoxContainer.new()
+	grid.add_child(left)
+	grid.add_child(right)
+	_setting(left, "الرسوم: " + GRAPHICS[graphics], func(): graphics = (graphics + 1) % 3)
+	_setting(left, "الإطارات بالثانية: %d" % fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
+	_setting(left, "حساسية المقود: " + ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
+	_setting(left, "الصعوبة: " + LEVELS[difficulty], func(): difficulty = (difficulty + 1) % 3)
+	_setting(left, "اللفات: %d" % laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
+	_setting(right, "مساعد الفرامل: " + ("يشتغل" if brake_assist else "مطفي"), func(): brake_assist = not brake_assist)
+	_setting(right, "المؤثرات: %d%%" % int(LOUDNESS[effects_level] * 100), func(): effects_level = (effects_level + 1) % 4)
+	_setting(right, "صوت الشخصيات: %d%%" % int(LOUDNESS[voice_level] * 100), func(): voice_level = (voice_level + 1) % 4)
+	_setting(right, "صوت الأغاني: %d%%" % int(LOUDNESS[music_level] * 100), func(): music_level = (music_level + 1) % 4)
+	column.add_child(_button("رجوع", _show_hub))
+	column.add_child(_label("Maps © OpenStreetMap contributors (ODbL) • Buildings: Microsoft / Overture Maps", 13, Color(0.6, 0.65, 0.7)))
+
+func _apply_settings() -> void:
+	Engine.max_fps = fps_cap
+	hud.steer_range = [150.0, 110.0, 75.0][steering]
+	Sound.set_level("Voice", LOUDNESS[voice_level])
+	Sound.set_level("Effects", LOUDNESS[effects_level])
+	music.set_volume(LOUDNESS[music_level])
+	_apply_graphics()
+
+## Three presets that differ where the eye can tell: sharpness, edges,
+## shadows, glow and how far the city is drawn.
+func _apply_graphics() -> void:
+	var view_port := get_viewport()
+	view_port.scaling_3d_scale = [0.62, 0.82, 1.0][graphics]
+	view_port.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][graphics]
+	sun.shadow_enabled = graphics > 0
+	sun.directional_shadow_max_distance = [60.0, 90.0, 190.0][graphics]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if graphics == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][graphics], true)
+	environment.glow_enabled = graphics > 0
+	camera.far = [1100.0, 1700.0, 2600.0][graphics]
+	if _race_root:
+		_reach(_race_root, [0.55, 0.85, 1.35][graphics])
+
+func _reach(node: Node, factor: float) -> void:
+	if node is GeometryInstance3D and node.visibility_range_end > 0.0:
+		if not node.has_meta("reach"):
+			node.set_meta("reach", node.visibility_range_end)
+		node.visibility_range_end = node.get_meta("reach") * factor
+	for child in node.get_children():
+		_reach(child, factor)
+
+# MARK: music and team
+
+func _show_music() -> void:
+	shot_view = "garage"
+	var column := _panel(1)
+	column.add_child(_label("الأغاني", 34))
+	if music.tracks.is_empty():
+		var help := _label("ماكو أغاني بعد.\nافتح تطبيق «الملفات» ← على الآيفون ← FORMULA RACING ← Music\nوخلي أغانيك هناك (mp3 أو ogg أو wav) وبعدين اضغط «تحديث».", 19)
+		column.add_child(help)
+	else:
+		column.add_child(_label(("▶  " if music.playing else "■  ") + music.title(), 22, Color(0.4, 0.85, 1.0)))
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(720, 170)
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(list)
+		for k in music.tracks.size():
+			list.add_child(_button(music.tracks[k].get_file().get_basename(), func():
+				music.play(k)
+				_show_music(), k == music.index and music.playing, 700.0))
+		column.add_child(scroll)
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(_button("السابقة", func():
+			music.previous()
+			_show_music(), false, 150.0))
+		row.add_child(_button("إيقاف" if music.playing else "تشغيل", func():
+			if music.playing:
+				music.stop()
+			else:
+				music.play()
+			_show_music(), true, 150.0))
+		row.add_child(_button("التالية", func():
+			music.play(music.index + 1)
+			_show_music(), false, 150.0))
+		column.add_child(row)
+	var options := HBoxContainer.new()
+	options.alignment = BoxContainer.ALIGNMENT_CENTER
+	if Music.has_picker():
+		options.add_child(_button("أضف أغاني", func(): music.pick(), true, 200.0))
+	options.add_child(_button("تحديث", func():
+		music.scan()
+		_show_music(), false, 150.0))
+	options.add_child(_button("عشوائي: " + ("نعم" if music.shuffle else "لا"), func():
+		music.shuffle = not music.shuffle
+		_show_music(), false, 180.0))
+	options.add_child(_button("بالسباق: " + ("نعم" if music.in_race else "لا"), func():
+		music.in_race = not music.in_race
+		_save_settings()
+		_show_music(), false, 180.0))
+	column.add_child(options)
+	column.add_child(_button("رجوع", _show_hub))
+
+func _show_team() -> void:
+	shot_view = "garage"
 	var column := _panel()
-	column.add_child(_label("الإعدادات", 36))
-	column.add_child(_button("الصعوبة: " + LEVELS[difficulty], func():
-		difficulty = (difficulty + 1) % 3
-		_save_settings()
-		_show_settings()))
-	column.add_child(_button("اللفات: %d" % laps, func():
-		laps = 5 if laps == 3 else (10 if laps == 5 else 3)
-		_save_settings()
-		_show_settings()))
-	column.add_child(_button("مساعد الفرامل: " + ("يشتغل" if brake_assist else "مطفي"), func():
-		brake_assist = not brake_assist
-		_save_settings()
-		_show_settings()))
-	column.add_child(_button("الصوت: " + ("يشتغل" if sound.enabled else "مطفي"), func():
-		sound.enabled = not sound.enabled
-		if not sound.enabled:
-			sound.hush()
-		sound.ambience("garage", 0.35)
-		_save_settings()
-		_show_settings()))
+	column.add_child(_label("الفريق", 34))
+	column.add_child(_label("اختار فريقك", 18))
+	for k in Career.LIVERIES.size():
+		column.add_child(_button(Career.TEAMS[k] + " — " + Career.LIVERIES[k][0], func():
+			career.livery = k
+			career.team_name = Career.TEAMS[k]
+			career.save()
+			_enter_garage()
+			_show_team(), k == career.livery))
+	column.add_child(_label("أو اكتب اسم فريقك", 18))
+	var field := LineEdit.new()
+	field.text = career.team_name
+	field.max_length = 28
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.custom_minimum_size = Vector2(340, 50)
+	field.add_theme_font_override("font", font)
+	field.add_theme_font_size_override("font_size", 22)
+	column.add_child(field)
+	column.add_child(_button("احفظ الاسم", func():
+		if field.text.strip_edges() != "":
+			career.team_name = field.text.strip_edges()
+			career.save()
+			_enter_garage()
+		_show_team(), true))
 	column.add_child(_button("رجوع", _show_hub))
 
 # MARK: race weekend
@@ -385,22 +643,26 @@ func _brief(entry: Dictionary, counts: bool) -> void:
 
 func _start() -> void:
 	state = State.LOADING
+	hud.visible = false
 	sound.hush()
-	var column := _panel(1)
-	column.add_child(_label("جاري تجهيز الحلبة…", 34))
-	# let the message reach the screen before the heavy work starts
+	_show_loading("جاري تجهيز %s…" % circuit.name)
+	# let the picture reach the screen before the work starts
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_enter_circuit()
+	await _enter_circuit()
+	_cam_pos = race.player.position - race.player.forward() * 6.5 + Vector3(0, 2.2, 0)
+	view = 0
+	_follow(0.1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_hide_loading()
 	_close_menu()
 	hud.reset_touch()
 	hud.visible = true
 	hud.message_time = 0.0
 	_results_delay = 0.0
-	view = 0
 	state = State.RACE
-	_cam_pos = race.player.position - race.player.forward() * 6.5 + Vector3(0, 2.2, 0)
-	sound.ambience("crowd", 0.3)
+	sound.ambience("crowd", 0.0 if circuit.get("city", false) else 0.3)
 	if circuit.wet > 0.0:
 		sound.ambience("rain", 0.4)
 	sound.say("grid")
@@ -420,7 +682,7 @@ func _pause() -> void:
 		_close_menu()
 		hud.reset_touch()
 		hud.visible = true
-		sound.ambience("crowd", 0.3)
+		sound.ambience("crowd", 0.0 if circuit.get("city", false) else 0.3)
 		if circuit.wet > 0.0:
 			sound.ambience("rain", 0.4)
 		state = State.RACE, true))
@@ -442,7 +704,7 @@ func _show_podium() -> void:
 	# clear the straight for the ceremony
 	for car in race.cars:
 		car.visible = car == race.player
-	race.player.place(42.0, -4.6)
+	race.player.place(42.0, -minf(4.6, track.half_width - 1.4))
 	race.player.animate(0.016)
 	podium = Podium.build(track, order)
 	sound.clip("cheer", -3.0)
@@ -458,7 +720,7 @@ func _show_podium() -> void:
 	for k in order.size():
 		var car: Car = order[k]
 		var time_text := Hud.clock(car.finish_time) if car.finished else "بعده بالحلبة"
-		column.add_child(_label("%d.  %s  —  %s" % [k + 1, car.driver, time_text], 17, Color(0.4, 0.85, 1.0) if car == race.player else Color.WHITE))
+		column.add_child(_label("%d.  %s  —  %s" % [k + 1, career.team_name if car == race.player else car.driver, time_text], 17, Color(0.4, 0.85, 1.0) if car == race.player else Color.WHITE))
 	column.add_child(_button("متابعة", func():
 		_enter_garage()
 		if career_round:
@@ -484,18 +746,16 @@ func _physics_process(delta: float) -> void:
 			race.step(delta, _shots != "")
 			sound.update(car, race.started, delta)
 			if car.finished:
+				if _results_delay == 0.0:
+					hud.show_message("خط النهاية!", 3.0)
 				_results_delay += delta
-				if _results_delay > 3.0:
+				if _results_delay > 1.2:
 					_show_podium()
 			_follow(delta)
 		State.PODIUM:
 			_look_at_podium()
 		State.HUB, State.BRIEFING:
 			_look_around_garage()
-		State.LOADING:
-			# the garage may still be up, or the old circuit on a restart
-			if garage:
-				_look_around_garage()
 	if rain:
 		rain.position = camera.position + Vector3(0, 7, 0) - camera.global_transform.basis.z * 9.0
 
@@ -562,18 +822,31 @@ func _notification(what: int) -> void:
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load("user://settings.cfg") == OK:
-		difficulty = cfg.get_value("race", "difficulty", 1)
-		laps = cfg.get_value("race", "laps", 3)
-		brake_assist = cfg.get_value("race", "brake_assist", true)
-		sound.enabled = cfg.get_value("race", "sound", true)
+	if cfg.load("user://settings.cfg") != OK:
+		return
+	difficulty = cfg.get_value("race", "difficulty", 1)
+	laps = cfg.get_value("race", "laps", 3)
+	brake_assist = cfg.get_value("race", "brake_assist", true)
+	graphics = cfg.get_value("video", "graphics", 2)
+	fps_cap = cfg.get_value("video", "fps", 60)
+	steering = cfg.get_value("race", "steering", 1)
+	voice_level = cfg.get_value("audio", "voice", 0)
+	effects_level = cfg.get_value("audio", "effects", 0)
+	music_level = cfg.get_value("audio", "music", 0)
+	music.in_race = cfg.get_value("audio", "music_in_race", false)
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("race", "difficulty", difficulty)
 	cfg.set_value("race", "laps", laps)
 	cfg.set_value("race", "brake_assist", brake_assist)
-	cfg.set_value("race", "sound", sound.enabled)
+	cfg.set_value("video", "graphics", graphics)
+	cfg.set_value("video", "fps", fps_cap)
+	cfg.set_value("race", "steering", steering)
+	cfg.set_value("audio", "voice", voice_level)
+	cfg.set_value("audio", "effects", effects_level)
+	cfg.set_value("audio", "music", music_level)
+	cfg.set_value("audio", "music_in_race", music.in_race)
 	cfg.save("user://settings.cfg")
 
 # MARK: automated checks
@@ -583,18 +856,20 @@ func _simulate() -> void:
 	for entry: Dictionary in Circuits.LIST:
 		var line := Track.new()
 		add_child(line)
-		line.build_line(entry.points)
+		line.half_width = entry.get("half_width", Track.HALF_WIDTH)
+		line.wall_at = entry.get("wall", Track.WALL)
+		line.build_line(Circuits.points(entry))
 		var cars := Node3D.new()
 		add_child(cars)
 		var test := Race.new()
 		test.difficulty = 1
-		test.laps = 3
+		test.laps = 1 if entry.get("city", false) else 3
 		test.setup(cars, line, car_model, [], entry.grip)
 		var dt := 1.0 / 60.0
 		var off := {}
 		var hits := {}
 		var top := 0.0
-		while test.time < 600.0:
+		while test.time < 900.0:
 			test.step(dt, true)
 			for car in test.cars:
 				if car.off_track:
@@ -623,6 +898,10 @@ func _shot(name: String) -> void:
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, true).timeout
 
+## Where along the lap the circuit passes closest to a point.
+func _nearest_s(at: Vector3) -> float:
+	return track.locate(at, -1).index * track.step
+
 func _capture() -> void:
 	RenderingServer.render_loop_enabled = false
 	await _wait(1.5)
@@ -631,29 +910,65 @@ func _capture() -> void:
 	_show_garage()
 	await _wait(1.0)
 	await _shot("02-garage")
+	_show_settings()
+	await _wait(0.5)
+	await _shot("03-settings")
 	_brief(Circuits.LIST[0], true)
 	await _wait(1.0)
-	await _shot("03-briefing")
+	await _shot("04-briefing")
 	await _start()
 	await _wait(3.0)
-	await _shot("04-grid")
-	await _wait(12.0)
-	await _shot("05-babil")
+	await _shot("05-grid")
+	await _wait(14.0)
+	await _shot("06-adhamiya")
 	view = 1
 	await _wait(3.0)
-	await _shot("06-cockpit")
+	await _shot("07-cockpit")
+	view = 0
+	for mark: Array in City.data(circuit).landmarks:
+		var s := _nearest_s(Vector3(mark[1], 0, mark[2]))
+		race.player.place(s - 60.0, 0.0)
+		race.player.speed = 30.0
+		_cam_pos = race.player.position
+		await _wait(1.0)
+		await _shot("08-near-%s" % mark[0])
+	# the bridge and two views from above, to compare with the map
+	for k in track.count:
+		if track.pos[k].distance_to(Vector3(-46, 0, 155)) < 60.0:
+			race.player.place(k * track.step - 120.0, 0.0)
+			_cam_pos = race.player.position
+			await _wait(1.0)
+			await _shot("09-bridge")
+			break
+	state = State.LOADING
+	hud.visible = false
+	for spot: Array in [["10-air-start", track.pos[0], 190.0], ["11-air-shrine", Vector3(City.data(circuit).landmarks[0][1], 0, City.data(circuit).landmarks[0][2]), 230.0]]:
+		var at: Vector3 = spot[1]
+		camera.fov = 60.0
+		camera.position = at + Vector3(0, spot[2], spot[2] * 0.8)
+		camera.look_at(at)
+		await _shot(spot[0])
+	state = State.RACE
+	hud.visible = true
 	_show_podium()
 	await _wait(2.0)
-	await _shot("07-podium")
-	for k: int in [1, 2, 3, 4]:
+	await _shot("12-podium")
+	var number := 13
+	for k in range(1, Circuits.LIST.size()):
 		circuit = Circuits.LIST[k]
 		career_round = false
 		await _start()
-		await _wait(14.0)
-		await _shot("%02d-%s" % [k * 2 + 6, circuit.id])
-		view = 2
-		await _wait(3.0)
-		await _shot("%02d-%s-far" % [k * 2 + 7, circuit.id])
+		await _wait(12.0)
+		await _shot("%02d-%s" % [number, circuit.id])
+		number += 1
+		if circuit.get("city", false):
+			state = State.LOADING
+			var at := track.pos[track.count / 3]
+			camera.position = at + Vector3(0, 190, 150)
+			camera.look_at(at)
+			await _shot("%02d-%s-air" % [number, circuit.id])
+			number += 1
+			state = State.RACE
 	_leave()
 	await _wait(0.5)
 	get_tree().quit()

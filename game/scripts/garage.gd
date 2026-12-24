@@ -9,7 +9,7 @@ var boss: Node3D
 var engineer: Node3D
 var mechanics: Array[Node3D] = []
 
-func build(model: PackedScene, colours: Array) -> void:
+func build(model: PackedScene, colours: Array, team_name := "") -> void:
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.045, 0.05, 0.062)
 	floor_mat.roughness = 0.1
@@ -45,7 +45,10 @@ func build(model: PackedScene, colours: Array) -> void:
 	title.position = Vector3(0, 3.25, -7.3)
 	add_child(title)
 	var sub := Label3D.new()
-	sub.text = "AL-RAFIDAIN  RACING  TEAM"
+	sub.text = team_name
+	var face_font := "res://assets/fonts/cairo.ttf"
+	if ResourceLoader.exists(face_font):
+		sub.font = load(face_font)
 	sub.font_size = 96
 	sub.pixel_size = 0.0045
 	sub.modulate = accent.lightened(0.3)

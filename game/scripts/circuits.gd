@@ -1,7 +1,26 @@
 class_name Circuits
-## The five rounds of the season: layout, sky, light and surface of each.
+## The rounds of the season: layout, sky, light and surface of each.
+## The first two are real districts of Baghdad, built from their maps.
 
 const LIST: Array[Dictionary] = [
+	{
+		"id": "adhamiya", "name": "الأعظمية – الكاظمية", "subtitle": "من شارع الضباط إلى الكاظمية عبر جسر الأئمة", "banner": "ADHAMIYA - KADHIMIYA",
+		"city": true, "data": "res://data/adhamiya.json", "half_width": 6.0, "wall": 9.0,
+		"sky": "day", "sky_energy": 1.0, "ambient": 0.9,
+		"sun_angle": Vector3(-38, -40, 0), "sun_color": Color(1.0, 0.93, 0.82), "sun": 1.4,
+		"fog_color": Color(0.82, 0.77, 0.68), "fog": 0.0009,
+		"ground": "gravel_floor", "ground_tint": Color(0.8, 0.7, 0.55),
+		"trees": false, "rocks": false, "night": false, "wet": 0.0, "grip": 1.0,
+	},
+	{
+		"id": "palestine", "name": "شارع فلسطين – زيونة", "subtitle": "شارع فلسطين وشارع الربيعي بزيونة وقناة الجيش", "banner": "PALESTINE ST - ZAYOUNA",
+		"city": true, "data": "res://data/palestine.json", "half_width": 6.0, "wall": 9.0,
+		"sky": "day", "sky_energy": 1.0, "ambient": 0.9,
+		"sun_angle": Vector3(-44, 30, 0), "sun_color": Color(1.0, 0.95, 0.87), "sun": 1.4,
+		"fog_color": Color(0.8, 0.79, 0.74), "fog": 0.0008,
+		"ground": "gravel_floor", "ground_tint": Color(0.8, 0.7, 0.55),
+		"trees": false, "rocks": false, "night": false, "wet": 0.0, "grip": 1.0,
+	},
 	{
 		"id": "babil", "name": "حلبة بابل", "subtitle": "جائزة بابل الكبرى — نهار", "banner": "BABIL GRAND PRIX",
 		"points": [Vector2(0, 0), Vector2(0, 170), Vector2(0, 340), Vector2(8, 430), Vector2(55, 482),
@@ -67,3 +86,9 @@ const LIST: Array[Dictionary] = [
 		"trees": true, "rocks": true, "night": false, "wet": 0.0, "grip": 1.0,
 	},
 ]
+
+## The centre line of a circuit; real districts keep theirs with their map.
+static func points(entry: Dictionary) -> Array:
+	if entry.has("points"):
+		return entry.points
+	return Array(City.pairs(City.data(entry).points))

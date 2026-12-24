@@ -10,6 +10,7 @@ const CAST := {
 const MOVES := {"idle": "idle_neutral_01", "wait": "idle_neutral_02", "talk": "gestic_talk_neutral_01", "cheer": "cheer_01"}
 
 static var described := false
+static var _libraries: Dictionary = {}
 
 ## A standing person, already moving. Returns null if the model is missing.
 static func create(role: String, move := "idle", team := Color(0.02, 0.09, 0.42)) -> Node3D:
@@ -28,11 +29,15 @@ static func create(role: String, move := "idle", team := Color(0.02, 0.09, 0.42)
 	var player := AnimationPlayer.new()
 	player.name = "Moves"
 	node.add_child(player)
-	var library := AnimationLibrary.new()
-	for key: String in MOVES:
-		var clip := _retarget("%s_%s" % [info.sex, MOVES[key]], node, skeleton)
-		if clip:
-			library.add_animation(key, clip)
+	# copying the captured moves onto a body takes a moment: do it once per body
+	var library: AnimationLibrary = _libraries.get(info.model)
+	if library == null:
+		library = AnimationLibrary.new()
+		for key: String in MOVES:
+			var clip := _retarget("%s_%s" % [info.sex, MOVES[key]], node, skeleton)
+			if clip:
+				library.add_animation(key, clip)
+		_libraries[info.model] = library
 	player.add_animation_library("", library)
 	if not described:
 		described = true

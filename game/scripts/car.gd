@@ -133,7 +133,7 @@ func drive(dt: float) -> void:
 	var fwd := forward()
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
 	var v := velocity.dot(fwd)
-	off_track = absf(lateral) > Track.HALF_WIDTH + Track.KERB + 0.3
+	off_track = absf(lateral) > track.half_width + track.kerb + 0.3
 	var mu := 0.55 if off_track else 1.0
 	var grip := mu * surface * tyres * minf(G * 1.75 + 0.0046 * aero * v * v, 48.0 * aero)
 
@@ -183,7 +183,7 @@ func drive(dt: float) -> void:
 
 	# barriers
 	impact = move_toward(impact, 0.0, dt * 3.0)
-	var limit := Track.WALL - 1.1
+	var limit := track.wall_at - 1.1
 	if absf(lateral) > limit:
 		var out := track.side[index] * signf(lateral)
 		position -= out * (absf(lateral) - limit)

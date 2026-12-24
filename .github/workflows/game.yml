@@ -100,9 +100,9 @@ jobs:
         run: |
           mkdir -p ci-out
           "$G" --headless --path game --import > ci-out/import.log 2>&1 || true
-          timeout 600 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
+          timeout 900 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
           # The pictures are drawn with OpenGL: software Vulkan stalls on these runners.
-          timeout 1800 xvfb-run -a -s "-screen 0 1600x900x24" stdbuf -oL -eL "$G" --path game --resolution 1280x590 --fixed-fps 10 \
+          timeout 2400 xvfb-run -a -s "-screen 0 1600x900x24" stdbuf -oL -eL "$G" --path game --resolution 1280x590 --fixed-fps 10 \
             --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 -- --shots="$PWD/ci-out" \
             > ci-out/run.log 2>&1 || echo "exit $?" >> ci-out/run.log
           cp game/assets/splash.png ci-out/
@@ -111,8 +111,11 @@ jobs:
         run: |
           if grep -E "SCRIPT ERROR|Parse Error" ci-out/*.log; then exit 1; fi
           grep -qE "SIM baghdad track length" ci-out/sim.log
-          test -f ci-out/05-babil.png
-          test -f ci-out/10-baghdad.png
+          grep -qE "SIM adhamiya track length" ci-out/sim.log
+          grep -qE "SIM palestine track length" ci-out/sim.log
+          test -f ci-out/05-grid.png
+          test -f ci-out/14-palestine-air.png
+          ls ci-out/*-baghdad.png
       - name: Save results
         if: always()
         run: |

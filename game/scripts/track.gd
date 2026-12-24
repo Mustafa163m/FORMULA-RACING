@@ -15,6 +15,12 @@ var curv: PackedFloat32Array = [] # signed, positive turns right
 var length := 0.0
 var count := 0
 var step := STEP
+var half_width := HALF_WIDTH
+var kerb := KERB
+var wall_at := WALL
+var _grid: Dictionary = {}
+
+const CELL := 40.0
 
 func build_line(points: Array) -> void:
 	pos.clear()
@@ -65,6 +71,12 @@ func build_line(points: Array) -> void:
 		for k in range(-2, 3):
 			sum += raw[(i + k + count) % count]
 		curv.append(sum / 5.0)
+	_grid.clear()
+	for i in count:
+		var cell := Vector2i(floori(pos[i].x / CELL), floori(pos[i].z / CELL))
+		if not _grid.has(cell):
+			_grid[cell] = PackedInt32Array()
+		_grid[cell].append(i)
 
 static func _catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
 	# Centripetal Catmull-Rom: no loops or cusps between uneven points.
@@ -107,17 +119,33 @@ func locate(p: Vector3, hint: int) -> Dictionary:
 	var along := rel.dot(tan[best])
 	return {"index": best, "s": fposmod(best * step + along, length), "lateral": rel.dot(side[best])}
 
-## Distance from a point to the nearest part of the centre line.
+## Distance from a point to the nearest part of the centre line (INF beyond 120 m).
 func clearance(p: Vector3) -> float:
 	var best := INF
-	for i in range(0, count, 2):
-		best = minf(best, Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared())
+	var cx := floori(p.x / CELL)
+	var cz := floori(p.z / CELL)
+	for x in range(cx - 3, cx + 4):
+		for z in range(cz - 3, cz + 4):
+			for i: int in _grid.get(Vector2i(x, z), []):
+				best = minf(best, Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared())
 	return sqrt(best)
+
+## Is this point on the tarmac of a stretch far from sample `from` along the lap?
+func crosses(p: Vector3, from: int) -> bool:
+	var cx := floori(p.x / CELL)
+	var cz := floori(p.z / CELL)
+	for x in range(cx - 1, cx + 2):
+		for z in range(cz - 1, cz + 2):
+			for i: int in _grid.get(Vector2i(x, z), []):
+				var apart := absi(i - from)
+				if mini(apart, count - apart) > 12 and Vector2(p.x - pos[i].x, p.z - pos[i].z).length() < half_width + 1.0:
+					return true
+	return false
 
 ## Where the fast line runs across the track at a sample, as -1 (left) to 1.
 func racing_line(i: int) -> float:
 	var ahead := (i + 7 + count) % count
-	return clampf(curv[ahead] * 260.0, -1.0, 1.0) * (HALF_WIDTH - 2.0) / HALF_WIDTH
+	return clampf(curv[ahead] * 260.0, -1.0, 1.0) * (half_width - 2.0) / half_width
 
 # MARK: geometry
 
@@ -169,6 +197,9 @@ func wall(from_i: int, to_i: int, offset: float, y0: float, y1: float, material:
 			var j := (k + 1 + count) % count
 			var a := pos[i] + side[i] * offset
 			var b := pos[j] + side[j] * offset
+			# no barrier across another stretch of the lap
+			if crosses(a, i):
+				continue
 			var normal := -side[i] * signf(offset)
 			var u0 := k * step / uv_scale
 			var u1 := (k + 1) * step / uv_scale
@@ -180,8 +211,10 @@ func wall(from_i: int, to_i: int, offset: float, y0: float, y1: float, material:
 				st.set_uv(quad[q][1])
 				st.set_normal(normal)
 				st.add_vertex(quad[q][0])
-		st.generate_tangents()
+		var mesh := st.commit()
+		if mesh == null or mesh.get_surface_count() == 0:
+			continue
 		var node := MeshInstance3D.new()
-		node.mesh = st.commit()
+		node.mesh = mesh
 		node.material_override = material
 		add_child(node)

@@ -5,7 +5,7 @@ extends Control
 signal pause_pressed
 signal camera_pressed
 
-const STEER_RANGE := 110.0
+var steer_range := 110.0
 
 var race: Race
 var font: Font
@@ -75,7 +75,7 @@ func _read() -> void:
 	var areas := _areas()
 	for f: Dictionary in _fingers.values():
 		if f.steering:
-			steer = clampf((f.at.x - f.origin.x) / STEER_RANGE, -1.0, 1.0)
+			steer = clampf((f.at.x - f.origin.x) / steer_range, -1.0, 1.0)
 		else:
 			# the pedals split the right side, so a thumb can slide between them
 			if f.at.x > (areas.gas[0].x + areas.brake[0].x) * 0.5:
@@ -91,14 +91,14 @@ func build_map() -> void:
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for p in race.track.pos:
-		var q := Vector2(-p.x, -p.z)
+		var q := Vector2(p.x, p.z)
 		lo = lo.min(q)
 		hi = hi.max(q)
 	_map_scale = 190.0 / maxf(hi.x - lo.x, hi.y - lo.y)
 	_map_origin = lo
 	_map.clear()
 	for p in race.track.pos:
-		_map.append((Vector2(-p.x, -p.z) - lo) * _map_scale)
+		_map.append((Vector2(p.x, p.z) - lo) * _map_scale)
 	_map.append(_map[0])
 
 func _process(delta: float) -> void:
@@ -164,7 +164,7 @@ func _draw() -> void:
 		draw_polyline(shifted, Color(0, 0, 0, 0.5), 9.0, true)
 		draw_polyline(shifted, Color(1, 1, 1, 0.75), 4.0, true)
 	for other in race.cars:
-		var p := (Vector2(-other.position.x, -other.position.z) - _map_origin) * _map_scale + corner
+		var p := (Vector2(other.position.x, other.position.z) - _map_origin) * _map_scale + corner
 		draw_circle(p, 7.0 if other == car else 5.0, Color(0.0, 0.85, 1.0) if other == car else other.team_color.lightened(0.3))
 	# start lights
 	if not race.started:
@@ -192,10 +192,10 @@ func _controls() -> void:
 	for f: Dictionary in _fingers.values():
 		if f.steering:
 			base = f.origin
-	draw_rect(Rect2(base.x - STEER_RANGE - 20, base.y - 26, STEER_RANGE * 2 + 40, 52), Color(0, 0, 0, 0.3))
-	draw_circle(base + Vector2(steer * STEER_RANGE, 0), 42.0, Color(1, 1, 1, 0.45))
-	_text(base + Vector2(-STEER_RANGE, 10), "◀", 26)
-	_text(base + Vector2(STEER_RANGE - 20, 10), "▶", 26)
+	draw_rect(Rect2(base.x - steer_range - 20, base.y - 26, steer_range * 2 + 40, 52), Color(0, 0, 0, 0.3))
+	draw_circle(base + Vector2(steer * steer_range, 0), 42.0, Color(1, 1, 1, 0.45))
+	_text(base + Vector2(-steer_range, 10), "◀", 26)
+	_text(base + Vector2(steer_range - 20, 10), "▶", 26)
 	for key: String in ["pause", "cam"]:
 		var at: Vector2 = areas[key][0]
 		draw_circle(at, areas[key][1], Color(0, 0, 0, 0.5))
