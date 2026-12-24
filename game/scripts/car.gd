@@ -37,6 +37,33 @@ var last_lap := 0.0
 var best_lap := 0.0
 var lane := 0.0
 
+# handling state
+var wet := 0.0
+var traction_assist := true
+var yaw_rate := 0.0
+var load_long := 0.0 # filtered acceleration along the car, m/s², positive speeding up
+var load_lat := 0.0 # filtered cornering acceleration, m/s², positive turning right
+var tyre_temp := 75.0
+var wear := 0.0 # 0 new, 1 worn out
+var dirt := 0.0 # grass and gravel stuck to the tyres
+var tow := 0.0 # slipstream of the car ahead, 0 to 1
+var wheelspin := 0.0
+var skid := 0.0 # tyre noise, 0 to 1
+var on_kerb := false
+var _gas := 0.0
+var _pedal := 0.0
+
+# driver character and what the AI is doing right now
+var aggression := 0.5
+var consistency := 0.9
+var ai_side := 0.0
+var ai_hold := 0.0
+var ai_late := 0.0
+var ai_wobble := 0.0
+var ai_error := 0.0
+var ai_braking := false
+var ai_defended := false
+
 # circuit surface and the workshop's upgrades
 var surface := 1.0
 var power := 1.0
@@ -52,7 +79,6 @@ var _base_yaw: Array[float] = []
 var _steering_base := Basis()
 var _roll := 0.0
 var _pitch := 0.0
-var _last_speed := 0.0
 
 ## Tyres arrive from the model as flat grey plastic; anything dull on a wheel is rubber.
 static func is_rubber(mesh_node: Node, material: BaseMaterial3D) -> bool:
@@ -125,49 +151,175 @@ func place(distance: float, offset: float) -> void:
 	lateral = offset
 	lane = offset
 	velocity = Vector3.ZERO
+	yaw_rate = 0.0
+	load_long = 0.0
+	load_lat = 0.0
+	tyre_temp = 75.0
+	wear = 0.0
+	dirt = 0.0
+	tow = 0.0
+	wheelspin = 0.0
+	skid = 0.0
+	on_kerb = false
+	_gas = 0.0
+	_pedal = 0.0
+	ai_side = 0.0
+	ai_hold = 0.0
+	ai_late = 0.0
+	ai_wobble = 0.0
+	ai_braking = false
+	ai_defended = false
 
 func forward() -> Vector3:
 	return Vector3(sin(yaw), 0.0, cos(yaw))
+
+## How much the tyres give right now: temperature window, wear and dirt.
+func tyre_grip() -> float:
+	var cold_or_hot := clampf((absf(tyre_temp - 95.0) - 15.0) / 100.0, 0.0, 1.0)
+	return (1.0 - 0.1 * cold_or_hot) * (1.0 - 0.07 * wear) * (1.0 - 0.1 * dirt)
+
+## Cornering grip on clean tarmac at this speed: rubber plus downforce, less in dirty air.
+func grip_at(v: float) -> float:
+	return surface * tyres * tyre_grip() * minf(G * 1.75 + 0.0046 * aero * v * v * (1.0 - 0.1 * tow), 48.0 * aero)
+
+## The turn rate full lock asks for.
+func turn_limit(v: float) -> float:
+	return minf(2.3, grip_at(v) * 1.04 / maxf(v, 1.0))
+
+## Side force against slip angle, as shares of their peaks: rises, peaks, then lets go gently.
+func tyre_curve(x: float) -> float:
+	if x < 1.0:
+		return x * (2.0 - x)
+	return maxf(0.82 - 0.12 * wet, 1.0 - 0.1 * (x - 1.0))
 
 func drive(dt: float) -> void:
 	var fwd := forward()
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
 	var v := velocity.dot(fwd)
+	var pace := absf(v)
+
+	# what is under the wheels
+	var ground := track.surface_at(index, lateral)
 	off_track = absf(lateral) > track.half_width + track.kerb + 0.3
-	var mu := 0.55 if off_track else 1.0
-	var grip := mu * surface * tyres * minf(G * 1.75 + 0.0046 * aero * v * v, 48.0 * aero)
+	on_kerb = ground == Track.ON_KERB
+	var mu := 1.0
+	var rough := 0.0
+	match ground:
+		Track.ON_KERB:
+			mu = lerpf(0.93, 0.76, wet)
+			rough = 0.3
+		Track.PAVED:
+			mu = lerpf(0.86, 0.72, wet)
+			rough = 3.0 if off_track and pace > 18.0 else 0.5
+		Track.GRASS:
+			mu = lerpf(0.55, 0.42, wet)
+			rough = 7.0 if pace > 18.0 else 1.0
+		Track.GRAVEL:
+			mu = 0.6
+			rough = 10.0 if pace > 12.0 else 1.5
+	if ground >= Track.GRASS:
+		dirt = move_toward(dirt, 1.0, dt * pace * 0.05)
+	else:
+		dirt = move_toward(dirt, 0.0, dt * pace * 0.006)
+
+	var grip := mu * grip_at(v)
+	var lat_use := clampf(absf(load_lat) / maxf(grip, 1.0), 0.0, 1.0)
+	# braking loads the nose and lightens the tail, power does the opposite
+	var front := clampf(0.46 - load_long * 0.004, 0.36, 0.62)
+
+	# pedals travel rather than snap
+	_gas = move_toward(_gas, throttle, dt * (5.0 if throttle > _gas else 10.0))
+	_pedal = move_toward(_pedal, brake, dt * (8.0 if brake > _pedal else 12.0))
 
 	# engine, brakes, drag
-	var accel := 0.0
+	var push := 0.0
+	var stop := 0.0
+	var braking := 0.0 # share of full braking in use
+	wheelspin = move_toward(wheelspin, 0.0, dt * 4.0)
 	var reversing := brake > 0.5 and v < 0.6 and throttle < 0.1
 	if reversing:
-		accel = -6.0 if v > -10.0 else 0.0
+		push = -6.0 if v > -10.0 else 0.0
+		_pedal = 0.0
+		_gas = 0.0
 	else:
-		if throttle > 0.0:
-			accel += throttle * minf(mu * surface * (13.0 + 0.0016 * v * v), 760000.0 * power / (800.0 * maxf(v, 14.0)))
-		if brake > 0.0 and v > 0.0:
-			accel -= brake * mu * surface * brakes * minf(27.0 + 0.0042 * v * v, 49.0)
-	accel -= signf(v) * (0.00092 * v * v + 0.35 + (7.0 if off_track and absf(v) > 18.0 else 0.0))
+		if _gas > 0.0:
+			var rubber := mu * surface * tyres * tyre_grip()
+			var bite := rubber * (13.0 + 0.0016 * v * v)
+			var demand := _gas * minf(bite, 760000.0 * power / (800.0 * maxf(v, 14.0)))
+			# a tyre that is cornering has less left to drive with
+			var limit := bite * sqrt(1.0 - 0.6 * lat_use * lat_use) * (1.0 - 0.12 * lat_use)
+			push = demand
+			if demand > limit:
+				push = limit
+				if not traction_assist:
+					wheelspin = maxf(wheelspin, clampf((demand - limit) / maxf(limit, 1.0) * 1.6, 0.0, 1.0))
+					push = limit * (1.0 - 0.15 * wheelspin)
+		if _pedal > 0.0 and v > 0.0:
+			braking = _pedal * sqrt(1.0 - 0.3 * lat_use * lat_use)
+			stop = braking * mu * surface * brakes * (0.5 + 0.5 * tyre_grip()) * minf(27.0 + 0.0042 * v * v, 49.0)
+	var drag := 0.00092 * v * v * (1.0 - 0.3 * tow) + 0.35 + rough
+	# asking for more lock than the front tyres have only scrubs speed off
+	drag += maxf(absf(wheel_angle) - 0.8, 0.0) * lat_use * 6.0
+	var accel := push - stop - signf(v) * drag
 	var next := v + accel * dt
 	if brake > 0.0 and not reversing and v > 0.0 and next < 0.0:
 		next = 0.0
 	if absf(next) < 0.1 and throttle <= 0.0 and not reversing:
 		next = 0.0
 
-	# steering: the tyres limit how fast the car can turn at this speed
-	wheel_angle = move_toward(wheel_angle, steer, dt * 4.5)
-	var used := clampf(absf(accel) / 49.0, 0.0, 1.0)
+	# steering: full lock is the limit of the tyres, so speed never makes it twitchy
+	var turning_in := absf(steer) > absf(wheel_angle) and steer * wheel_angle >= 0.0
+	wheel_angle = move_toward(wheel_angle, steer, dt * (4.5 - clampf(pace / 90.0, 0.0, 1.0) if turning_in else 6.0))
+	# friction circle: braking and power eat into cornering
+	var used := clampf((stop + push * 0.6) / 49.0, 0.0, 1.0)
 	var lateral_grip := grip * sqrt(1.0 - 0.55 * used * used)
-	var max_rate := minf(2.3, lateral_grip * 1.04 / maxf(absf(next), 1.0))
-	var rate := wheel_angle * max_rate * clampf(absf(next) / 6.0, 0.0, 1.0) * signf(next)
+	var nose := clampf(1.0 + (front - 0.46) * 0.6, 0.93, 1.08)
+	var max_rate := minf(2.3, lateral_grip * 1.04 * nose / maxf(absf(next), 1.0))
+	var wanted_rate := wheel_angle * max_rate * clampf(absf(next) / 6.0, 0.0, 1.0) * signf(next) * (1.0 + 0.4 * wheelspin)
+	# the car has weight: it takes a moment to rotate
+	yaw_rate = lerpf(yaw_rate, wanted_rate, 1.0 - exp(-dt * 16.0))
 	var side_speed := velocity.dot(right)
-	yaw -= rate * dt
+	yaw -= yaw_rate * dt
 	var new_fwd := forward()
 	var new_right := Vector3(-new_fwd.z, 0.0, new_fwd.x)
 	var world := fwd * next + right * side_speed
+	var total := world.length()
 	var along := world.dot(new_fwd)
-	slide = move_toward(world.dot(new_right), 0.0, lateral_grip * dt)
+	var across := world.dot(new_right)
+	# the tyres swing the velocity round towards the nose, as hard as their slip angle lets them
+	var direction := -1.0 if along < 0.0 else 1.0
+	var slip := atan2(across, absf(along))
+	var peak := lerpf(0.1, 0.085, wet)
+	var x := absf(slip) / peak
+	var tail := clampf(1.0 - (front - 0.46) * 0.7, 0.88, 1.05) * (1.0 - 0.4 * wheelspin)
+	var force := lateral_grip * 1.2 * tail * tyre_curve(x)
+	if total < 8.0:
+		force = maxf(force, grip)
+	slip = move_toward(slip, 0.0, force * dt / maxf(total, 4.0))
+	# well past the limit, the car helps to catch itself
+	if x > 1.6 and total > 8.0:
+		var help := signf(slip) * (absf(slip) - peak * 1.6) * minf(dt * 3.0, 1.0)
+		yaw -= help * direction
+		new_fwd = forward()
+		new_right = Vector3(-new_fwd.z, 0.0, new_fwd.x)
+		slip -= help
+	total = maxf(total - total * sin(slip) * sin(slip) * 1.5 * dt, 0.0)
+	along = total * cos(slip) * direction
+	slide = total * sin(slip)
 	velocity = new_fwd * along + new_right * slide
+
+	load_long = lerpf(load_long, accel, 1.0 - exp(-dt * 8.0))
+	load_lat = lerpf(load_lat, yaw_rate * along, 1.0 - exp(-dt * 8.0))
+
+	# tyre temperature and wear
+	var over := clampf(x - 1.0, 0.0, 1.5)
+	var rolling := clampf(pace / 30.0, 0.0, 1.0)
+	var heat := (4.0 * lat_use * lat_use + 3.0 * braking + 10.0 * wheelspin + 8.0 * over) * rolling
+	tyre_temp += (heat - (tyre_temp - 70.0) * (0.03 + pace * 0.0006) * (1.0 + wet)) * dt
+	wear = minf(wear + (0.0006 + 0.0012 * lat_use + 0.0008 * braking + 0.006 * over + 0.004 * wheelspin) * rolling * dt, 1.0)
+	skid = clampf(over * 1.2 + wheelspin + braking * clampf((pace - 30.0) / 40.0, 0.0, 1.0) * 0.35
+			+ maxf(absf(wheel_angle) - 0.7, 0.0) * lat_use, 0.0, 1.0)
+
 	position += velocity * dt
 	speed = along
 
@@ -215,11 +367,11 @@ func animate(dt: float) -> void:
 	rotation.y = yaw
 	if _body == null:
 		return
-	var accel := (speed - _last_speed) / maxf(dt, 0.001)
-	_last_speed = speed
-	_roll = lerpf(_roll, clampf(-wheel_angle * speed * 0.00035, -0.025, 0.025), clampf(dt * 8.0, 0.0, 1.0))
-	_pitch = lerpf(_pitch, clampf(-accel * 0.0004, -0.012, 0.018), clampf(dt * 8.0, 0.0, 1.0))
+	_roll = lerpf(_roll, clampf(-load_lat * 0.0006, -0.028, 0.028), clampf(dt * 8.0, 0.0, 1.0))
+	_pitch = lerpf(_pitch, clampf(-load_long * 0.0004, -0.012, 0.018), clampf(dt * 8.0, 0.0, 1.0))
 	_body.rotation = Vector3(_pitch, 0.0, _roll)
+	# kerbstones rattle the chassis
+	_body.position.y = absf(sin(s * 4.0)) * 0.025 if on_kerb and absf(speed) > 5.0 else 0.0
 	for k in _wheels.size():
 		var mirrored := absf(_base_yaw[k]) > 1.0
 		_spins[k].rotate_x((-1.0 if mirrored else 1.0) * speed * dt / 0.36)

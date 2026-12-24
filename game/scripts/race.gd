@@ -16,12 +16,16 @@ const TEAMS := [
 	["A. SALIM", Color(0.95, 0.75, 0.0), Color(0.02, 0.05, 0.12)],
 ]
 
+## How each rival drives: [aggression, consistency].
+const CHARACTERS := [[0.5, 0.9], [0.85, 0.92], [0.7, 0.86], [0.35, 0.96], [0.95, 0.65], [0.5, 0.84], [0.75, 0.74], [0.3, 0.72]]
+
 var track: Track
 var cars: Array[Car] = []
 var player: Car
 var laps := 3
 var difficulty := 1
 var brake_assist := true
+var traction_assist := true
 var time := 0.0 # seconds since lights out
 var countdown := 0.0
 var started := false
@@ -40,7 +44,7 @@ static func index_of(driver: String) -> int:
 			return k
 	return 0
 
-func setup(parent: Node3D, circuit: Track, model: PackedScene, colours: Array = [], grip := 1.0) -> void:
+func setup(parent: Node3D, circuit: Track, model: PackedScene, colours: Array = [], grip := 1.0, wet := 0.0) -> void:
 	track = circuit
 	for k in TEAMS.size():
 		var car := Car.new()
@@ -49,6 +53,9 @@ func setup(parent: Node3D, circuit: Track, model: PackedScene, colours: Array = 
 		car.team_color = TEAMS[k][1]
 		car.is_player = k == 0
 		car.surface = grip
+		car.wet = wet
+		car.aggression = CHARACTERS[k][0]
+		car.consistency = CHARACTERS[k][1]
 		var accent: Color = TEAMS[k][2]
 		if car.is_player and not colours.is_empty():
 			car.team_color = colours[1]
@@ -108,7 +115,9 @@ func step(dt: float, autopilot := false) -> void:
 			car.animate(dt)
 		return
 	time += dt
+	_slipstream()
 	for car in cars:
+		car.traction_assist = traction_assist or autopilot or not car.is_player
 		if not car.is_player or autopilot or car.finished:
 			AIDriver.control(car, cars, dt)
 			if car.finished:
@@ -139,6 +148,17 @@ func step(dt: float, autopilot := false) -> void:
 			radio.emit("offtrack")
 			_warned = 14.0
 	_was_off = player.off_track
+
+## Sitting close behind another car cuts the drag.
+func _slipstream() -> void:
+	for car in cars:
+		car.tow = 0.0
+		if car.speed < 30.0:
+			continue
+		for other in cars:
+			var gap := fposmod(other.s - car.s, track.length)
+			if gap > 3.0 and gap < 40.0 and absf(other.lateral - car.lateral) < 2.2 and other.speed > 30.0:
+				car.tow = maxf(car.tow, 1.0 - gap / 40.0)
 
 func _lap_done(car: Car) -> void:
 	car.last_lap = time - car.lap_start

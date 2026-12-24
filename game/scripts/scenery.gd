@@ -95,21 +95,15 @@ static func build(track: Track, circuit: Dictionary) -> void:
 	# kerbs on both sides of every corner, gravel outside the tight ones
 	var stripe := func(k: int) -> Color:
 		return Color(0.75, 0.03, 0.03) if int(floor(k / 1.0)) % 2 == 0 else Color(0.93, 0.93, 0.9)
-	var i := 0
-	while i < n:
-		if absf(track.curv[i]) > 1.0 / 150.0:
-			var j := i
-			while j < n and absf(track.curv[j]) > 1.0 / 190.0 and signf(track.curv[j]) == signf(track.curv[i]):
-				j += 1
-			for s: float in [-1.0, 1.0]:
-				track.ribbon(i - 2, j + 2, s * hw, s * (hw + Track.KERB), 0.012, paint, 4.0, stripe, 0.075)
-			if absf(track.curv[(i + j) / 2]) > 1.0 / 90.0:
-				var out := -signf(track.curv[(i + j) / 2])
-				track.ribbon(i - 4, j + 6, out * (hw + 2.6), out * (Track.WALL - 0.8), 0.002, gravel, 5.0)
-				_tyres(track, i, j, out * (Track.WALL - 0.55))
-			i = j + 1
-		else:
-			i += 1
+	for corner: Vector2i in track.corners():
+		var i := corner.x
+		var j := corner.y
+		for s: float in [-1.0, 1.0]:
+			track.ribbon(i - 2, j + 2, s * hw, s * (hw + Track.KERB), 0.012, paint, 4.0, stripe, 0.075)
+		if absf(track.curv[(i + j) / 2]) > 1.0 / 90.0:
+			var out := -signf(track.curv[(i + j) / 2])
+			track.ribbon(i - 4, j + 6, out * (hw + 2.6), out * (Track.WALL - 0.8), 0.002, gravel, 5.0)
+			_tyres(track, i, j, out * (Track.WALL - 0.55))
 
 	# barriers
 	var rail := flat(Color(0.62, 0.65, 0.68), 0.35, 0.85)

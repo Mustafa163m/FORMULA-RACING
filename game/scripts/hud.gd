@@ -155,6 +155,13 @@ func _draw() -> void:
 	var gear_text := "R" if car.speed < -0.5 else ("N" if car.speed < 0.5 and not race.started else str(car.gear))
 	_text(Vector2(centre.x + 105, centre.y + 32), gear_text, 58, Color(1.0, 0.85, 0.2), HORIZONTAL_ALIGNMENT_CENTER, 90.0)
 	_text(Vector2(centre.x, centre.y + 30), "P%d" % (race.order.find(car) + 1), 30, Color(0.4, 0.85, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 100.0)
+	# tyres: colour is temperature, fill is the rubber left
+	var tyre_color := Color(0.35, 0.7, 1.0) if car.tyre_temp < 70.0 else (Color(0.2, 0.9, 0.35) if car.tyre_temp < 115.0 else Color(1.0, 0.3, 0.15))
+	_panel(Rect2(centre.x + 196, centre.y - 14, 92, 64), 0.6)
+	_text(Vector2(centre.x + 244, centre.y + 4), "الإطارات", 14, Color(0.75, 0.8, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 90.0)
+	draw_rect(Rect2(centre.x + 210, centre.y + 14, 68, 12), Color(1, 1, 1, 0.12))
+	draw_rect(Rect2(centre.x + 210, centre.y + 14, 68 * (1.0 - car.wear), 12), tyre_color)
+	_text(Vector2(centre.x + 244, centre.y + 44), "%d°" % int(car.tyre_temp), 14, tyre_color, HORIZONTAL_ALIGNMENT_CENTER, 90.0)
 	# map
 	var corner := Vector2(s.x - 225, 100)
 	var shifted := PackedVector2Array()

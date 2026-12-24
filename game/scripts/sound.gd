@@ -100,7 +100,7 @@ func update(car: Car, racing: bool, dt: float) -> void:
 			w = 1.0 if k == RPMS.size() - 1 else clampf((high - rpm) / (high - RPMS[k]), 0.0, 1.0)
 		_level(_engine[k], sqrt(w) * load_gain * (0.8 if racing else 0.4), rpm / RPMS[k])
 	var v := absf(car.speed)
-	var skid := clampf((absf(car.slide) - 0.6) / 4.0 + (car.brake * clampf((v - 30.0) / 40.0, 0.0, 1.0)) * 0.35 + maxf(absf(car.wheel_angle) - 0.7, 0.0) * clampf(v / 40.0, 0.0, 1.0), 0.0, 1.0)
+	var skid := car.skid
 	_level(_tyres, skid * 0.55 if racing and not car.off_track else 0.0, 0.9 + v * 0.002)
 	_level(_wind, clampf(v / 100.0, 0.0, 1.0) * 0.5 if racing else 0.0, 0.8 + v * 0.004)
 	_level(_gravel, clampf(v / 30.0, 0.0, 1.0) * 0.8 if racing and car.off_track else 0.0, 1.0)

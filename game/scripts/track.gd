@@ -7,6 +7,12 @@ const KERB := 1.3
 const WALL := 17.0
 const STEP := 4.0
 const CHUNK := 24 # samples per mesh, so the camera and the lights can cull
+# what a car can be on; from GRASS up the tyres pick up dirt
+const TARMAC := 0
+const ON_KERB := 1
+const PAVED := 2
+const GRASS := 3
+const GRAVEL := 4
 
 var pos: PackedVector3Array = []
 var tan: PackedVector3Array = []
@@ -18,6 +24,8 @@ var step := STEP
 var half_width := HALF_WIDTH
 var kerb := KERB
 var wall_at := WALL
+var _kerbs: PackedByteArray = [] # 1 beside a corner that has kerbs
+var _gravel: PackedInt32Array = [] # the side with a gravel trap, or 0
 var _grid: Dictionary = {}
 
 const CELL := 40.0
@@ -71,6 +79,17 @@ func build_line(points: Array) -> void:
 		for k in range(-2, 3):
 			sum += raw[(i + k + count) % count]
 		curv.append(sum / 5.0)
+	_kerbs.resize(count)
+	_kerbs.fill(0)
+	_gravel.resize(count)
+	_gravel.fill(0)
+	for corner: Vector2i in corners():
+		for k in range(corner.x - 2, corner.y + 2):
+			_kerbs[(k + count) % count] = 1
+		var bend := curv[(corner.x + corner.y) / 2]
+		if absf(bend) > 1.0 / 90.0:
+			for k in range(corner.x - 4, corner.y + 6):
+				_gravel[(k + count) % count] = -int(signf(bend))
 	_grid.clear()
 	for i in count:
 		var cell := Vector2i(floori(pos[i].x / CELL), floori(pos[i].z / CELL))
@@ -146,6 +165,35 @@ func crosses(p: Vector3, from: int) -> bool:
 func racing_line(i: int) -> float:
 	var ahead := (i + 7 + count) % count
 	return clampf(curv[ahead] * 260.0, -1.0, 1.0) * (half_width - 2.0) / half_width
+
+## First and one-past-last sample of every corner.
+func corners() -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var i := 0
+	while i < count:
+		if absf(curv[i]) > 1.0 / 150.0:
+			var j := i
+			while j < count and absf(curv[j]) > 1.0 / 190.0 and signf(curv[j]) == signf(curv[i]):
+				j += 1
+			found.append(Vector2i(i, j))
+			i = j + 1
+		else:
+			i += 1
+	return found
+
+## What is under a car at this sample and distance from the centre line.
+func surface_at(i: int, lateral: float) -> int:
+	var out := absf(lateral)
+	if out <= half_width or i < 0:
+		return TARMAC
+	# city streets: a kerbstone, then pavement up to the blocks
+	if wall_at < WALL:
+		return ON_KERB if out <= half_width + 0.6 else PAVED
+	if out <= half_width + kerb and _kerbs[i] == 1:
+		return ON_KERB
+	if out <= half_width + 2.6:
+		return PAVED
+	return GRAVEL if _gravel[i] == int(signf(lateral)) else GRASS
 
 # MARK: geometry
 

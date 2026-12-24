@@ -32,6 +32,7 @@ var shot_view := "hub" # which camera the garage is using
 var difficulty := 1
 var laps := 3
 var brake_assist := true
+var traction_assist := true
 var graphics := 2
 var fps_cap := 60
 var steering := 1
@@ -289,7 +290,7 @@ func _enter_circuit() -> void:
 		var cars := Node3D.new()
 		_race_root.add_child(cars)
 		race = Race.new()
-		race.setup(cars, track, car_model, career.colours(), circuit.grip)
+		race.setup(cars, track, car_model, career.colours(), circuit.grip, circuit.wet)
 		race.radio.connect(_on_radio)
 		race.light.connect(func(n: int): sound.one_shot("beep" if n > 0 else "go", -4.0))
 		sound.attach_rivals(race.cars)
@@ -304,6 +305,7 @@ func _enter_circuit() -> void:
 	race.difficulty = difficulty
 	race.laps = _laps_for(circuit)
 	race.brake_assist = brake_assist
+	race.traction_assist = traction_assist
 	race.reset()
 	career.apply(race.player)
 	hud.race = race
@@ -497,6 +499,7 @@ func _show_settings() -> void:
 	_setting(left, "الصعوبة: " + LEVELS[difficulty], func(): difficulty = (difficulty + 1) % 3)
 	_setting(left, "اللفات: %d" % laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
 	_setting(right, "مساعد الفرامل: " + ("يشتغل" if brake_assist else "مطفي"), func(): brake_assist = not brake_assist)
+	_setting(right, "مساعد الجر: " + ("يشتغل" if traction_assist else "مطفي"), func(): traction_assist = not traction_assist)
 	_setting(right, "المؤثرات: %d%%" % int(LOUDNESS[effects_level] * 100), func(): effects_level = (effects_level + 1) % 4)
 	_setting(right, "صوت الشخصيات: %d%%" % int(LOUDNESS[voice_level] * 100), func(): voice_level = (voice_level + 1) % 4)
 	_setting(right, "صوت الأغاني: %d%%" % int(LOUDNESS[music_level] * 100), func(): music_level = (music_level + 1) % 4)
@@ -739,7 +742,8 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.RACE:
 			var car := race.player
-			car.steer = hud.steer
+			# gentle around the middle, so a resting thumb does not wander
+			car.steer = hud.steer * (0.7 + 0.3 * absf(hud.steer))
 			car.throttle = 1.0 if hud.throttle else 0.0
 			car.brake = 1.0 if hud.brake else 0.0
 			_read_keys(car)
@@ -827,6 +831,7 @@ func _load_settings() -> void:
 	difficulty = cfg.get_value("race", "difficulty", 1)
 	laps = cfg.get_value("race", "laps", 3)
 	brake_assist = cfg.get_value("race", "brake_assist", true)
+	traction_assist = cfg.get_value("race", "traction_assist", true)
 	graphics = cfg.get_value("video", "graphics", 2)
 	fps_cap = cfg.get_value("video", "fps", 60)
 	steering = cfg.get_value("race", "steering", 1)
@@ -840,6 +845,7 @@ func _save_settings() -> void:
 	cfg.set_value("race", "difficulty", difficulty)
 	cfg.set_value("race", "laps", laps)
 	cfg.set_value("race", "brake_assist", brake_assist)
+	cfg.set_value("race", "traction_assist", traction_assist)
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("video", "fps", fps_cap)
 	cfg.set_value("race", "steering", steering)
@@ -864,7 +870,7 @@ func _simulate() -> void:
 		var test := Race.new()
 		test.difficulty = 1
 		test.laps = 1 if entry.get("city", false) else 3
-		test.setup(cars, line, car_model, [], entry.grip)
+		test.setup(cars, line, car_model, [], entry.grip, entry.wet)
 		var dt := 1.0 / 60.0
 		var off := {}
 		var hits := {}
