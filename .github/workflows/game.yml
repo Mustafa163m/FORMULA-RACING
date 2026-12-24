@@ -47,7 +47,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .voice-cache
-          key: voices-${{ hashFiles('game/data/voices.json') }}
+          key: voices-${{ hashFiles('game/data/voices.json', 'tools/assets/voices.py') }}
           restore-keys: voices-
       - name: Fetch assets and make sounds
         env:
@@ -57,6 +57,7 @@ jobs:
           python3 tools/assets/fetch_world.py
           python3 tools/assets/synth.py game/assets/audio
           python3 tools/assets/voices.py
+          python3 tools/assets/recordings.py
       - name: Icon
         run: |
           mkdir -p /tmp/iconproj/assets
