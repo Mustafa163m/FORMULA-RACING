@@ -44,3 +44,12 @@ not run continuously or in the background. Review commits before merging.
 - Static checks are not a substitute for opening the project in Unreal Editor
   and testing on an iPhone.
 - The provider adapter currently targets the OpenAI-compatible Runcrate API.
+
+## Dispatch limitation
+
+GitHub only accepts `workflow_dispatch` for a workflow file that exists on the
+repository's default branch. This workflow currently exists only on
+`ai-agent-development` to keep `main` untouched. To make it appear in the
+Actions UI, the repository owner must approve adding a small dispatcher workflow
+to `main`; that dispatcher can still check out and write only to
+`ai-agent-development`. No such change has been made.
