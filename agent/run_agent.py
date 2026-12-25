@@ -82,6 +82,7 @@ def request_model(api_key: str, model: str, task: str, context: str) -> str:
         "model": model,
         "temperature": 0.2,
         "max_tokens": 7000,
+        "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": (
@@ -153,8 +154,8 @@ def main() -> None:
     task = args.task.strip()
     if not task or len(task) > 4000:
         fail("Task must contain 1–4000 characters.")
-    if not args.model.endswith(":free"):
-        fail("Only explicit OpenRouter :free models are permitted. No request was sent.")
+    if args.model != "openrouter/free" and not args.model.endswith(":free"):
+        fail("Only OpenRouter free models or the openrouter/free router are permitted. No request was sent.")
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         fail("OPENROUTER_API_KEY secret is missing.")
