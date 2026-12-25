@@ -1,6 +1,6 @@
 name: Runcrate Connection Test
 
-# Step 1 of the key test: read the public model catalog. No API key is used here.
+# One small chat request to prove the key works. Prints status, error type and token counts only.
 on:
   workflow_dispatch:
   push:
@@ -10,46 +10,46 @@ on:
 permissions: {}
 
 jobs:
-  catalog:
+  key-test:
     if: github.ref == 'refs/heads/agent-test'
     runs-on: ubuntu-latest
     steps:
-      - name: Find which models are marked free (public, no key)
+      - name: One request to a free model
+        env:
+          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
         run: |
-          code=$(curl -sS --max-time 60 -o /tmp/m.json -w '%{http_code}' https://api.runcrate.ai/v1/models)
-          echo "HTTP $code"
           python3 -I - <<'PY'
-          import json
-          d = json.load(open('/tmp/m.json'))
-          items = d.get('data', []) if isinstance(d, dict) else d
-          if isinstance(d, dict):
-              print('top keys:', sorted(d))
-              for k, v in d.items():
-                  if k != 'data':
-                      print('top', k, json.dumps(v)[:600])
-          print('models:', len(items))
-          print('entry keys:', sorted({k for m in items for k in m}))
-
-          def walk(o, path=''):
-              if isinstance(o, dict):
-                  for k, v in o.items():
-                      if 'free' in k.lower():
-                          yield path + k, v
-                      else:
-                          yield from walk(v, path + k + '.')
-              elif isinstance(o, list):
-                  for v in o:
-                      yield from walk(v, path)
-              elif isinstance(o, str) and 'free' in o.lower():
-                  yield path.rstrip('.'), o[:160]
-
-          for m in items:
-              hits = list(walk(m))
-              if hits:
-                  print('FREE?', m.get('id'), json.dumps(hits)[:400])
-
-          want = ('DeepSeek-V4.1-Flash', 'GLM-5.3-Flash', 'gpt-oss-120b')
-          for m in items:
-              if str(m.get('id', '')).split('/')[-1] in want:
-                  print('ENTRY', json.dumps(m)[:1500])
+          import json, os, urllib.request, urllib.error
+          key = os.environ.get('RUNCRATE_API_KEY', '').strip()
+          if not key:
+              raise SystemExit('secret missing')
+          body = json.dumps({'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'max_tokens': 64,
+                             'messages': [{'role': 'user', 'content': 'Reply with the single word OK'}]}).encode()
+          req = urllib.request.Request('https://api.runcrate.ai/v1/chat/completions', body,
+                                       {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key,
+                                        'User-Agent': 'formula-racing-key-test'})
+          try:
+              with urllib.request.urlopen(req, timeout=90) as r:
+                  status, raw = r.status, r.read()
+          except urllib.error.HTTPError as e:
+              status, raw = e.code, e.read()
+          except Exception as e:
+              raise SystemExit('network error: ' + type(e).__name__)
+          try:
+              d = json.loads(raw)
+          except ValueError:
+              d = {}
+          err = d.get('error') if isinstance(d.get('error'), dict) else {}
+          clean = lambda v: ''.join(c for c in str(v) if c.isalnum() or c in '_-')[:60] if v else '-'
+          use = d.get('usage') or {}
+          print('http', status)
+          ch = d.get('choices') or [{}]
+          text = str((ch[0].get('message') or {}).get('content') or '')
+          print('result', ''.join(c for c in text if c.isalnum() or c in ' .')[:20].strip() or '-')
+          print('error_type', clean(err.get('type')), 'code', clean(err.get('code')))
+          for k in ('prompt_tokens', 'completion_tokens', 'total_tokens'):
+              v = use.get(k)
+              print(k, v if isinstance(v, int) else '-')
+          if status != 200:
+              raise SystemExit(1)
           PY
