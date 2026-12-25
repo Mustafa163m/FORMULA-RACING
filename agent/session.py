@@ -97,7 +97,7 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
         # The scripted test model must never consume real tasks.
         tasks = {k: t for k, t in tasks.items() if t.header.get("provider")}
         if not tasks or (requested and requested not in tasks):
-            return done("no real model is approved yet (see agent/README.md)")
+            return done("no real model is approved yet (see agent/GUIDE.md)")
 
     changed_ids = [os.path.basename(p)[:-3] for p in changed
                    if p.startswith("agent/tasks/") and p.endswith(".md")]

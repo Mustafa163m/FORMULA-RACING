@@ -1,4 +1,4 @@
-"""python3 -m agent <prepare|work|publish|status> (see agent/README.md)."""
+"""python3 -m agent <prepare|work|publish|status> (see agent/GUIDE.md)."""
 import argparse
 import json
 import os
