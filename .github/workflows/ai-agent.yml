@@ -37,6 +37,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate agent runner before any provider request
+        run: |
+          python -m py_compile agent/run_agent.py
+          python -m unittest discover -s agent -p 'test_*.py' -v
+
       - name: Run one bounded model task
         env:
           RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
