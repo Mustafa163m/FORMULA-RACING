@@ -8,9 +8,9 @@ on:
         required: true
         type: string
       model:
-        description: "OpenRouter model ID (free models only; must end in :free)"
+        description: "OpenRouter free model ID or openrouter/free router (free only)"
         required: true
-        default: "deepseek/deepseek-v4.1-flash-1214:free"
+        default: "openrouter/free"
         type: string
       authorize_model_request:
         description: "Keep NO until the exact model and cost are verified and approved"
