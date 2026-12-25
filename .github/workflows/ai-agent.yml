@@ -1,0 +1,64 @@
+name: FORMULA RACING AI Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "A specific, bounded development task for the game"
+        required: true
+        type: string
+      model:
+        description: "Runcrate model ID"
+        required: true
+        default: "deepseek-ai/DeepSeek-V4.1-Flash"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: formula-racing-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    if: github.ref == 'refs/heads/ai-agent-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai-agent-development
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run one bounded model task
+        env:
+          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
+          TASK: ${{ inputs.task }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          python agent/run_agent.py --task "$TASK" --model "$MODEL"
+
+      - name: Validate generated project files
+        run: |
+          python -m json.tool FormulaRacing.uproject > /dev/null
+          python -m compileall -q Tools
+          git diff --check
+
+      - name: Commit agent changes
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes produced."
+            exit 0
+          fi
+          git config user.name "formula-racing-agent"
+          git config user.email "formula-racing-agent@users.noreply.github.com"
+          git add -A
+          git commit -m "AI agent: bounded game development task"
+          git push origin HEAD:ai-agent-development
