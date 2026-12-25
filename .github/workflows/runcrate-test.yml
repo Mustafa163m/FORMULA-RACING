@@ -1,24 +1,55 @@
-
 name: Runcrate Connection Test
 
+# Step 1 of the key test: read the public model catalog. No API key is used here.
 on:
   workflow_dispatch:
+  push:
+    branches: [agent-test]
+    paths: [".github/workflows/runcrate-test.yml"]
+
+permissions: {}
 
 jobs:
-  test:
+  catalog:
+    if: github.ref == 'refs/heads/agent-test'
     runs-on: ubuntu-latest
     steps:
-      - name: Check GitHub Secret
-        env:
-          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
+      - name: Find which models are marked free (public, no key)
         run: |
-          if [ -z "$RUNCRATE_API_KEY" ]; then
-            echo "Secret is missing"
-            exit 1
-          fi
-          echo "Secret is available"
+          code=$(curl -sS --max-time 60 -o /tmp/m.json -w '%{http_code}' https://api.runcrate.ai/v1/models)
+          echo "HTTP $code"
+          python3 -I - <<'PY'
+          import json
+          d = json.load(open('/tmp/m.json'))
+          items = d.get('data', []) if isinstance(d, dict) else d
+          if isinstance(d, dict):
+              print('top keys:', sorted(d))
+              for k, v in d.items():
+                  if k != 'data':
+                      print('top', k, json.dumps(v)[:600])
+          print('models:', len(items))
+          print('entry keys:', sorted({k for m in items for k in m}))
 
-      - name: Check Runcrate API
-        run: |
-          curl -fsS https://api.runcrate.ai/v1/models -o /tmp/models.json
-          echo "Runcrate API is reachable"
+          def walk(o, path=''):
+              if isinstance(o, dict):
+                  for k, v in o.items():
+                      if 'free' in k.lower():
+                          yield path + k, v
+                      else:
+                          yield from walk(v, path + k + '.')
+              elif isinstance(o, list):
+                  for v in o:
+                      yield from walk(v, path)
+              elif isinstance(o, str) and 'free' in o.lower():
+                  yield path.rstrip('.'), o[:160]
+
+          for m in items:
+              hits = list(walk(m))
+              if hits:
+                  print('FREE?', m.get('id'), json.dumps(hits)[:400])
+
+          want = ('DeepSeek-V4.1-Flash', 'GLM-5.3-Flash', 'gpt-oss-120b')
+          for m in items:
+              if str(m.get('id', '')).split('/')[-1] in want:
+                  print('ENTRY', json.dumps(m)[:1500])
+          PY
