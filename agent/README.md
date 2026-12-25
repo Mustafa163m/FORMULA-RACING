@@ -53,3 +53,12 @@ repository's default branch. This workflow currently exists only on
 Actions UI, the repository owner must approve adding a small dispatcher workflow
 to `main`; that dispatcher can still check out and write only to
 `ai-agent-development`. No such change has been made.
+
+## Explicit inference approval gate
+
+The workflow input `authorize_model_request` defaults to `no`. In that mode,
+the runner performs offline checks only and sends no request to Runcrate. Set
+it to `yes` only after the exact model's current price and free-tier eligibility
+have been verified and you explicitly approve that request. The current default
+model previously returned `402 free_tier_paused`; its current availability and
+price have not been verified.
