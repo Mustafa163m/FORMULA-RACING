@@ -1,0 +1,82 @@
+name: FORMULA RACING AI Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "A specific, bounded development task for the game"
+        required: true
+        type: string
+      model:
+        description: "OpenRouter free model ID or openrouter/free router (free only)"
+        required: true
+        default: "openrouter/free"
+        type: string
+      authorize_model_request:
+        description: "Keep NO until the exact model and cost are verified and approved"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: formula-racing-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    if: github.ref == 'refs/heads/ai-agent-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai-agent-development
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate agent runner before any provider request
+        run: |
+          python -m py_compile agent/run_agent.py
+          python -m unittest discover -s agent -p 'test_*.py' -v
+
+      - name: Run one bounded model task
+        if: inputs.authorize_model_request == 'yes'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TASK: ${{ inputs.task }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          python agent/run_agent.py --task "$TASK" --model "$MODEL"
+
+      - name: Report safe offline run
+        if: inputs.authorize_model_request != 'yes'
+        run: echo "Offline validation only. No model/API request was sent."
+
+      - name: Validate generated project files
+        run: |
+          python -m json.tool FormulaRacing.uproject > /dev/null
+          python -m compileall -q Tools
+          git diff --check
+
+      - name: Commit agent changes
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes produced."
+            exit 0
+          fi
+          git config user.name "formula-racing-agent"
+          git config user.email "formula-racing-agent@users.noreply.github.com"
+          git add -A
+          git commit -m "AI agent: bounded game development task"
+          git push origin HEAD:ai-agent-development

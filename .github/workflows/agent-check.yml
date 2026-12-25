@@ -1,0 +1,34 @@
+name: Validate AI Agent
+
+on:
+  push:
+    branches: [ai-agent-development]
+    paths:
+      - "agent/**"
+      - ".github/workflows/ai-agent.yml"
+      - ".github/workflows/agent-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai-agent-development
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile agent
+        run: python -m py_compile agent/run_agent.py agent/test_agent.py
+      - name: Run agent safety tests
+        run: python -m unittest discover -s agent -p 'test_*.py' -v
+      - name: Validate existing project automation
+        run: |
+          python -m json.tool FormulaRacing.uproject > /dev/null
+          python -m compileall -q Tools
+          git diff --check
