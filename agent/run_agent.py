@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
-"""Bounded, manual GitHub coding agent for FORMULA-RACING.
-
-The model can propose file contents only. It cannot run shell commands, access
-GitHub credentials, modify workflows, or write outside the explicit source allowlist.
-"""
+"""Bounded, manual GitHub coding agent for FORMULA-RACING."""
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import re
 import sys
 import urllib.error
 import urllib.request
@@ -25,7 +20,6 @@ ALLOWED_PREFIXES = (
     "GodotProject/scripts/", "GodotProject/scenes/",
 )
 ALLOWED_SUFFIXES = {".h", ".hpp", ".cpp", ".c", ".py", ".gd", ".tscn", ".ini", ".swift"}
-PROTECTED_PREFIXES = (".github/", "agent/", ".agent/")
 PROTECTED_NAMES = {".env", "credentials.json", "secrets.json"}
 
 SYSTEM_PROMPT = """You are a careful senior game engineer working on FORMULA-RACING.
@@ -50,13 +44,15 @@ def allowed(path_text: str) -> bool:
     if p.is_absolute() or any(part in ("", ".", "..") for part in p.parts):
         return False
     normalized = p.as_posix()
-    if normalized.startswith(PROTECTED_PREFIXES) or p.name.lower() in PROTECTED_NAMES:
+    if normalized.startswith((".github/", "agent/", ".agent/")):
+        return False
+    if p.name.lower() in PROTECTED_NAMES:
         return False
     return normalized.startswith(ALLOWED_PREFIXES) and p.suffix.lower() in ALLOWED_SUFFIXES
 
 def collect_context() -> str:
-    chunks = []
-    candidates = []
+    chunks: list[str] = []
+    candidates: list[Path] = []
     for prefix in ALLOWED_PREFIXES:
         base = ROOT / prefix.rstrip("/")
         if base.exists():
@@ -69,12 +65,12 @@ def collect_context() -> str:
         if not allowed(rel):
             continue
         try:
-            content = path.read_text(encoding="utf-8")
+            source = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        if len(content) > 12_000:
-            content = content[:12_000] + "\n[TRUNCATED FOR CONTEXT]"
-        block = f"\\n===== FILE: {rel} =====\\n{content}\\n"
+        if len(source) > 12_000:
+            source = source[:12_000] + "\n[TRUNCATED FOR CONTEXT]"
+        block = f"\n===== FILE: {rel} =====\n{source}\n"
         if count + len(block) > MAX_CONTEXT_CHARS:
             break
         chunks.append(block)
@@ -89,8 +85,8 @@ def request_model(api_key: str, model: str, task: str, context: str) -> str:
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": (
-                "TASK:\\n" + task + "\\n\\nREPOSITORY CONTEXT:\\n" + context +
-                "\\nReturn the requested JSON object only."
+                "TASK:\n" + task + "\n\nREPOSITORY CONTEXT:\n" + context +
+                "\nReturn the requested JSON object only."
             )},
         ],
     }
@@ -108,9 +104,8 @@ def request_model(api_key: str, model: str, task: str, context: str) -> str:
         with urllib.request.urlopen(request, timeout=90) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        # Never print response bodies: they may contain provider diagnostics.
         if exc.code == 402:
-            fail("Provider rejected the request with HTTP 402 (quota/free tier unavailable). No changes applied.")
+            fail("Provider returned HTTP 402 (quota/free tier unavailable). No changes applied.")
         if exc.code in (401, 403):
             fail(f"Provider authentication/permission failed (HTTP {exc.code}). No changes applied.")
         fail(f"Provider request failed (HTTP {exc.code}). No changes applied.")
@@ -124,11 +119,8 @@ def request_model(api_key: str, model: str, task: str, context: str) -> str:
         fail("Provider response did not contain a chat completion. No changes applied.")
 
 def parse_result(raw: str) -> dict:
-    text = raw.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", text, flags=re.I)
     try:
-        result = json.loads(text)
+        result = json.loads(raw.strip())
     except json.JSONDecodeError:
         fail("Model did not return valid JSON. No changes applied.")
     if not isinstance(result, dict) or set(result) != {"summary", "files"}:
@@ -137,16 +129,16 @@ def parse_result(raw: str) -> dict:
         fail("Model JSON fields have invalid types. No changes applied.")
     if not result["files"] or len(result["files"]) > MAX_FILES:
         fail(f"Model must return between 1 and {MAX_FILES} files. No changes applied.")
-    seen = set()
+    seen: set[str] = set()
     for item in result["files"]:
         if not isinstance(item, dict) or set(item) != {"path", "content"}:
             fail("A proposed file has an invalid schema. No changes applied.")
-        path, content = item["path"], item["content"]
+        path, file_content = item["path"], item["content"]
         if not allowed(path):
             fail(f"Blocked unsafe or unsupported path: {path!r}. No changes applied.")
         if path in seen:
             fail("Model proposed the same path more than once. No changes applied.")
-        if not isinstance(content, str) or len(content) > MAX_FILE_CHARS:
+        if not isinstance(file_content, str) or len(file_content) > MAX_FILE_CHARS:
             fail(f"Invalid or oversized content for {path}. No changes applied.")
         seen.add(path)
     return result
@@ -165,8 +157,7 @@ def main() -> None:
     context = collect_context()
     if not context:
         fail("No allowlisted project source files were found.")
-    raw = request_model(api_key, args.model, task, context)
-    result = parse_result(raw)
+    result = parse_result(request_model(api_key, args.model, task, context))
     for item in result["files"]:
         destination = (ROOT / item["path"]).resolve()
         if ROOT not in destination.parents:
@@ -174,7 +165,7 @@ def main() -> None:
     for item in result["files"]:
         destination = ROOT / item["path"]
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(item["content"], encoding="utf-8", newline="\\n")
+        destination.write_text(item["content"], encoding="utf-8", newline="\n")
         print("Updated:", item["path"])
     print("Agent summary:", result["summary"])
     print("Proposed files written:", len(result["files"]))
