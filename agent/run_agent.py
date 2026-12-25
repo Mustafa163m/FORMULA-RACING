@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-API_URL = "https://api.runcrate.ai/v1/chat/completions"
+API_URL = "https://openrouter.ai/api/v1/chat/completions"
 ROOT = Path(__file__).resolve().parents[1]
 MAX_CONTEXT_CHARS = 48_000
 MAX_FILES = 6
@@ -97,6 +97,8 @@ def request_model(api_key: str, model: str, task: str, context: str) -> str:
             "Content-Type": "application/json",
             "Authorization": "Bearer " + api_key,
             "User-Agent": "formula-racing-bounded-agent",
+            "HTTP-Referer": "https://github.com/Mustafa163m/FORMULA-RACING",
+            "X-Title": "FORMULA-RACING AI Agent",
         },
         method="POST",
     )
@@ -151,9 +153,11 @@ def main() -> None:
     task = args.task.strip()
     if not task or len(task) > 4000:
         fail("Task must contain 1–4000 characters.")
-    api_key = os.environ.get("RUNCRATE_API_KEY", "").strip()
+    if not args.model.endswith(":free"):
+        fail("Only explicit OpenRouter :free models are permitted. No request was sent.")
+    api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
-        fail("RUNCRATE_API_KEY secret is missing.")
+        fail("OPENROUTER_API_KEY secret is missing.")
     context = collect_context()
     if not context:
         fail("No allowlisted project source files were found.")
