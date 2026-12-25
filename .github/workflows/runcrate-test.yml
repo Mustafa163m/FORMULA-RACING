@@ -1,0 +1,29 @@
+
+name: Runcrate Connection Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/runcrate-test.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check GitHub Secret
+        env:
+          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
+        run: |
+          if [ -z "$RUNCRATE_API_KEY" ]; then
+            echo "Secret is missing"
+            exit 1
+          fi
+          echo "Secret is available"
+
+      - name: Check Runcrate API
+        run: |
+          curl -fsS https://api.runcrate.ai/v1/models -o /tmp/models.json
+          echo "Runcrate API is reachable"
