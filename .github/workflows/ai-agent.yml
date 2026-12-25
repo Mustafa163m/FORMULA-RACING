@@ -8,9 +8,9 @@ on:
         required: true
         type: string
       model:
-        description: "Runcrate model ID (verify pricing and free-tier availability first)"
+        description: "OpenRouter model ID (free models only; must end in :free)"
         required: true
-        default: "deepseek-ai/DeepSeek-V4.1-Flash"
+        default: "deepseek/deepseek-v4.1-flash-1214:free"
         type: string
       authorize_model_request:
         description: "Keep NO until the exact model and cost are verified and approved"
@@ -53,7 +53,7 @@ jobs:
       - name: Run one bounded model task
         if: inputs.authorize_model_request == 'yes'
         env:
-          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TASK: ${{ inputs.task }}
           MODEL: ${{ inputs.model }}
         run: |
