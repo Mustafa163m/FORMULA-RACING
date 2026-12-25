@@ -4,11 +4,11 @@
  "title": "[SELF-TEST] فحص دورة الوكيل (مو تغيير حقيقي)",
  "status": "paused_rounds",
  "reason": "round limit for one run reached",
- "runs": 1,
- "rounds": 2,
+ "runs": 2,
+ "rounds": 4,
  "tokens": {
-  "prompt": 200,
-  "completion": 40
+  "prompt": 400,
+  "completion": 80
  },
  "cost_usd": 0.0,
  "plan": [
@@ -28,17 +28,19 @@
  "notes": [],
  "last_actions": [
   "update_plan",
-  "write_file docs/agent-selftest.md"
+  "write_file docs/agent-selftest.md",
+  "read_file docs/agent-selftest.md",
+  "replace_in_file docs/agent-selftest.md"
  ],
  "last_check": "",
  "checks_ok": null,
  "checks_ran": [],
- "mock_position": 2,
+ "mock_position": 4,
  "summary": "",
  "files_changed": [
   "docs/agent-selftest.md"
  ],
  "pr_url": "https://github.com/Mustafa163m/FORMULA-RACING/compare/godot-game...ai-task/000-selftest?expand=1",
- "updated_at": "2026-12-25T23:04:46+00:00",
+ "updated_at": "2026-12-25T23:05:18+00:00",
  "run_id": "51861265826"
 }
