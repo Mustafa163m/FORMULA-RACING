@@ -8,10 +8,18 @@ on:
         required: true
         type: string
       model:
-        description: "Runcrate model ID"
+        description: "Runcrate model ID (verify pricing and free-tier availability first)"
         required: true
         default: "deepseek-ai/DeepSeek-V4.1-Flash"
         type: string
+      authorize_model_request:
+        description: "Keep NO until the exact model and cost are verified and approved"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
 
 permissions:
   contents: write
@@ -43,12 +51,17 @@ jobs:
           python -m unittest discover -s agent -p 'test_*.py' -v
 
       - name: Run one bounded model task
+        if: inputs.authorize_model_request == 'yes'
         env:
           RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
           TASK: ${{ inputs.task }}
           MODEL: ${{ inputs.model }}
         run: |
           python agent/run_agent.py --task "$TASK" --model "$MODEL"
+
+      - name: Report safe offline run
+        if: inputs.authorize_model_request != 'yes'
+        run: echo "Offline validation only. No model/API request was sent."
 
       - name: Validate generated project files
         run: |
