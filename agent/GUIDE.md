@@ -11,6 +11,12 @@
 4. الشغل الناجح فقط ينتقل إلى فرع الفريق `ai-team/team`، وإله Pull Request واحد (مسودة).
 5. أنت تراجع وتدمج. الوكيل ما يدمج، وما يگدر يعدل `main` ولا `.github` ولا كوده.
 
+## إعداد لمرة واحدة
+
+حتى يگدر الوكيل يفتح Pull Request بنفسه: **Settings ← Actions ← General ← Workflow permissions**
+← فعّل **Allow GitHub Actions to create and approve pull requests** ← Save.
+بدونها الشغل ينحفظ على الفرع، ويطبع بالسجل رابطاً تفتح منه الـ PR بيدك.
+
 ## التحكم من Safari على الآيفون
 
 كل التعديلات على فرع **`ai-agent-development`** (اختاره من زر الفروع).
@@ -29,7 +35,9 @@
 1. أنشئ مفتاحاً **من حساب ما بيه بطاقة دفع**، حتى يستحيل ينسحب منك شي.
 2. أضفه: Settings ← Secrets and variables ← Actions ← New repository secret
    (مثلاً `GEMINI_API_KEY`). لا ترسله بأي محادثة.
-3. بملف `agent/config.json` غيّر سطرين:
+3. بملف `agent/config.json` غيّر سطرين. لـ OpenRouter (السر `OPENROUTER_API_KEY`، موديلات مجانية،
+   50 طلب باليوم بدون رصيد): `"provider": "openrouter"` و `"approved": "openrouter:openrouter/free"`.
+   أو لـ Gemini (السر `GEMINI_API_KEY`):
    `"provider": "gemini"` و `"approved": "gemini:gemini-3.5-flash-lite"`.
 
 الحفظ يشغّل المدير مباشرة.

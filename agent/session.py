@@ -103,6 +103,8 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
                    if p.startswith("agent/tasks/") and p.endswith(".md")]
     task = tasks_mod.select(tasks, states, requested, changed_ids)
     if task is None:
+        if cfg["providers"].get(cfg["provider"], {}).get("self_test_only"):
+            return done("no real model is approved yet (see agent/GUIDE.md)")
         return done("every task is finished")
 
     old = states.get(task.id)
