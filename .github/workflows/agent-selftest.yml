@@ -1,0 +1,60 @@
+# Tests the agent itself. Uses only the scripted model: no API request, no cost.
+name: AI agent self-test
+
+on:
+  push:
+    branches: [ai-agent-development]
+    paths: ["agent/**", "!agent/tasks/**", ".github/workflows/agent*.yml"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ai-agent-selftest
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Unit and pipeline tests
+        run: |
+          export GODOT_BIN="$(sh agent/get_godot.sh "$RUNNER_TEMP/godot")"
+          python3 -m unittest discover -s agent/tests -t . -v
+
+  run1:
+    needs: tests
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-run.yml
+    with: { task: 000-selftest, segment: 1 }
+
+  run2:
+    needs: run1
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-run.yml
+    with: { task: 000-selftest, segment: 2 }
+
+  run3:
+    needs: run2
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-run.yml
+    with: { task: 000-selftest, segment: 3 }
+
+  verify:
+    needs: run3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The task must have finished across three runs
+        run: |
+          python3 -m agent status --repo . | tee status.txt
+          grep -q "^000-selftest: done " status.txt

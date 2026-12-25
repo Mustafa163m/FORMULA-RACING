@@ -1,0 +1,38 @@
+{
+  "enabled": true,
+  "provider": "mock",
+  "approved": "",
+  "default_base": "godot-game",
+  "allowed_bases": ["godot-game"],
+  "write_scope": ["game/", "docs/"],
+  "limits": {
+    "max_rounds_per_run": 20,
+    "max_rounds_total": 60,
+    "max_wall_minutes_per_run": 40,
+    "max_tokens_per_run": 400000,
+    "max_tokens_total": 1500000,
+    "max_checks_per_run": 4,
+    "context_max_chars": 120000,
+    "max_files_per_task": 30,
+    "max_file_bytes": 200000,
+    "max_cost_usd": 0
+  },
+  "providers": {
+    "mock": {
+      "type": "scripted",
+      "model": "scripted-selftest",
+      "self_test_only": true,
+      "script": "agent/tests/mock_selftest.json"
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model": "gemini-3.5-flash-lite",
+      "key_env": "GEMINI_API_KEY",
+      "usd_per_mtok_input": 0,
+      "usd_per_mtok_output": 0,
+      "requests_per_minute": 5,
+      "max_requests_per_day": 400,
+      "max_output_tokens": 8192
+    }
+  }
+}

@@ -1,0 +1,65 @@
+# The agent. A run starts when a task file or the config changes on this branch (or from
+# "Run workflow" once this file is also on the default branch). It works through the queue
+# one segment after another, one agent at a time; every segment saves its progress.
+# Nothing runs in the background and nothing runs forever.
+name: AI agent
+
+on:
+  push:
+    branches: [ai-agent-development]
+    paths: ["agent/tasks/**", "agent/config.json"]
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task name without .md (empty = next open task)"
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: ai-agent
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Is there anything to do?
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TASK: ${{ inputs.task }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            export AGENT_CHANGED="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- agent/tasks | tr '\n' ' ')"
+          fi
+          python3 -m agent prepare --repo . --session "$RUNNER_TEMP/plan" --task "$TASK"
+          python3 -c 'import json,os; s=json.load(open(os.environ["RUNNER_TEMP"]+"/plan/session.json")); print("action="+s["action"])' >> "$GITHUB_OUTPUT"
+
+  segment:
+    needs: plan
+    if: needs.plan.outputs.action == 'work'
+    strategy:
+      max-parallel: 1     # one agent at a time: shared branch and free-tier quota
+      fail-fast: false
+      matrix:
+        segment: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/agent-run.yml
+    with:
+      task: ${{ inputs.task || '' }}
+      segment: ${{ matrix.segment }}
+    secrets: inherit

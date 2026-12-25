@@ -1,0 +1,88 @@
+# One segment of agent work. Two jobs on purpose:
+#   work    - has the model API key, cannot write to the repository
+#   publish - can write to the repository, has no model API key
+name: AI agent segment
+
+on:
+  workflow_call:
+    inputs:
+      task: { type: string, required: false, default: "" }
+      segment: { type: number, required: true }
+
+jobs:
+  work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    outputs:
+      action: ${{ steps.prepare.outputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose a task and load saved progress
+        id: prepare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TASK: ${{ inputs.task }}
+          BEFORE: ${{ github.event.before }}
+          SEGMENT: ${{ inputs.segment }}
+        run: |
+          if [ "$SEGMENT" = "1" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            export AGENT_CHANGED="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- agent/tasks | tr '\n' ' ')"
+          fi
+          python3 -m agent prepare --repo . --session "$RUNNER_TEMP/session" --task "$TASK"
+          python3 -c 'import json,os; s=json.load(open(os.environ["RUNNER_TEMP"]+"/session/session.json")); print("action="+s["action"])' >> "$GITHUB_OUTPUT"
+
+      - name: Godot for the checks
+        if: steps.prepare.outputs.action == 'work'
+        run: |
+          BIN="$(sh agent/get_godot.sh "$RUNNER_TEMP/godot")"
+          echo "GODOT_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - name: Work on the task
+        if: steps.prepare.outputs.action == 'work'
+        env:
+          # Only this step sees model keys. Add a line here for a new provider.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          AGENT_API_KEY: ${{ secrets.AGENT_API_KEY }}
+        run: python3 -m agent work --session "$RUNNER_TEMP/session" --out "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.prepare.outputs.action == 'work' 
+        with:
+          name: agent-out-${{ inputs.segment }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          include-hidden-files: false
+          retention-days: 7
+
+  publish:
+    needs: work
+    if: ${{ !cancelled() && needs.work.outputs.action == 'work' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: agent-out-${{ inputs.segment }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/out
+
+      - name: Commit to the task branch, open the pull request, save progress
+        id: publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m agent publish --repo . --out "$RUNNER_TEMP/out"

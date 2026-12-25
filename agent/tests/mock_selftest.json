@@ -1,0 +1,8 @@
+[
+ {"tool_calls": [{"name": "update_plan", "arguments": {"steps": [{"text": "write the self-test file"}, {"text": "resume and extend it"}, {"text": "check and finish"}]}}]},
+ {"tool_calls": [{"name": "write_file", "arguments": {"path": "docs/agent-selftest.md", "content": "# Agent self-test\n\nrun 1: written by the scripted test model.\n"}}]},
+ {"tool_calls": [{"name": "read_file", "arguments": {"path": "docs/agent-selftest.md"}}]},
+ {"tool_calls": [{"name": "replace_in_file", "arguments": {"path": "docs/agent-selftest.md", "old_text": "test model.\n", "new_text": "test model.\nrun 2: resumed from the saved state.\n"}}]},
+ {"tool_calls": [{"name": "run_checks"}]},
+ {"tool_calls": [{"name": "finish", "arguments": {"status": "done", "summary": "فحص ذاتي: انكتب الملف على مرحلتين. هذا مو تغيير باللعبة ولا يندمج."}}]}
+]
