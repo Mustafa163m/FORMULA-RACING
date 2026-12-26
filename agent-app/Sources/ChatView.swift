@@ -75,7 +75,7 @@ struct ChatView: View {
                         Text(reason).font(.footnote).foregroundStyle(.orange).lineLimit(6)
                     }
                     if let files = state.files_changed, !files.isEmpty {
-                        Text("\(files.count) ملفات تعدّلت").font(.caption).foregroundStyle(.secondary)
+                        Text("الملفات المعدلة: \(files.count)").font(.caption).foregroundStyle(.secondary)
                     }
                     if let link = state.pr_url, let url = URL(string: link) {
                         Link("فتح التغييرات", destination: url).font(.footnote.weight(.semibold))

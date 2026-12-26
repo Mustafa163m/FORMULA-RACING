@@ -41,10 +41,30 @@ struct TeamView: View {
         }
     }
 
+    /// An icon that hints at the part of the game the agent owns.
+    static func symbol(for text: String) -> String {
+        let value = text.lowercased()
+        let table: [(String, [String])] = [
+            ("gauge.high", ["physic", "engine", "brake", "فيزياء", "محرك", "فرامل"]),
+            ("circle.circle", ["tyre", "tire", "wheel", "إطار", "الإطارات"]),
+            ("cpu", ["ai", "opponent", "منافس", "ذكاء"]),
+            ("building.2.fill", ["city", "track", "map", "building", "حلبة", "الأعظمية", "مدينة"]),
+            ("speaker.wave.3.fill", ["audio", "sound", "music", "voice", "صوت", "موسيقى", "تعليق"]),
+            ("cloud.rain.fill", ["weather", "طقس"]),
+            ("camera.fill", ["camera", "replay", "كاميرا"]),
+            ("checkmark.shield.fill", ["test", "quality", "فحص", "اختبار"])]
+        let words = value.split { !$0.isLetter }.map(String.init)
+        for (icon, keys) in table
+        where keys.contains(where: { key in key.count <= 2 ? words.contains(key) : value.contains(key) }) {
+            return icon
+        }
+        return "wrench.and.screwdriver.fill"
+    }
+
     private func row(_ job: Roster.Job, _ member: Roster.Member?) -> some View {
         Card {
             HStack(spacing: 12) {
-                Text(String((member?.name ?? job.agent).prefix(1)).uppercased())
+                Image(systemName: Self.symbol(for: job.agent + " " + job.title + " " + (member?.name ?? "")))
                     .font(.title3.bold()).foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .background(theme.accent.gradient, in: Circle())

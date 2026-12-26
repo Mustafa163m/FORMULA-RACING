@@ -47,6 +47,8 @@ struct SettingsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Backdrop_View())
             .navigationTitle("الإعدادات")
             .alert("موافقة على نموذج", isPresented: Binding(get: { !choice.isEmpty }, set: { if !$0 { choice = "" } })) {
                 Button("أوافق") { let name = choice; Task { await store.approve(name) } }

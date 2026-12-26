@@ -19,6 +19,11 @@ enum DemoData {
                              summary: "هذا رد تجريبي للعرض فقط.", rounds: 9, tokens: nil, plan: nil,
                              files_changed: ["game/scripts/car.gd"], pr_url: nil, updated_at: nil)
         store.states = [done.task_id: done]
+        store.runs = [
+            WorkflowRun(id: 2, name: "AI agent", status: "in_progress", conclusion: nil,
+                        created_at: "2026-12-26T07:15:00Z", html_url: "https://github.com", head_branch: nil),
+            WorkflowRun(id: 1, name: "AI agent", status: "completed", conclusion: "success",
+                        created_at: "2026-12-26T07:00:00Z", html_url: "https://github.com", head_branch: nil)]
         store.messages = [ChatMessage(id: "msg-20261226-070000", text: "افحص فيزياء السيارة", state: done),
                           ChatMessage(id: "msg-20261226-071500", text: "حسّن ذكاء المنافسين", state: nil)]
     }
