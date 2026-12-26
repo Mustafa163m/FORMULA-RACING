@@ -43,6 +43,16 @@
       "requests_per_minute": 15,
       "max_requests_per_day": 50,
       "max_output_tokens": 4096
+    },
+    "openrouter-glm": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "model": "z-ai/glm-5.3:free",
+      "key_env": "OPENROUTER_API_KEY",
+      "usd_per_mtok_input": 0,
+      "usd_per_mtok_output": 0,
+      "requests_per_minute": 15,
+      "max_requests_per_day": 50,
+      "max_output_tokens": 8192
     }
   }
 }

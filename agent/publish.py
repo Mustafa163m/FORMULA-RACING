@@ -134,6 +134,10 @@ def save_state(repo, task_id, state, report, manifest, extra=()):
         text = lambda value: redact(json.dumps(value, ensure_ascii=False, indent=1)).encode()
         others = {path: value.encode() if isinstance(value, str) else text(value)
                   for path, value in dict(extra).items()}
+        if state.get("new_notes"):
+            memory = json.loads((gitio.show(repo, parent, "memory.json") if parent else None) or "[]")
+            memory += [f"{task_id}: {note}" for note in state["new_notes"]]
+            others["memory.json"] = text(memory[-60:])
         commit = gitio.commit_files(repo, parent, {
             **others,
             f"state/{task_id}.json": text(state),

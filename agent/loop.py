@@ -3,7 +3,7 @@ import collections
 import json
 import time
 
-from . import prompts, tools
+from . import context, prompts, review, tools
 from .providers import ProviderError
 from .util import log, redact
 
@@ -12,6 +12,8 @@ STOP_AND_CONTINUE = {"paused_rounds", "paused_time", "paused_tokens"}
 
 class Agent:
     schemas = tools.SCHEMAS
+    reviewing = False   # ask for a second look before accepting code
+    base_tree = None
 
     def __init__(self, task, state, provider, settings, workspace, checker, limits,
                  usage_today=0, clock=time.monotonic, sleep=time.sleep):
@@ -48,7 +50,7 @@ class Agent:
             return "paused_tokens", "token limit for one run reached"
         return None
 
-    def _request(self, messages, start):
+    def _request(self, messages, start, schemas=None):
         """One model call with a small number of retries for temporary errors."""
         rpm = self.settings.get("requests_per_minute")
         attempts = 0
@@ -60,7 +62,7 @@ class Agent:
             self.last_request = self.clock()
             self.requests += 1
             try:
-                return self.provider.complete(messages, self.schemas)
+                return self.provider.complete(messages, schemas or self.schemas)
             except ProviderError as exc:
                 attempts += 1
                 retry = exc.kind in ("server", "network", "rate") and attempts <= 3
@@ -82,7 +84,8 @@ class Agent:
         system += getattr(self.task, "role", "")
         progress = prompts.progress_text(self.state, self.workspace.changed)
         return [{"role": "system", "content": system},
-                {"role": "user", "content": prompts.task_message(self.task, progress)}]
+                {"role": "user", "content": prompts.task_message(
+                    self.task, progress, context.repo_map(self.workspace.root))}]
 
     def _compact(self, messages):
         """Shrink old tool output; if still too large start a fresh conversation
@@ -128,7 +131,9 @@ class Agent:
                                   for s in steps[:30] if isinstance(s, dict)]
             return "plan saved", None
         if name == "add_note":
-            self.state["notes"] = (self.state["notes"] + [redact(args.get("note", ""))[:600]])[-30:]
+            note = redact(args.get("note", ""))[:600]
+            self.state["notes"] = (self.state["notes"] + [note])[-30:]
+            self.state.setdefault("new_notes", []).append(note)
             return "noted", None
         if name == "finish":
             return self._finish(args)
@@ -152,7 +157,44 @@ class Agent:
                 return "ok", "done_unverified"
             if not result["ok"]:
                 return "finish rejected: fix these first\n" + result["summary"], None
+        if self.reviewing and self.workspace.changed and not self.state.get("reviewed"):
+            problems = self._review()
+            if problems:
+                return "finish rejected by the reviewer; fix or explain, then finish again:\n" + problems, None
         return "ok", "done"
+
+    def _count(self, usage):
+        st = self.state
+        st["tokens"]["prompt"] += usage["prompt"]
+        st["tokens"]["completion"] += usage["completion"]
+        self.run_tokens += usage["prompt"] + usage["completion"]
+        st["cost_usd"] = round(st.get("cost_usd", 0.0)
+                               + usage["prompt"] / 1e6 * self.settings.get("usd_per_mtok_input", 0)
+                               + usage["completion"] / 1e6 * self.settings.get("usd_per_mtok_output", 0), 6)
+        if usage.get("model"):
+            models = st.setdefault("models", {})
+            models[usage["model"]] = models.get(usage["model"], 0) + 1
+
+    def _review(self):
+        """One review per task. Returns the problems to fix, or ''."""
+        change = review.diff(self.base_tree, self.workspace.root, sorted(self.workspace.changed))
+        try:
+            message, usage = self._request(review.messages(self.task, change), 0, [review.SCHEMA])
+            self._count(usage)
+            call = (message.get("tool_calls") or [])[0]["function"]
+            verdict = tools.parse_arguments(call.get("arguments"))
+        except (ProviderError, ValueError, IndexError, KeyError, TypeError):
+            self.state["review"] = "not reviewed (the reviewer gave no usable answer)"
+            return ""
+        self.state["reviewed"] = True
+        problems = redact(verdict.get("problems", ""))[:3000]
+        if verdict.get("verdict") == "changes" and problems:
+            self.state["review"] = "asked for changes: " + problems
+            log("reviewer asked for changes")
+            return problems
+        self.state["review"] = "approved"
+        log("reviewer approved")
+        return ""
 
     # ---- main ---------------------------------------------------------------
     def run(self):
@@ -175,12 +217,7 @@ class Agent:
                 break
             st["rounds"] += 1
             self.run_rounds += 1
-            st["tokens"]["prompt"] += usage["prompt"]
-            st["tokens"]["completion"] += usage["completion"]
-            self.run_tokens += usage["prompt"] + usage["completion"]
-            st["cost_usd"] = round(st.get("cost_usd", 0.0)
-                                   + usage["prompt"] / 1e6 * self.settings.get("usd_per_mtok_input", 0)
-                                   + usage["completion"] / 1e6 * self.settings.get("usd_per_mtok_output", 0), 6)
+            self._count(usage)
             # Sent back unchanged: some providers attach signatures they require.
             messages.append(message)
             calls = message.get("tool_calls") or []

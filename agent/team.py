@@ -3,7 +3,9 @@ The roster is data on the agent-state branch; hiring never changes code or workf
 import hashlib
 import re
 
-from . import prompts, tools
+import json
+
+from . import context, prompts, tools
 from .loop import Agent
 from .tasks import Task
 from .util import no_mentions, redact
@@ -36,7 +38,7 @@ SYSTEM = """You are the manager of a team of AI agents that develops a 3D Formul
 game (Godot 4.7 project in game/, GDScript, target iPhone 11 Pro Max / A13). You write no code.
 
 1. Read the game files so your team matches what really exists.
-2. Hire one specialist for every part of the game with hire_agents{minimum}.
+2. {hiring}
 3. Give every agent a first task that is small (one focused change that fits in about 15 \
 model turns), concrete (name the files), and checkable by a script or by the simulation.
 4. Order matters: agents work one after another and each one sees the work of those before. \
@@ -92,23 +94,52 @@ def add_task(roster, agent_id, title, body):
     return f"task {task_id} added"
 
 
+PLACEHOLDER_ID = re.compile(r"^(test|agent|simple|example|sample|placeholder|dummy|stub)[-0-9]*$")
+REAL_FILE = re.compile(r"\b(game|docs)/[\w\-./]+")
+EXAMPLE = ('{"id":"tyres","name":"Tyre engineer","mission":"Own tyre grip, wear and temperature",'
+           '"task_title":"Tyre temperature","task":"In game/scripts/car.gd add a tyre temperature value that '
+           'changes with speed and braking, and add game/tests/test_tyres.gd proving it."}')
+
+
+def slug(value):
+    """Models write ids in many styles; accept them all."""
+    text = re.sub(r"[^a-z0-9]+", "-", str(value).lower()).strip("-")
+    return text[:24].rstrip("-")
+
+
+def weak_hire(agent_id, mission, task):
+    if PLACEHOLDER_ID.match(agent_id):
+        return "placeholder agents are not allowed; name the game part this agent owns"
+    if len(mission) < 15:
+        return "the mission is too vague"
+    if len(task) < 60 or not REAL_FILE.search(task):
+        return "the task must say what to change and name a file under game/ or docs/"
+    return ""
+
+
 def hire(roster, entries):
+    if isinstance(entries, str):
+        try:
+            entries = json.loads(entries)
+        except ValueError:
+            entries = None
     if not isinstance(entries, list):
-        return "error: agents must be a list"
+        return "error: agents must be a list, for example [" + EXAMPLE + "]"
     notes = []
     for entry in entries[:20]:
-        if not isinstance(entry, dict) or not AGENT_ID.match(str(entry.get("id", ""))):
-            notes.append(f"error: bad agent id {str(entry)[:60]!r}")
+        agent_id = slug(entry.get("id") or entry.get("name", "")) if isinstance(entry, dict) else ""
+        if not agent_id:
+            notes.append("error: every agent needs an id, for example " + EXAMPLE)
             continue
-        agent_id = entry["id"]
         if agent_id in roster["agents"]:
             notes.append(f"error: {agent_id} is already hired")
             continue
         if len(roster["agents"]) >= MAX_AGENTS:
             notes.append("error: the team is full")
             break
-        if not str(entry.get("task", "")).strip():
-            notes.append(f"error: {agent_id} has no task")
+        problem = weak_hire(agent_id, str(entry.get("mission", "")).strip(), str(entry.get("task", "")).strip())
+        if problem:
+            notes.append(f"error: {agent_id} not hired: {problem}. Good example: {EXAMPLE}")
             continue
         roster["agents"][agent_id] = {"name": redact(entry.get("name", agent_id))[:80],
                                       "mission": redact(entry.get("mission", ""))[:1000]}
@@ -156,12 +187,18 @@ class Manager(Agent):
     min_agents = 1
 
     def _fresh_messages(self):
-        minimum = f" (at least {self.min_agents} agents)" if self.min_agents > 1 else ""
+        if self.min_agents > 1:
+            hiring = (f"Hire one specialist for every part of the game with hire_agents "
+                      f"(at least {self.min_agents} agents).")
+        else:
+            hiring = ("This is one hard task from the owner. Split it: hire a specialist with hire_agents "
+                      "for each separate piece of work it needs (usually 2 to 6), and nobody else.")
         progress = prompts.progress_text(self.state, [])
         if self.roster["tasks"]:
             progress += "\n\nAlready hired (do not hire again):\n" + describe(self.roster)
-        return [{"role": "system", "content": SYSTEM.format(minimum=minimum)},
-                {"role": "user", "content": prompts.task_message(self.task, progress.strip())}]
+        return [{"role": "system", "content": SYSTEM.format(hiring=hiring) + self.task.role},
+                {"role": "user", "content": prompts.task_message(
+                    self.task, progress.strip(), context.repo_map(self.workspace.root))}]
 
     def _tool(self, name, args):
         if name == "hire_agents":

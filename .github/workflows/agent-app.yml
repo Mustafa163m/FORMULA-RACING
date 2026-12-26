@@ -1,0 +1,65 @@
+# Builds the iOS control app: screenshots from a simulator and an unsigned IPA that
+# the owner signs with their own certificate.
+name: AI agent app
+
+on:
+  push:
+    branches: [ai-agent-development]
+    paths: ["agent-app/**", ".github/workflows/agent-app.yml"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ai-agent-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # screenshots branch and release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build for iPhone and pack the IPA
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          sh agent-app/build.sh device "$RUNNER_TEMP/device"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/device/FormulaAgent.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qr ../FormulaAgent.ipa Payload)
+          ls -lh "$RUNNER_TEMP/FormulaAgent.ipa"
+
+      - name: Run it in a simulator and take screenshots
+        run: |
+          sh agent-app/build.sh simulator "$RUNNER_TEMP/sim"
+          codesign --force -s - "$RUNNER_TEMP/sim/FormulaAgent.app"
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k,v in sorted(d.items()) if "iOS" in k for x in v if "iPhone" in x["name"]][-1])')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/sim/FormulaAgent.app"
+          mkdir -p "$RUNNER_TEMP/shots"
+          for TAB in home chat team runs settings; do
+            xcrun simctl terminate "$DEVICE" com.mustafa163m.formulaagent 2>/dev/null || true
+            xcrun simctl launch "$DEVICE" com.mustafa163m.formulaagent -demo YES -tab "$TAB"
+            sleep 8
+            xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/shots/$TAB.png"
+          done
+
+      - name: Publish screenshots and the IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          git init -q -b agent-app-shots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots of run $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" agent-app-shots
+          gh release create "agent-app-$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/FormulaAgent.ipa" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Agent app $GITHUB_RUN_NUMBER" --notes "Unsigned IPA of the agent control app. Sign it with your own certificate."

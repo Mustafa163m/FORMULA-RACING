@@ -353,8 +353,8 @@ class PipelineTests(Repo):
 
 
 def hired(agent_id, task):
-    return {"id": agent_id, "name": agent_id.title(), "mission": "own " + agent_id,
-            "task_title": task, "task": task}
+    return {"id": agent_id, "name": agent_id.title(), "mission": "own the part " + agent_id,
+            "task_title": task, "task": task + " with a short note that explains the part, then finish"}
 
 
 class TeamTests(Repo):
@@ -391,7 +391,7 @@ class TeamTests(Repo):
         self.assertEqual((status, first["task_id"]), ("done", "team--physics-1"))
         status, second = worker(2, "c", [call("read_file", path="docs/p.md")])
         self.assertEqual((status, second["task_id"]), ("done", "team--crowd-1"))
-        self.assertIn("MISSION: own crowd", seen[-1][0])
+        self.assertIn("MISSION: own the part crowd", seen[-1][0])
         self.assertNotIn("hire_agents", seen[-1][1])
         files = sh(self.origin, "git", "ls-tree", "-r", "--name-only", "ai-team/team").split()
         self.assertEqual(files, ["README.md", "docs/c.md", "docs/p.md"])
@@ -421,6 +421,57 @@ class TeamTests(Repo):
                                              tasks_dir=self.tasks_dir))
         self.assertTrue(session.prepare(self.clone, os.path.join(self.tmp, "s3"), cfg,
                                         tasks_dir=self.tasks_dir))
+
+
+class SmarterAgentTests(Repo):
+    def test_junk_hires_are_refused_and_messy_ids_accepted(self):
+        roster = team.empty_roster("team")
+        junk = [hired("test1", "write docs/a.md"), {"id": "simple", "name": "Simple", "mission": "Simple",
+                "task_title": "x", "task": "Do nothing"}]
+        self.assertIn("not hired", team.hire(roster, junk))
+        self.assertEqual(roster["agents"], {})
+        team.hire(roster, json.dumps([hired("Tyre_Engineer", "write docs/tyres.md")]))
+        self.assertEqual(list(roster["agents"]), ["tyre-engineer"])
+
+    def test_reviewer_can_send_work_back_once(self):
+        write(self.tmp, "base/docs/a.md", "old\n")
+        lim = dict(config.LIMIT_DEFAULTS)
+        task = tasks.parse("t", "improve the note")
+        state = session.new_state(task)
+        space = tools.Workspace(os.path.join(self.tmp, "base"), ["docs/"], lim)
+        script = [call("write_file", path="docs/a.md", content="new\n"),
+                  call("finish", status="done", summary="first"),
+                  call("review", verdict="changes", problems="say more"),
+                  call("write_file", path="docs/a.md", content="new and longer\n"),
+                  call("finish", status="done", summary="second")]
+        agent = loop.Agent(task, state, Scripted(script), {}, space, FakeChecker([]), lim)
+        agent.reviewing, agent.base_tree = True, os.path.join(self.tmp, "base")
+        self.assertEqual(agent.run(), "done")
+        self.assertEqual(state["summary"], "second")
+        self.assertIn("say more", state["review"])
+
+    def test_notes_are_shared_and_the_conversation_is_remembered(self):
+        self.make_repo({"README.md": "x\n", "docs/plan.md": "## The plan\n"})
+        cfg, seen = base_config(), []
+
+        class Spy(Scripted):
+            def complete(self, messages, schemas):
+                seen.append(messages[0]["content"] + messages[1]["content"])
+                return super().complete(messages, schemas)
+
+        def message(number, text, script):
+            write(self.tasks_dir, f"msg-{number}.md", f"---\nkind: chat\ntitle: {text}\n---\n{text}")
+            sdir, out = os.path.join(self.tmp, f"c{number}"), os.path.join(self.tmp, f"co{number}")
+            session.prepare(self.clone, sdir, cfg, tasks_dir=self.tasks_dir)
+            session.work(sdir, out, cfg, provider=Spy(script))
+            publish.publish(self.clone, out, cfg, None)
+
+        message(1, "first question", [call("add_note", note="cars are slow in Adhamiya"),
+                                      call("finish", status="done", summary="first answer")])
+        message(2, "second question", [call("finish", status="done", summary="second answer")])
+        self.assertIn("cars are slow in Adhamiya", seen[-1])
+        self.assertIn("first answer", seen[-1])
+        self.assertIn("docs/plan.md (1 lines) The plan", seen[-1])
 
 
 class ShippedFilesTests(unittest.TestCase):

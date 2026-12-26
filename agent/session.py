@@ -6,7 +6,7 @@ import os
 import shutil
 
 from . import config as config_mod
-from . import gitio, loop, tasks as tasks_mod, team as team_mod
+from . import context, gitio, loop, tasks as tasks_mod, team as team_mod
 from .checks import Checker
 from .providers import OpenAICompatible, Scripted
 from .sandbox import Sandbox
@@ -147,13 +147,20 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
         diff = gitio.git(repo, "diff", "--name-only", f"{start_sha}...{branch_sha}")
         branch_files = [p for p in diff.stdout.decode().splitlines() if p]
 
+    history = []
+    if task.header.get("kind") == "chat" and state_sha:
+        listed = gitio.git(repo, "ls-tree", "--name-only", state_sha, "state/").stdout.decode().split()
+        for path in sorted(p for p in listed if p.startswith("state/msg-") and p < f"state/{task.id}.json")[-4:]:
+            old_state = stored(path) or {}
+            history.append({"asked": old_state.get("title", ""), "answered": old_state.get("summary", "")})
     day = now().strftime("%Y-%m-%d")
     write_json(os.path.join(session_dir, "session.json"), {
         "action": "work", "task_id": task.id,
         "state": state, "work": work, "base_tree": base_tree, "base": base, "branch": branch,
         "parent_sha": branch_sha or start_sha, "scopes": scopes, "branch_files": branch_files,
         "usage_day": usage.get(day, {}), "team": task.team,
-        "title": task.title, "body": task.body, "role": task.role,
+        "title": task.title, "body": task.body,
+        "role": task.role + context.extra(stored("memory.json") or [], history),
         "header": task.header, "hash": task.hash,
         "roster": rosters.get(task.id) if task.header.get("kind") == "manager" else None})
     log(f"task {task.id} ({task.title[:60]}) on {branch} (base {base}); "
@@ -200,6 +207,9 @@ def work(session_dir, out_dir, cfg, sandbox_factory=Sandbox, provider=None):
         kind = team_mod.Manager if manager else loop.Agent
         agent = kind(task, state, provider, settings, workspace, checker, limits,
                      usage_today=session["usage_day"].get(name, 0))
+        agent.base_tree = session["base_tree"]
+        agent.reviewing = not manager and (settings.get("type") != "scripted" or bool(settings.get("review")))
+        state["new_notes"] = []
         if manager:
             agent.roster = session["roster"]
             wanted = task.header.get("min_agents", "")
@@ -273,6 +283,11 @@ def report(task, state, provider, model):
              f"- الفحوصات: {checks}"]
     if state.get("reason"):
         lines += ["", "**السبب:**", "", "```", state["reason"], "```"]
+    if state.get("models"):
+        lines.append("- الموديلات اللي ردّت فعلاً: " + "، ".join(
+            f"`{name}` ({count})" for name, count in state["models"].items()))
+    if state.get("review"):
+        lines.append("- المراجعة: " + state["review"][:600])
     if state.get("summary"):
         lines += ["", "### ملخص النموذج (غير مدقق)", "", state["summary"]]
     if state.get("files_changed"):

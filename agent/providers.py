@@ -60,7 +60,8 @@ class OpenAICompatible:
         usage = payload.get("usage") or {}
         prompt = usage.get("prompt_tokens") or len(data) // 3
         completion = usage.get("completion_tokens") or len(json.dumps(message)) // 3
-        return message, {"prompt": int(prompt), "completion": int(completion)}
+        return message, {"prompt": int(prompt), "completion": int(completion),
+                         "model": str(payload.get("model") or self.model)[:100]}
 
 
 def _http_error(exc):

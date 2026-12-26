@@ -1,6 +1,7 @@
 ---
 title: المدير: توظيف فريق تطوير لعبة FORMULA-RACING
 kind: manager
+status: paused
 min_agents: 40
 ---
 طوّر لعبة سباقات فورمولا ثلاثية الأبعاد (Godot) حتى تصير بمستوى احترافي على iPhone 11 Pro Max.
