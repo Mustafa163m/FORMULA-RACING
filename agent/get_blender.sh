@@ -2,8 +2,8 @@
 # Downloads official Blender, verifies its checksum and unpacks it where the sandbox
 # user can read it. Prints the path of the binary.
 set -eu
-VERSION=4.5.0
-MAJOR=4.5
+VERSION=5.2.6
+MAJOR=5.2
 NAME="blender-${VERSION}-linux-x64"
 URL="https://download.blender.org/release/Blender${MAJOR}"
 DIR="$1"

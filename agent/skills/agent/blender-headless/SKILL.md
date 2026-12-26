@@ -15,3 +15,10 @@ description: Build 3D models with a Blender Python script run without a screen, 
 - iPhone budget: merge meshes that share a material, keep a district under about
   300k triangles and a car under 80k. Print triangle counts at the end of the script.
 - Build in stages and run after each stage; read the printed errors and fix them.
+
+The machine has **Blender 5.2 LTS**: old 4.x API names may fail. Before modelling, read
+`blender/blender-core` (5.x API changes), then the skill that matches the job, for example
+`blender/blender-pbr-materials`, `blender/blender-geometry-nodes` or
+`blender/blender-game-optimization`. For look and quality read `blender/3d-art-director`,
+and judge the preview render with `blender/3d-review`. Those skills may mention helper
+scripts or a live Blender connection that are not installed here: use `blender_run`.
