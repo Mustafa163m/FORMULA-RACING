@@ -424,9 +424,13 @@ class TeamTests(Repo):
 
 
 class ShippedFilesTests(unittest.TestCase):
-    def test_config_and_task_files_are_valid_and_nothing_is_approved(self):
+    def test_config_and_task_files_are_valid_and_only_free_use_is_approved(self):
         cfg = config.load()
-        self.assertEqual((cfg["provider"], cfg["approved"]), ("mock", ""))
+        chosen = cfg["providers"][cfg["provider"]]
+        if chosen.get("type") != "scripted" and cfg["approved"]:
+            self.assertEqual(cfg["approved"], f"{cfg['provider']}:{chosen['model']}")
+            self.assertEqual((chosen["usd_per_mtok_input"], chosen["usd_per_mtok_output"]), (0, 0))
+        self.assertEqual(cfg["limits"]["max_cost_usd"], 0)
         found, problems = tasks.load_all(os.path.join(session.CODE_ROOT, "agent", "tasks"))
         self.assertEqual(problems, [])
         self.assertEqual(found["team"].header["kind"], "manager")

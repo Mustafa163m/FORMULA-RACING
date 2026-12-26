@@ -1,7 +1,7 @@
 {
   "enabled": true,
-  "provider": "mock",
-  "approved": "",
+  "provider": "openrouter",
+  "approved": "openrouter:openrouter/free",
   "default_base": "godot-game",
   "allowed_bases": ["godot-game"],
   "write_scope": ["game/", "docs/"],
