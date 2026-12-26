@@ -4,7 +4,6 @@ struct SettingsView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var theme: Theme
     @State private var token = ""
-    @State private var choice = ""
 
     private let tokenPage = URL(string: "https://github.com/settings/personal-access-tokens/new")!
 
@@ -12,6 +11,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 account
+                Section {
+                    NavigationLink("الذكاء الاصطناعي والمفاتيح") { ProvidersView() }
+                }
                 Section("الشكل") {
                     HStack {
                         ForEach(Accent.allCases) { accent in
@@ -31,32 +33,15 @@ struct SettingsView: View {
                         Text("استدارة البطاقات")
                         Slider(value: $theme.corner, in: 6...32)
                     }
-                    TextField("اسم المدير", text: $theme.managerName)
+                    TextField("اسم المساعد", text: $theme.managerName)
                 }
                 Section {
                     NavigationLink("ترتيب وإظهار بطاقات الرئيسية") { CardsEditor() }
-                }
-                if let config = store.config {
-                    Section("النموذج") {
-                        LabeledContent("المزود", value: config.provider)
-                        LabeledContent("النموذج", value: config.model)
-                        LabeledContent("الموافقة", value: (config.approved ?? "").isEmpty ? "لا" : "نعم")
-                        ForEach(config.freeProviders.filter { $0 != config.provider }, id: \.self) { name in
-                            Button("استخدم \(config.providers[name]?.model ?? name)") { choice = name }
-                        }
-                    }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Backdrop_View())
             .navigationTitle("الإعدادات")
-            .alert("موافقة على نموذج", isPresented: Binding(get: { !choice.isEmpty }, set: { if !$0 { choice = "" } })) {
-                Button("أوافق") { let name = choice; Task { await store.approve(name) } }
-                Button("إلغاء", role: .cancel) {}
-            } message: {
-                let settings = store.config?.providers[choice]
-                Text("\(settings?.model ?? choice)\nالسعر المسجل: صفر دولار\nالحد: \(settings?.max_requests_per_day ?? 0) طلب باليوم")
-            }
         }
     }
 

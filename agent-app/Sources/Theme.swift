@@ -6,10 +6,10 @@ enum DashboardCard: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .status: return "حالة الوكيل"
-        case .quota: return "حصة اليوم"
-        case .team: return "تقدم الفريق"
-        case .latest: return "آخر رد"
-        case .actions: return "أزرار التحكم"
+        case .quota: return "استهلاك اليوم"
+        case .team: return "الفريق الحالي"
+        case .latest: return "آخر تقرير"
+        case .actions: return "تغييرات للمراجعة"
         }
     }
 }
@@ -132,10 +132,15 @@ enum Status {
                      "paused_rounds": "تُستأنف", "paused_time": "تُستأنف", "paused_tokens": "تُستأنف",
                      "stopped_limit": "وصلت الحد", "waiting_quota": "تنتظر الحصة",
                      "waiting_approval": "تنتظر موافقة", "provider_error": "خطأ المزود", "error": "خطأ",
-                     "conflict": "تعارض", "waiting": "بالطابور", "in_progress": "تعمل", "queued": "بالانتظار",
+                     "conflict": "تعارض", "retry_conflict": "تُعاد", "waiting": "بالطابور", "in_progress": "تعمل", "queued": "بالانتظار",
                      "completed": "انتهى", "success": "نجح", "failure": "فشل", "cancelled": "أُلغي",
                      "skipped": "تخطى", "pending": "بالانتظار"]
         return names[value] ?? value
+    }
+
+    /// The agent will not come back to a task with one of these.
+    static func isFinal(_ value: String) -> Bool {
+        ["done", "done_unverified", "failed", "blocked", "stopped_limit", "conflict"].contains(value)
     }
 
     static func color(_ value: String) -> Color {
