@@ -8,6 +8,8 @@ on:
     inputs:
       task: { type: string, required: false, default: "" }
       segment: { type: number, required: true }
+      slot: { type: number, required: false, default: 0 }
+      blender: { type: string, required: false, default: "false" }
 
 jobs:
   work:
@@ -32,7 +34,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           SEGMENT: ${{ inputs.segment }}
         run: |
-          if [ "$SEGMENT" = "1" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          if [ -z "$TASK" ] && [ "$SEGMENT" = "1" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             export AGENT_CHANGED="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- agent/tasks | tr '\n' ' ')"
           fi
           python3 -m agent prepare --repo . --session "$RUNNER_TEMP/session" --task "$TASK"
@@ -44,6 +46,14 @@ jobs:
           BIN="$(sh agent/get_godot.sh "$RUNNER_TEMP/godot")"
           echo "GODOT_BIN=$BIN" >> "$GITHUB_ENV"
 
+      - name: Blender for 3D tasks
+        if: steps.prepare.outputs.action == 'work' && inputs.blender == 'true'
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 >/dev/null || true
+          BIN="$(sudo sh agent/get_blender.sh /opt/blender)"
+          echo "BLENDER_BIN=$BIN" >> "$GITHUB_ENV"
+
       - name: Work on the task
         if: steps.prepare.outputs.action == 'work'
         env:
@@ -51,14 +61,16 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           AGENT_API_KEY: ${{ secrets.AGENT_API_KEY }}
-        run: python3 -m agent work --session "$RUNNER_TEMP/session" --out "$RUNNER_TEMP/out"
+          SLOT: ${{ inputs.slot }}
+        run: python3 -m agent work --session "$RUNNER_TEMP/session" --out "$RUNNER_TEMP/out" --slot "$SLOT"
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.prepare.outputs.action == 'work' 
         with:
-          name: agent-out-${{ inputs.segment }}-${{ github.run_attempt }}
+          name: agent-out-${{ inputs.segment }}-${{ inputs.slot }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/out
           if-no-files-found: ignore
           include-hidden-files: false
@@ -80,7 +92,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: agent-out-${{ inputs.segment }}-${{ github.run_attempt }}
+          name: agent-out-${{ inputs.segment }}-${{ inputs.slot }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/out
 
       - name: Commit to the task branch, open the pull request, save progress

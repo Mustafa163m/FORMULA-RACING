@@ -1,16 +1,25 @@
 {
   "enabled": false,
-  "provider": "gemini",
-  "approved": "gemini:gemini-3.5-flash-lite",
+  "provider": "pool",
+  "approved": [
+    "openrouter:openrouter/free",
+    "gemini:gemini-3.5-flash-lite"
+  ],
   "default_base": "godot-game",
-  "allowed_bases": ["godot-game"],
-  "write_scope": ["game/", "docs/"],
+  "allowed_bases": [
+    "godot-game"
+  ],
+  "write_scope": [
+    "game/",
+    "docs/",
+    "projects/"
+  ],
   "limits": {
-    "max_rounds_per_run": 20,
-    "max_rounds_total": 60,
+    "max_rounds_per_run": 24,
+    "max_rounds_total": 96,
     "max_wall_minutes_per_run": 40,
-    "max_tokens_per_run": 400000,
-    "max_tokens_total": 1500000,
+    "max_tokens_per_run": 600000,
+    "max_tokens_total": 2500000,
     "max_checks_per_run": 4,
     "context_max_chars": 120000,
     "max_files_per_task": 30,
@@ -24,35 +33,124 @@
       "self_test_only": true,
       "script": "agent/tests/mock_selftest.json"
     },
-    "gemini": {
-      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
-      "model": "gemini-3.5-flash-lite",
-      "key_env": "GEMINI_API_KEY",
-      "usd_per_mtok_input": 0,
-      "usd_per_mtok_output": 0,
-      "requests_per_minute": 5,
-      "max_requests_per_day": 400,
-      "max_output_tokens": 8192
-    },
     "openrouter": {
       "base_url": "https://openrouter.ai/api/v1",
-      "model": "openrouter/free",
       "key_env": "OPENROUTER_API_KEY",
+      "shared_bucket": "openrouter",
+      "requests_per_minute": 18,
+      "max_output_tokens": 8192,
       "usd_per_mtok_input": 0,
-      "usd_per_mtok_output": 0,
-      "requests_per_minute": 15,
-      "max_requests_per_day": 50,
-      "max_output_tokens": 4096
+      "usd_per_mtok_output": 0
     },
-    "openrouter-glm": {
-      "base_url": "https://openrouter.ai/api/v1",
-      "model": "z-ai/glm-5.3:free",
-      "key_env": "OPENROUTER_API_KEY",
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "key_env": "GEMINI_API_KEY",
+      "requests_per_minute": 5,
+      "max_output_tokens": 8192,
       "usd_per_mtok_input": 0,
-      "usd_per_mtok_output": 0,
-      "requests_per_minute": 15,
-      "max_requests_per_day": 50,
-      "max_output_tokens": 8192
+      "usd_per_mtok_output": 0
+    },
+    "nvidia": {
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "key_env": "NVIDIA_API_KEY",
+      "requests_per_minute": 30,
+      "max_output_tokens": 8192,
+      "usd_per_mtok_input": 0,
+      "usd_per_mtok_output": 0
+    },
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "key_env": "GROQ_API_KEY",
+      "requests_per_minute": 8,
+      "max_output_tokens": 2048,
+      "max_request_chars": 20000,
+      "usd_per_mtok_input": 0,
+      "usd_per_mtok_output": 0
     }
-  }
+  },
+  "parallel": 4,
+  "pool": [
+    {
+      "provider": "nvidia",
+      "model": "z-ai/glm-5.3-flash",
+      "tier": 1
+    },
+    {
+      "provider": "nvidia",
+      "model": "moonshotai/kimi-k3.1-pro",
+      "tier": 1
+    },
+    {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "tier": 1
+    },
+    {
+      "provider": "openrouter",
+      "model": "z-ai/glm-5.3:free",
+      "tier": 1,
+      "rpd": 50
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "tier": 1
+    },
+    {
+      "provider": "nvidia",
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "tier": 2
+    },
+    {
+      "provider": "nvidia",
+      "model": "deepseek-ai/deepseek-v4.1-flash",
+      "tier": 2
+    },
+    {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "tier": 2,
+      "rpd": 50
+    },
+    {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "tier": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "tier": 3
+    },
+    {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "tier": 3,
+      "rpd": 50
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "tier": 3,
+      "rpd": 100
+    },
+    {
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "tier": 4,
+      "rpd": 100
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "tier": 5,
+      "rpd": 100
+    },
+    {
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "tier": 9,
+      "rpd": 50
+    }
+  ]
 }

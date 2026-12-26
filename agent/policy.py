@@ -4,6 +4,15 @@ import os
 
 WRITE_EXTENSIONS = {".gd", ".gdshader", ".gdshaderinc", ".tscn", ".tres", ".godot",
                     ".json", ".md", ".txt", ".cfg", ".csv"}
+CODE_EXTENSIONS = {".py", ".js", ".ts", ".tsx", ".jsx", ".html", ".css", ".swift", ".kt",
+                   ".java", ".c", ".cpp", ".h", ".rs", ".go", ".sql", ".svg", ".toml"}
+# Binary files only the Blender tool can produce, and only in these folders.
+GENERATED_EXTENSIONS = {".glb", ".png"}
+GENERATED_DIRS = ("game/models/", "docs/renders/")
+# Parts of the agent a self-improvement task may never change.
+SELF_PROTECTED = {"agent/config.json", "agent/config.py", "agent/policy.py", "agent/sandbox.py",
+                  "agent/publish.py", "agent/__main__.py", "agent/pool.py", "agent/providers.py"}
+SELF_SCOPES = ("agent/",)
 # Files that decide whether a change passes or how the app is signed and built.
 WRITE_DENY_FILES = {"game/lint.gd", "game/export_presets.cfg"}
 SECRET_SUFFIXES = (".pem", ".key", ".p12", ".p8", ".mobileprovision", ".keystore")
@@ -48,14 +57,42 @@ def check_read(rel):
         raise PathError("secret files are not readable")
 
 
+def is_generated(rel):
+    return rel.startswith(GENERATED_DIRS) and os.path.splitext(rel)[1].lower() in GENERATED_EXTENSIONS
+
+
+def check_generated(rel):
+    if not is_generated(rel) or any(part.startswith(".") for part in rel.split("/")):
+        raise PathError("generated files may only be .glb or .png under " + ", ".join(GENERATED_DIRS))
+
+
+def check_self_write(rel):
+    """For tasks of kind 'self': the agent's own code, minus the safety parts."""
+    if any(part.startswith(".") for part in rel.split("/")) or is_secret_name(rel):
+        raise PathError("hidden and secret files are not writable")
+    if not rel.startswith(SELF_SCOPES) or rel.startswith("agent/tasks/"):
+        raise PathError("a self task may only write under agent/")
+    if rel.lower() in SELF_PROTECTED:
+        raise PathError(f"{rel} is protected")
+    if os.path.splitext(rel)[1].lower() not in {".py", ".md"}:
+        raise PathError("only .py and .md files")
+
+
 def check_write(rel, scopes):
     if rel == "." or any(part.startswith(".") for part in rel.split("/")):
         raise PathError("hidden files and folders are not writable")
+    if scopes == list(SELF_SCOPES):
+        return check_self_write(rel)
     if not any(rel.startswith(s) for s in scopes):
         raise PathError(f"writing is only allowed under: {', '.join(scopes)}")
     if rel.lower() in WRITE_DENY_FILES:
         raise PathError(f"{rel} is protected")
     if is_secret_name(rel):
         raise PathError("secret files are not writable")
-    if os.path.splitext(rel)[1].lower() not in WRITE_EXTENSIONS:
+    allowed = WRITE_EXTENSIONS
+    if rel.startswith("projects/"):
+        allowed = WRITE_EXTENSIONS | CODE_EXTENSIONS
+    elif rel.startswith("game/blender/"):
+        allowed = WRITE_EXTENSIONS | {".py"}
+    if os.path.splitext(rel)[1].lower() not in allowed:
         raise PathError(f"file type not allowed; use one of {', '.join(sorted(WRITE_EXTENSIONS))}")

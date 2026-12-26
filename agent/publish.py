@@ -2,12 +2,16 @@
 saved state. Everything is validated again here."""
 import json
 import os
+import random
+import re
+import time
 import urllib.error
 import urllib.request
 
 from . import gitio, policy, team as team_mod
 from .loop import STOP_AND_CONTINUE
-from .session import BRANCH_PREFIX, STATE_BRANCH, now, read_json
+from .pool import EXHAUSTED
+from .session import BRANCH_PREFIX, SELF_BASE, STATE_BRANCH, now, read_json
 from .tasks import ID_PATTERN
 from .util import AgentError, find_secrets, log, no_mentions, redact
 
@@ -18,20 +22,52 @@ def load_files(out_dir, manifest, cfg):
     names = manifest["files"]
     if len(names) > cfg["limits"]["max_files_per_task"]:
         raise AgentError("too many files")
-    files = {}
+    own_code = manifest["base"] == SELF_BASE
+    files, binary = {}, 0
     for rel in names:
         if policy.normalize(rel) != rel:
             raise AgentError(f"unsafe path {rel!r}")
-        policy.check_write(rel, cfg["write_scope"])
+        generated = not own_code and policy.is_generated(rel)
+        if own_code:
+            policy.check_self_write(rel)
+        elif generated:
+            policy.check_generated(rel)
+        else:
+            policy.check_write(rel, cfg["write_scope"])
         _, full = policy.resolve(os.path.join(out_dir, "files"), rel)
-        if os.path.getsize(full) > cfg["limits"]["max_file_bytes"]:
+        size = os.path.getsize(full)
+        limit = 8_000_000 if generated else 3_000_000 if rel.startswith("game/data/osm/") \
+            else cfg["limits"]["max_file_bytes"]
+        if size > limit:
             raise AgentError(f"{rel} is too large")
         with open(full, "rb") as fh:
             data = fh.read()
-        if find_secrets(data.decode("utf-8", "replace")):
+        if generated:
+            binary += size
+            magic = b"glTF" if rel.lower().endswith(".glb") else b"\x89PNG"
+            if not data.startswith(magic) or binary > 24_000_000:
+                raise AgentError(f"{rel} is not a valid or small enough model or image")
+        elif find_secrets(data.decode("utf-8", "replace")):
             raise AgentError(f"{rel} looks like it contains a secret")
         files[rel] = data
     return files
+
+
+def move_team(repo, head, team, task_id):
+    """Put finished work on the shared branch; agents that ran side by side are merged."""
+    target = team_mod.TEAM_BRANCH_PREFIX + team
+    for _ in range(6):
+        current = gitio.fetch_branch(repo, target)
+        commit = head
+        if current and gitio.git(repo, "merge-base", "--is-ancestor", current, head,
+                                 check=False).returncode != 0:
+            commit = gitio.merge(repo, current, head, f"agent team: merge {task_id}", AUTHOR)
+            if not commit:
+                return False
+        if gitio.git(repo, "push", "origin", f"{commit}:refs/heads/{target}",
+                     check=False).returncode == 0:
+            return True
+    return False
 
 
 def publish(repo, out_dir, cfg, github=None):
@@ -40,9 +76,10 @@ def publish(repo, out_dir, cfg, github=None):
     if manifest["action"] != "publish":
         return False
     task_id, branch, base = manifest["task_id"], manifest["branch"], manifest["base"]
-    if not ID_PATTERN.match(task_id) or branch != BRANCH_PREFIX + task_id:
+    if not ID_PATTERN.match(task_id) or not re.fullmatch(
+            re.escape(BRANCH_PREFIX + task_id) + r"(-r[0-9])?", branch):
         raise AgentError("unexpected branch name in the manifest")
-    if base not in cfg["allowed_bases"]:
+    if base not in cfg["allowed_bases"] and base != SELF_BASE:
         raise AgentError("unexpected base branch in the manifest")
     state = read_json(os.path.join(out_dir, "state.json"))
     with open(os.path.join(out_dir, "report.md"), encoding="utf-8") as fh:
@@ -73,17 +110,23 @@ def publish(repo, out_dir, cfg, github=None):
         roster = team_mod.clean_roster(stored, project)
         if manifest.get("roster"):
             extra[f"team/{project}.json"] = roster
-    if team and head and state["status"] == "done":
-        # Finished team work moves to the shared branch (fast-forward only).
-        target = team_mod.TEAM_BRANCH_PREFIX + team
-        pushed = gitio.git(repo, "push", "origin", f"{head}:refs/heads/{target}", check=False)
-        if pushed.returncode != 0:
+    if team and head and state["status"] == "done" and not move_team(repo, head, team, task_id):
+        # Another agent changed the same lines first: redo this task on the new version.
+        if state.get("attempt", 0) < 2:
+            state["attempt"] = state.get("attempt", 0) + 1
+            state.update(status="retry_conflict", plan=[], last_actions=[], last_check="",
+                         checks_ok=None, reviewed=False)
+            state["reason"] = "clashed with another agent; it will be redone"
+        else:
             state["status"] = "conflict"
-            state["reason"] = "the team branch moved; this work stays on " + branch
-            log(state["reason"])
+            state["reason"] = "clashed three times; the work stays on " + branch
+        log(state["reason"])
     if team or manifest.get("roster"):
         states = read_states(repo, roster)
         states[task_id] = state
+        if team and team_mod.all_finished(roster, states, base):
+            url = next((s.get("pr_url") for s in states.values() if s.get("pr_url")), "")
+            extra[f"reports/{project}-final.md"] = team_mod.final_report(roster, states, url)
         table = team_mod.report_table(roster, states)
         extra[f"reports/{project}-team.md"] = table
         team_head = gitio.fetch_branch(repo, team_mod.TEAM_BRANCH_PREFIX + project)
@@ -124,11 +167,14 @@ def read_states(repo, roster):
 
 def save_state(repo, task_id, state, report, manifest, extra=()):
     day = now().strftime("%Y-%m-%d")
-    for attempt in (1, 2, 3):
+    for attempt in range(8):  # parallel agents save at the same time
         parent = gitio.fetch_branch(repo, STATE_BRANCH)
         usage = json.loads((gitio.show(repo, parent, "usage.json") if parent else None) or "{}")
         today = usage.setdefault(day, {})
-        today[manifest["provider"]] = today.get(manifest["provider"], 0) + manifest["requests"]
+        for bucket, count in manifest.get("usage", {}).items():
+            today[bucket] = today.get(bucket, 0) + int(count)
+        if manifest.get("exhausted"):
+            today[EXHAUSTED] = sorted(set(today.get(EXHAUSTED, [])) | set(manifest["exhausted"]))
         for old in sorted(usage)[:-14]:
             del usage[old]
         text = lambda value: redact(json.dumps(value, ensure_ascii=False, indent=1)).encode()
@@ -150,6 +196,7 @@ def save_state(repo, task_id, state, report, manifest, extra=()):
         if result.returncode == 0:
             log(f"state saved on branch {STATE_BRANCH}")
             return
+        time.sleep(random.uniform(0.5, 1.5) * (attempt + 1))
     raise AgentError("could not save the state branch")
 
 

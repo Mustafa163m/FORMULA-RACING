@@ -27,6 +27,20 @@ jobs:
           export GODOT_BIN="$(sh agent/get_godot.sh "$RUNNER_TEMP/godot")"
           python3 -m unittest discover -s agent/tests -t . -v
 
+  blender:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Blender runs a script inside the sandbox
+        run: |
+          sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 >/dev/null || true
+          export BLENDER_BIN="$(sudo sh agent/get_blender.sh /opt/blender)"
+          python3 agent/tests/blender_smoke.py
+
   run1:
     needs: tests
     permissions: { contents: write, pull-requests: write }

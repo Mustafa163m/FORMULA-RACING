@@ -1,0 +1,60 @@
+# One wave: choose the tasks that can run together, then one segment per task.
+name: AI agent wave
+
+on:
+  workflow_call:
+    inputs:
+      wave: { type: number, required: true }
+      task: { type: string, required: false, default: "" }
+    outputs:
+      more:
+        value: ${{ jobs.plan.outputs.more }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tasks: ${{ steps.plan.outputs.tasks }}
+      more: ${{ steps.plan.outputs.more }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai-agent-development
+          fetch-depth: 0
+          persist-credentials: false
+      - name: What can run now?
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TASK: ${{ inputs.task }}
+          BEFORE: ${{ github.event.before }}
+          WAVE: ${{ inputs.wave }}
+        run: |
+          if [ "$WAVE" = "1" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            export AGENT_CHANGED="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- agent/tasks | tr '\n' ' ')"
+          fi
+          # A task asked for by name is only forced on the first wave.
+          [ "$WAVE" = "1" ] || TASK=""
+          python3 -m agent plan --repo . --task "$TASK"
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.more == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.tasks) }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/agent-run.yml
+    with:
+      task: ${{ matrix.task }}
+      segment: ${{ inputs.wave }}
+      slot: ${{ matrix.slot }}
+      blender: ${{ matrix.blender }}
+    secrets: inherit

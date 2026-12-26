@@ -8,7 +8,7 @@ SKIP = {".git", ".godot", "assets", "__pycache__"}
 MAX_MAP_CHARS = 6000
 
 
-def repo_map(root, folders=("game", "docs")):
+def repo_map(root, folders=("game", "docs", "projects")):
     rows = []
     for folder in folders:
         for base, dirs, files in os.walk(os.path.join(root, folder)):
@@ -18,7 +18,7 @@ def repo_map(root, folders=("game", "docs")):
                 if name.endswith((".uid", ".import")) or os.path.islink(path):
                     continue
                 rel = os.path.relpath(path, root)
-                if os.path.getsize(path) > 400_000 or not name.endswith((".gd", ".gdshader", ".md", ".godot", ".tscn")):
+                if os.path.getsize(path) > 400_000 or not name.endswith((".gd", ".gdshader", ".md", ".godot", ".tscn", ".py")):
                     rows.append(f"{rel} ({os.path.getsize(path)} bytes)")
                     continue
                 with open(path, encoding="utf-8", errors="replace") as fh:

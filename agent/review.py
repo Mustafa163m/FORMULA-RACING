@@ -11,7 +11,7 @@ SCHEMA = tools._fn("review", "Give your verdict on the change.",
                    {"verdict": {"type": "string", "enum": ["approve", "changes"]},
                     "problems": {"type": "string"}}, ["verdict"])
 
-SYSTEM = """You are a strict senior reviewer of a Godot 4 racing game. You see a task and \
+SYSTEM = """You are a strict senior code reviewer. You see a task and \
 a diff written by another engineer. Automatic checks already passed. Ask for changes only \
 for real defects: the task is not actually done, a logic bug, broken behaviour, a test that \
 proves nothing, or destructive rewrites. Style is not a reason. Answer with the review tool."""

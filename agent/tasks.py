@@ -6,7 +6,7 @@ import re
 from .util import AgentError
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,63}$")
-HEADER_KEYS = {"base", "scope", "max_rounds", "max_rounds_per_run", "status", "title", "provider", "kind", "min_agents"}
+HEADER_KEYS = {"base", "scope", "max_rounds", "max_rounds_per_run", "status", "title", "provider", "kind", "min_agents", "tools"}
 FINAL = {"done", "done_unverified", "blocked", "failed", "stopped_limit", "conflict"}
 
 
@@ -18,6 +18,7 @@ class Task:
         self.hash = digest
         self.team = ""   # set for tasks given by a manager
         self.role = ""
+        self.order = (0, False)
         self.title = header.get("title") or next(
             (l.lstrip("# ").strip() for l in body.splitlines() if l.strip()), task_id)[:80]
 

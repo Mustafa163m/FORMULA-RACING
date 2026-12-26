@@ -47,6 +47,10 @@ def validate(cfg):
     cfg["limits"] = limits
     cfg.setdefault("enabled", True)
     cfg.setdefault("approved", "")
+    cfg.setdefault("pool", [])
+    cfg.setdefault("parallel", 1)
+    if not isinstance(cfg["parallel"], int) or not 1 <= cfg["parallel"] <= 8:
+        raise AgentError("parallel must be between 1 and 8")
     cfg.setdefault("allowed_bases", [cfg["default_base"]])
     for scope in cfg["write_scope"]:
         if scope.startswith(("/", ".")) or not scope.endswith("/") or ".." in scope:
@@ -75,7 +79,9 @@ def check_provider_allowed(cfg, settings, environ=None):
     if not model:
         raise AgentError(f"provider '{name}' has no model set")
     wanted = f"{name}:{model}"
-    if cfg.get("approved") != wanted:
+    value = cfg.get("approved") or []
+    listed = [value] if isinstance(value, str) else value
+    if wanted not in listed and f"{name}:*" not in listed:
         raise AgentError(
             f"provider not approved: no API request was sent. To approve it, set "
             f"\"approved\": \"{wanted}\" in agent/config.json")

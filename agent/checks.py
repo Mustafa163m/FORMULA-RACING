@@ -47,22 +47,23 @@ def new_errors(before, after):
 class Runner:
     """Runs the Godot steps for one source tree."""
 
-    def __init__(self, sandbox, tree):
+    def __init__(self, sandbox, tree, folder="game"):
         self.sandbox = sandbox
         self.tree = tree
+        self.folder = folder
 
     def run(self, run_sim=True):
-        game = os.path.join(self.tree, "game")
+        game = os.path.join(self.tree, self.folder)
         work = self.sandbox.prepare_dir()
         try:
-            shutil.copytree(game, os.path.join(work, "game"), symlinks=True,
+            shutil.copytree(game, os.path.join(work, self.folder), symlinks=True,
                             ignore=shutil.ignore_patterns(".godot"))
             shutil.copy(os.path.join(HERE, "godot_lint.gd"),
-                        os.path.join(work, "game", "_agent_lint.gd"))
+                        os.path.join(work, self.folder, "_agent_lint.gd"))
             self.sandbox.open_permissions(work)
             result = {"tests": {}}
             godot = self.sandbox.godot
-            base = ["--headless", "--path", "game"]
+            base = ["--headless", "--path", self.folder]
             code, out = godot(work, base + ["--import"], TIMEOUTS["import"])
             result["import"] = {"code": code, "errors": error_counts(out)}
             code, out = godot(work, base + ["-s", "res://_agent_lint.gd"], TIMEOUTS["lint"])
@@ -100,8 +101,15 @@ def static_checks(tree, changed):
         path = os.path.join(tree, rel)
         if not os.path.isfile(path):
             continue
+        if rel.endswith((".glb", ".png")):
+            continue
         with open(path, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
+        if rel.endswith(".py"):
+            try:
+                compile(text, rel, "exec")
+            except SyntaxError as exc:
+                problems.append(f"{rel}: Python syntax error on line {exc.lineno}: {exc.msg}")
         if rel.endswith(".json"):
             try:
                 json.loads(text)
@@ -126,13 +134,31 @@ class Checker:
             self._baseline = Runner(self.sandbox_factory(), self.base_tree).run()
         return self._baseline
 
+    def check_projects(self, changed, problems, ran):
+        """New games live in projects/<name>/: each touched Godot project is loaded and tested."""
+        names = sorted({p.split("/")[1] for p in changed if p.startswith("projects/") and p.count("/") > 1})
+        for name in names[:4]:
+            folder = f"projects/{name}"
+            if not os.path.isfile(os.path.join(self.tree, folder, "project.godot")):
+                continue
+            now = Runner(self.sandbox_factory(), self.tree, folder).run()
+            ran.append(f"godot load of {folder}")
+            if not now["lint"]["ok"]:
+                problems.append(f"{folder}: lint failed:\n" + now["lint"]["tail"])
+            for test, res in now["tests"].items():
+                ran.append(f"test {folder}/{test}")
+                if not res["ok"]:
+                    problems.append(f"{folder}: test {test} failed (exit {res['code']}):\n{res['tail']}")
+
     def check(self, changed):
         """Return {ok, problems, ran, summary}."""
         problems = static_checks(self.tree, changed)
         ran = ["static (json, secrets, conflict markers)"]
+        self.check_projects(changed, problems, ran)
         has_game = os.path.isfile(os.path.join(self.tree, "game", "project.godot"))
         if not has_game:
-            return _report(problems, ran, "no Godot project in this branch: nothing was executed")
+            note = "no Godot project in game/" + ("" if len(ran) > 1 else ": nothing was executed")
+            return _report(problems, ran, note)
         base = self.baseline()
         now = Runner(self.sandbox_factory(), self.tree).run()
 
@@ -173,6 +199,30 @@ class Checker:
                 fresh = new_errors(base["sim"]["errors"], now["sim"]["errors"])
                 problems += [f"new error in simulation: {e}" for e in fresh[:8]]
         return _report(problems, ran, note)
+
+
+class PyChecker:
+    """For tasks on the agent itself: its unit tests, inside the sandbox."""
+
+    def __init__(self, tree, sandbox_factory):
+        self.tree = tree
+        self.sandbox_factory = sandbox_factory
+
+    def check(self, changed):
+        problems = static_checks(self.tree, changed)
+        sandbox = self.sandbox_factory()
+        work = sandbox.prepare_dir()
+        try:
+            shutil.copytree(os.path.join(self.tree, "agent"), os.path.join(work, "agent"),
+                            symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+            sandbox.open_permissions(work)
+            code, out = sandbox.run(work, ["python3", "-m", "unittest", "discover", "-s",
+                                           "agent/tests", "-t", "."], 300)
+        finally:
+            sandbox.remove(work)
+        if code != 0:
+            problems.append("unit tests failed:\n" + out[-4000:])
+        return _report(problems, ["static", "python unit tests of the agent"], "")
 
 
 def _report(problems, ran, note):

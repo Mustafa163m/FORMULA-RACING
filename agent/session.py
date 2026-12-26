@@ -3,17 +3,19 @@ call a model; work holds the model key and has no GitHub write access."""
 import datetime
 import json
 import os
+import re
 import shutil
 
-from . import config as config_mod
-from . import context, gitio, loop, tasks as tasks_mod, team as team_mod
-from .checks import Checker
+from . import blender, config as config_mod
+from . import context, gitio, loop, pool as pool_mod, tasks as tasks_mod, team as team_mod
+from .checks import Checker, PyChecker
 from .providers import OpenAICompatible, Scripted
 from .sandbox import Sandbox
 from .util import AgentError, log, no_mentions, redact
 
 STATE_BRANCH = "agent-state"
 BRANCH_PREFIX = "ai-task/"
+SELF_BASE = "ai-agent-development"   # where the agent's own code lives
 CODE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -41,6 +43,100 @@ def new_state(task, old=None):
             "files_changed": [], "pr_url": old.get("pr_url", ""), "updated_at": ""}
 
 
+# ---- the queue --------------------------------------------------------------
+def load_queue(repo, cfg, tasks_dir):
+    """Task files, the ready team tasks, and everything saved about them."""
+    tasks, problems = tasks_mod.load_all(tasks_dir)
+    for problem in problems:
+        log("skipped task file: " + problem)
+    state_sha = gitio.fetch_branch(repo, STATE_BRANCH, auth=True)
+    states, usage, rosters = {}, {}, {}
+    if state_sha:
+        usage = json.loads(gitio.show(repo, state_sha, "usage.json") or "{}")
+
+    def stored(path):
+        text = gitio.show(repo, state_sha, path) if state_sha else None
+        return json.loads(text) if text else None
+
+    # A manager's hires join the queue after the task files, one step at a time.
+    # Pausing the manager's task file pauses its whole team.
+    for task in list(tasks.values()):
+        if task.header.get("kind") != "manager":
+            continue
+        roster = team_mod.clean_roster(stored(f"team/{task.id}.json") or {}, task.id)
+        rosters[task.id] = roster
+        for item in roster["tasks"]:
+            value = stored(f"state/{item['id']}.json")
+            if value:
+                states[item["id"]] = value
+        if task.header.get("status") not in ("paused", "cancelled"):
+            base = task.header.get("base") or cfg["default_base"]
+            for worker in team_mod.ready_tasks(roster, states, base):
+                tasks.setdefault(worker.id, worker)
+    for task_id in tasks:
+        value = stored(f"state/{task_id}.json")
+        if value:
+            states[task_id] = value
+    return tasks, states, usage, rosters, state_sha, stored
+
+
+def tried_in_this_run(task, state):
+    """Already stopped in this workflow run: later steps must not repeat it."""
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    return bool(run_id and state and state.get("task_hash") == task.hash
+                and state.get("run_id") == run_id and state.get("status") not in loop.STOP_AND_CONTINUE)
+
+
+def self_test_only(cfg):
+    return cfg["providers"].get(cfg["provider"], {}).get("self_test_only")
+
+
+def trigger_request(tasks_dir, changed, requested):
+    if "agent/tasks/trigger.txt" in changed and not requested:
+        try:
+            with open(os.path.join(tasks_dir, "trigger.txt"), encoding="utf-8") as fh:
+                first = fh.readline().strip()
+            return first if tasks_mod.ID_PATTERN.match(first) else "", True
+        except OSError:
+            pass
+    return requested, False
+
+
+def changed_tasks(changed):
+    return [os.path.basename(p)[:-3] for p in changed
+            if p.startswith("agent/tasks/") and p.endswith(".md")]
+
+
+def plan(repo, cfg, requested="", changed=(), tasks_dir=None):
+    """The tasks the next wave runs side by side."""
+    tasks_dir = tasks_dir or os.path.join(CODE_ROOT, "agent", "tasks")
+    if not cfg["enabled"]:
+        return []
+    requested, from_trigger = trigger_request(tasks_dir, changed, requested)
+    tasks, states, _, _, _, _ = load_queue(repo, cfg, tasks_dir)
+    if requested in tasks:
+        tasks_to_try = [requested]
+    elif requested and not from_trigger:
+        raise AgentError(f"there is no task file agent/tasks/{requested}.md")
+    else:
+        tasks_to_try = [t for t in changed_tasks(changed) if t in tasks] + list(tasks)
+    picked = []
+    for task_id in dict.fromkeys(tasks_to_try):
+        task, state = tasks[task_id], states.get(task_id)
+        if self_test_only(cfg) and not task.header.get("provider"):
+            continue
+        if task_id != requested and task.header.get("status") in ("paused", "cancelled"):
+            continue
+        if team_mod.finished(task, state) or tried_in_this_run(task, state):
+            continue
+        picked.append({"task": task_id, "slot": len(picked),
+                       "blender": "true" if task.header.get("tools") == "blender" or (
+                           task.team and re.search(r"blender|\.glb|3d model", task.body, re.I)) else "false"})
+        if len(picked) >= cfg["parallel"]:
+            break
+    return picked
+
+
 # ---- prepare ----------------------------------------------------------------
 def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
     tasks_dir = tasks_dir or os.path.join(CODE_ROOT, "agent", "tasks")
@@ -53,57 +149,19 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
 
     if not cfg["enabled"]:
         return done('"enabled" is false in agent/config.json')
-    from_trigger = False
-    if "agent/tasks/trigger.txt" in changed and not requested:
-        try:
-            with open(os.path.join(tasks_dir, "trigger.txt"), encoding="utf-8") as fh:
-                first = fh.readline().strip()
-            requested = first if tasks_mod.ID_PATTERN.match(first) else ""
-            from_trigger = True
-        except OSError:
-            pass
-
-    tasks, problems = tasks_mod.load_all(tasks_dir)
-    for problem in problems:
-        log("skipped task file: " + problem)
-
-    state_sha = gitio.fetch_branch(repo, STATE_BRANCH, auth=True)
-    states, usage, rosters = {}, {}, {}
-    if state_sha:
-        usage = json.loads(gitio.show(repo, state_sha, "usage.json") or "{}")
-
-    def stored(path):
-        text = gitio.show(repo, state_sha, path) if state_sha else None
-        return json.loads(text) if text else None
-
-    # A manager's hires join the queue after the task files. Pausing the manager's
-    # task file pauses its whole team.
-    for task in list(tasks.values()):
-        if task.header.get("kind") != "manager":
-            continue
-        roster = team_mod.clean_roster(stored(f"team/{task.id}.json") or {}, task.id)
-        rosters[task.id] = roster
-        if task.header.get("status") not in ("paused", "cancelled"):
-            base = task.header.get("base") or cfg["default_base"]
-            for worker in team_mod.worker_tasks(roster, base):
-                tasks.setdefault(worker.id, worker)
+    requested, from_trigger = trigger_request(tasks_dir, changed, requested)
+    tasks, states, usage, rosters, state_sha, stored = load_queue(repo, cfg, tasks_dir)
     if from_trigger and requested not in tasks:
         requested = ""
-    for task_id in tasks:
-        value = stored(f"state/{task_id}.json")
-        if value:
-            states[task_id] = value
-    if cfg["providers"].get(cfg["provider"], {}).get("self_test_only"):
+    if self_test_only(cfg):
         # The scripted test model must never consume real tasks.
         tasks = {k: t for k, t in tasks.items() if t.header.get("provider")}
         if not tasks or (requested and requested not in tasks):
             return done("no real model is approved yet (see agent/GUIDE.md)")
 
-    changed_ids = [os.path.basename(p)[:-3] for p in changed
-                   if p.startswith("agent/tasks/") and p.endswith(".md")]
-    task = tasks_mod.select(tasks, states, requested, changed_ids)
+    task = tasks_mod.select(tasks, states, requested, changed_tasks(changed))
     if task is None:
-        if cfg["providers"].get(cfg["provider"], {}).get("self_test_only"):
+        if self_test_only(cfg):
             return done("no real model is approved yet (see agent/GUIDE.md)")
         return done("every task is finished")
 
@@ -111,19 +169,18 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
     if old and old.get("task_hash") == task.hash:
         if old.get("status") == "done":
             return done(f"task {task.id} is already done")
-        run_id = os.environ.get("GITHUB_RUN_ID", "")
-        if run_id and old.get("run_id") == run_id and old.get("status") not in loop.STOP_AND_CONTINUE:
-            # Already tried in this workflow run: later segments must not repeat it.
+        if tried_in_this_run(task, old):
             return done(f"task {task.id} stopped with '{old['status']}' in this run")
         state = old
     else:
         state = new_state(task, old)
 
-    base = task.header.get("base") or cfg["default_base"]
-    if base not in cfg["allowed_bases"]:
+    own_code = task.header.get("kind") == "self"
+    base = SELF_BASE if own_code else task.header.get("base") or cfg["default_base"]
+    if not own_code and base not in cfg["allowed_bases"]:
         raise AgentError(f"base branch '{base}' is not in allowed_bases")
-    scopes = cfg["write_scope"]
-    if task.header.get("scope"):
+    scopes = ["agent/"] if own_code else cfg["write_scope"]
+    if task.header.get("scope") and not own_code:
         scopes = [s.strip() for s in task.header["scope"].split(",") if s.strip()]
         if not all(any(s.startswith(a) for a in cfg["write_scope"]) and s.endswith("/")
                    and ".." not in s for s in scopes):
@@ -132,7 +189,8 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
     base_sha = gitio.fetch_branch(repo, base, auth=True)
     if not base_sha:
         raise AgentError(f"base branch '{base}' does not exist")
-    branch = BRANCH_PREFIX + task.id
+    attempt = state.get("attempt", 0)
+    branch = BRANCH_PREFIX + task.id + (f"-r{attempt}" if attempt else "")
     branch_sha = gitio.fetch_branch(repo, branch, auth=True)
     start_sha = base_sha  # what this task builds on, and what its checks compare with
     if task.team:
@@ -146,6 +204,10 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
     if branch_sha:
         diff = gitio.git(repo, "diff", "--name-only", f"{start_sha}...{branch_sha}")
         branch_files = [p for p in diff.stdout.decode().splitlines() if p]
+    body = task.body
+    if task.header.get("fix") and start_sha != base_sha:
+        diff = gitio.git(repo, "diff", "--name-only", base_sha, start_sha).stdout.decode().splitlines()
+        body += "\n\nFILES CHANGED BY THE TEAM SO FAR:\n" + "\n".join(diff[:80])
 
     history = []
     if task.header.get("kind") == "chat" and state_sha:
@@ -159,7 +221,7 @@ def prepare(repo, session_dir, cfg, requested="", changed=(), tasks_dir=None):
         "state": state, "work": work, "base_tree": base_tree, "base": base, "branch": branch,
         "parent_sha": branch_sha or start_sha, "scopes": scopes, "branch_files": branch_files,
         "usage_day": usage.get(day, {}), "team": task.team,
-        "title": task.title, "body": task.body,
+        "title": task.title, "body": body,
         "role": task.role + context.extra(stored("memory.json") or [], history),
         "header": task.header, "hash": task.hash,
         "roster": rosters.get(task.id) if task.header.get("kind") == "manager" else None})
@@ -178,7 +240,18 @@ def build_provider(cfg, settings, position):
     return OpenAICompatible(settings, key)
 
 
-def work(session_dir, out_dir, cfg, sandbox_factory=Sandbox, provider=None):
+def build_pool(cfg, usage_day, slot):
+    entries, skipped = pool_mod.usable_entries(cfg)
+    if not entries:
+        why = "; ".join(f"{name}: {reason}" for name, reason in skipped)
+        missing_key = any("secret" in reason for _, reason in skipped)
+        raise AgentError(("a key is missing; " if missing_key else "no model is approved; ")
+                         + "no API request was sent. " + why[:900])
+    log(f"model pool: {len(entries)} models ready")
+    return pool_mod.Pool(entries, usage_day, slot)
+
+
+def work(session_dir, out_dir, cfg, sandbox_factory=Sandbox, provider=None, slot=0):
     session = read_json(os.path.join(session_dir, "session.json"))
     os.makedirs(os.path.join(out_dir, "files"), exist_ok=True)
     if session["action"] != "work":
@@ -197,17 +270,25 @@ def work(session_dir, out_dir, cfg, sandbox_factory=Sandbox, provider=None):
 
     workspace = tools_workspace(session, limits)
     name = task.header.get("provider") or cfg["provider"]
-    settings, requests, rounds_before = {}, 0, state["rounds"]
+    settings, requests, rounds_before, agent = {}, 0, state["rounds"], None
     try:
-        settings = config_mod.provider_settings(cfg, name)
-        if task.header.get("provider") and settings.get("type") != "scripted":
-            raise AgentError("a task header may only choose a test (scripted) provider")
-        provider = provider or build_provider(cfg, settings, state.get("mock_position", 0))
-        checker = Checker(session["work"], session["base_tree"], sandbox_factory)
+        if name == "pool":
+            provider = provider or build_pool(cfg, session["usage_day"], slot)
+        else:
+            settings = config_mod.provider_settings(cfg, name)
+            if task.header.get("provider") and settings.get("type") != "scripted":
+                raise AgentError("a task header may only choose a test (scripted) provider")
+            provider = provider or build_provider(cfg, settings, state.get("mock_position", 0))
+        if task.header.get("kind") == "self":
+            checker = PyChecker(session["work"], sandbox_factory)
+        else:
+            checker = Checker(session["work"], session["base_tree"], sandbox_factory)
         kind = team_mod.Manager if manager else loop.Agent
         agent = kind(task, state, provider, settings, workspace, checker, limits,
                      usage_today=session["usage_day"].get(name, 0))
         agent.base_tree = session["base_tree"]
+        agent.sandbox_factory = sandbox_factory
+        agent.blender_bin = blender.available()
         agent.reviewing = not manager and (settings.get("type") != "scripted" or bool(settings.get("review")))
         state["new_notes"] = []
         if manager:
@@ -219,7 +300,7 @@ def work(session_dir, out_dir, cfg, sandbox_factory=Sandbox, provider=None):
         finally:
             requests = agent.requests
     except AgentError as exc:
-        blocked = "not approved" in str(exc)
+        blocked = "not approved" in str(exc) or "no model is approved" in str(exc)
         state["status"] = "waiting_approval" if blocked else "error"
         state["reason"] = redact(str(exc))
         log(f"stopped: {state['reason']}")
@@ -240,15 +321,19 @@ def work(session_dir, out_dir, cfg, sandbox_factory=Sandbox, provider=None):
             os.makedirs(os.path.dirname(target), exist_ok=True)
             shutil.copyfile(source, target)
             files.append(rel)
+    if isinstance(provider, pool_mod.Pool):
+        usage, exhausted, model = provider.used, sorted(provider.exhausted), provider.model
+    else:
+        usage, exhausted, model = {name: requests}, [], settings.get("model", "")
     write_json(os.path.join(out_dir, "manifest.json"), {
         "action": "publish", "task_id": task.id, "team": task.team,
         "roster": session["roster"] if manager else None, "branch": session["branch"],
         "base": session["base"], "parent_sha": session["parent_sha"], "files": files,
-        "provider": name, "model": settings.get("model", ""), "requests": requests,
+        "provider": name, "model": model, "usage": usage, "exhausted": exhausted,
         "rounds_this_run": state["rounds"] - rounds_before})
     write_json(os.path.join(out_dir, "state.json"), state)
     with open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8") as fh:
-        fh.write(report(task, state, name, settings.get("model", "")))
+        fh.write(report(task, state, name, model))
     log(f"run finished: {state['status']} {state['reason']}")
     return state["status"]
 
@@ -265,6 +350,7 @@ STATUS_AR = {
     "paused_tokens": "متوقفة مؤقتاً (حد التوكنات) وتُستأنف", "stopped_limit": "وصلت الحد الكلي للمهمة",
     "waiting_quota": "تنتظر تجدد حصة المزود", "waiting_approval": "تنتظر موافقتك على المزود",
     "provider_error": "خطأ من مزود النموذج", "error": "خطأ بالوكيل", "conflict": "تعارض بالفرع",
+    "retry_conflict": "تعارض مع وكيل ثاني، تنعاد على النسخة الجديدة",
 }
 
 

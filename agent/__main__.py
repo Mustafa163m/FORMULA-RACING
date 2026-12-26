@@ -10,21 +10,30 @@ from .util import AgentError, log
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="agent")
-    parser.add_argument("command", choices=["prepare", "work", "publish", "status"])
+    parser.add_argument("command", choices=["plan", "prepare", "work", "publish", "status"])
     parser.add_argument("--repo", default=".")
     parser.add_argument("--session", default="agent-session")
     parser.add_argument("--out", default="agent-out")
     parser.add_argument("--task", default="")
     parser.add_argument("--config", default=None)
+    parser.add_argument("--slot", type=int, default=0)
     args = parser.parse_args(argv)
     try:
         cfg = config.load(args.config)
-        if args.command == "prepare":
+        if args.command == "plan":
+            changed = os.environ.get("AGENT_CHANGED", "").split()
+            picked = session.plan(os.path.abspath(args.repo), cfg, args.task.strip(), changed)
+            line = json.dumps(picked, separators=(",", ":"))
+            log(f"next wave: {line}")
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+                    fh.write(f"tasks={line}\nmore={'true' if picked else 'false'}\n")
+        elif args.command == "prepare":
             changed = os.environ.get("AGENT_CHANGED", "").split()
             session.prepare(os.path.abspath(args.repo), os.path.abspath(args.session), cfg,
                             args.task.strip(), changed)
         elif args.command == "work":
-            session.work(os.path.abspath(args.session), os.path.abspath(args.out), cfg)
+            session.work(os.path.abspath(args.session), os.path.abspath(args.out), cfg, slot=args.slot)
         elif args.command == "publish":
             token, name = os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY", "")
             github = publish.GitHub(token, name, os.environ.get("GITHUB_API_URL",

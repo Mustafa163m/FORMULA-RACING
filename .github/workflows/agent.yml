@@ -1,7 +1,7 @@
 # The agent. A run starts when a task file or the config changes on this branch (or from
-# "Run workflow" once this file is also on the default branch). It works through the queue
-# one segment after another, one agent at a time; every segment saves its progress.
-# Nothing runs in the background and nothing runs forever.
+# "Run workflow" once this file is also on the default branch). Work goes in waves: the
+# agents of one wave run side by side, the next wave starts when they are done and sees
+# their work. Every agent saves its progress. Nothing runs forever.
 name: AI agent
 
 on:
@@ -22,44 +22,141 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      action: ${{ steps.plan.outputs.action }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Is there anything to do?
-        id: plan
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TASK: ${{ inputs.task }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            export AGENT_CHANGED="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- agent/tasks | tr '\n' ' ')"
-          fi
-          python3 -m agent prepare --repo . --session "$RUNNER_TEMP/plan" --task "$TASK"
-          python3 -c 'import json,os; s=json.load(open(os.environ["RUNNER_TEMP"]+"/plan/session.json")); print("action="+s["action"])' >> "$GITHUB_OUTPUT"
-
-  segment:
-    needs: plan
-    if: needs.plan.outputs.action == 'work'
-    strategy:
-      max-parallel: 1     # one agent at a time: shared branch and free-tier quota
-      fail-fast: false
-      matrix:
-        segment: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-    permissions:
-      contents: write
-      pull-requests: write
-    uses: ./.github/workflows/agent-run.yml
-    with:
-      task: ${{ inputs.task || '' }}
-      segment: ${{ matrix.segment }}
+  wave1:
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 1, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave2:
+    needs: wave1
+    if: ${{ !cancelled() && needs.wave1.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 2, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave3:
+    needs: wave2
+    if: ${{ !cancelled() && needs.wave2.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 3, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave4:
+    needs: wave3
+    if: ${{ !cancelled() && needs.wave3.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 4, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave5:
+    needs: wave4
+    if: ${{ !cancelled() && needs.wave4.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 5, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave6:
+    needs: wave5
+    if: ${{ !cancelled() && needs.wave5.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 6, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave7:
+    needs: wave6
+    if: ${{ !cancelled() && needs.wave6.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 7, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave8:
+    needs: wave7
+    if: ${{ !cancelled() && needs.wave7.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 8, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave9:
+    needs: wave8
+    if: ${{ !cancelled() && needs.wave8.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 9, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave10:
+    needs: wave9
+    if: ${{ !cancelled() && needs.wave9.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 10, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave11:
+    needs: wave10
+    if: ${{ !cancelled() && needs.wave10.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 11, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave12:
+    needs: wave11
+    if: ${{ !cancelled() && needs.wave11.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 12, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave13:
+    needs: wave12
+    if: ${{ !cancelled() && needs.wave12.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 13, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave14:
+    needs: wave13
+    if: ${{ !cancelled() && needs.wave13.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 14, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave15:
+    needs: wave14
+    if: ${{ !cancelled() && needs.wave14.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 15, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave16:
+    needs: wave15
+    if: ${{ !cancelled() && needs.wave15.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 16, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave17:
+    needs: wave16
+    if: ${{ !cancelled() && needs.wave16.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 17, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave18:
+    needs: wave17
+    if: ${{ !cancelled() && needs.wave17.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 18, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave19:
+    needs: wave18
+    if: ${{ !cancelled() && needs.wave18.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 19, task: "${{ inputs.task || '' }}" }
+    secrets: inherit
+  wave20:
+    needs: wave19
+    if: ${{ !cancelled() && needs.wave19.outputs.more == 'true' }}
+    permissions: { contents: write, pull-requests: write }
+    uses: ./.github/workflows/agent-wave.yml
+    with: { wave: 20, task: "${{ inputs.task || '' }}" }
     secrets: inherit

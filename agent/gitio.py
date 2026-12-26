@@ -57,3 +57,16 @@ def commit_files(repo, parent, files, message, author):
             return ""
         args = ["commit-tree", tree, "-m", message] + (["-p", parent] if parent else [])
         return git(repo, *args, env=env).stdout.decode().strip()
+
+
+def merge(repo, ours, theirs, message, author):
+    """A merge commit of two commits without a working tree, or '' on conflicts."""
+    result = git(repo, "merge-tree", "--write-tree", "--no-messages", ours, theirs, check=False)
+    if result.returncode != 0:
+        return ""
+    tree = result.stdout.decode().split()[0]
+    env = {"GIT_AUTHOR_NAME": author, "GIT_COMMITTER_NAME": author,
+           "GIT_AUTHOR_EMAIL": f"{author}@users.noreply.github.com",
+           "GIT_COMMITTER_EMAIL": f"{author}@users.noreply.github.com"}
+    return git(repo, "commit-tree", tree, "-p", ours, "-p", theirs, "-m", message,
+               env=env).stdout.decode().strip()

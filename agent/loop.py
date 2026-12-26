@@ -3,11 +3,15 @@ import collections
 import json
 import time
 
-from . import context, prompts, review, tools
+import os
+import re
+
+from . import blender, context, prompts, review, tools, web
+from .pool import Switched
 from .providers import ProviderError
 from .util import log, redact
 
-STOP_AND_CONTINUE = {"paused_rounds", "paused_time", "paused_tokens"}
+STOP_AND_CONTINUE = {"paused_rounds", "paused_time", "paused_tokens", "retry_conflict"}
 
 
 class Agent:
@@ -29,6 +33,17 @@ class Agent:
         self.check_cache = None  # valid until the next write
         self.seen = collections.Counter()
         self.last_request = None
+        self.web_calls = 0
+        self.sandbox_factory = None
+        self.blender_bin = ""
+
+    def tool_schemas(self):
+        extra = list(tools.RESEARCH)
+        if any(s.startswith("game/") for s in self.workspace.scopes):
+            extra.append(tools.OSM_FETCH)
+        if self.blender_bin:
+            extra.append(tools.BLENDER_RUN)
+        return self.schemas + extra
 
     # ---- limits -------------------------------------------------------------
     def _limit_hit(self, start, context_chars):
@@ -52,6 +67,13 @@ class Agent:
 
     def _request(self, messages, start, schemas=None):
         """One model call with a small number of retries for temporary errors."""
+        schemas = schemas or self.tool_schemas()
+        if getattr(self.provider, "managed", False):  # the pool paces and retries itself
+            before = sum(self.provider.used.values())
+            try:
+                return self.provider.complete(messages, schemas)
+            finally:
+                self.requests += sum(self.provider.used.values()) - before
         rpm = self.settings.get("requests_per_minute")
         attempts = 0
         while True:
@@ -62,7 +84,7 @@ class Agent:
             self.last_request = self.clock()
             self.requests += 1
             try:
-                return self.provider.complete(messages, schemas or self.schemas)
+                return self.provider.complete(messages, schemas)
             except ProviderError as exc:
                 attempts += 1
                 retry = exc.kind in ("server", "network", "rate") and attempts <= 3
@@ -81,6 +103,8 @@ class Agent:
             scopes=", ".join(self.workspace.scopes),
             limits=f"{lim['max_rounds_per_run']} rounds this run, "
                    f"{lim['max_checks_per_run']} check runs")
+        if self.workspace.scopes == ["agent/"]:
+            system += prompts.SELF
         system += getattr(self.task, "role", "")
         progress = prompts.progress_text(self.state, self.workspace.changed)
         return [{"role": "system", "content": system},
@@ -100,6 +124,65 @@ class Agent:
             return messages
         log("context too large: restarting the conversation from saved progress")
         return self._fresh_messages()
+
+    def _carry_over(self, old):
+        """A new model takes over: rebuild from saved progress and repeat the latest
+        results as plain text."""
+        recent = [m["content"][:2500] for m in old if m.get("role") == "tool"][-4:]
+        messages = self._fresh_messages()
+        if recent:
+            messages[1]["content"] += "\n\nLATEST TOOL RESULTS (yours, do not repeat these calls " \
+                                      "without a reason):\n" + "\n---\n".join(recent)
+        return messages
+
+    def _osm(self, args):
+        name = re.sub(r"[^a-z0-9_-]+", "-", str(args.get("name", "")).lower()).strip("-")[:40]
+        if not name:
+            return "error: give a short English name"
+        try:
+            data = web.osm_fetch(args.get("south"), args.get("west"), args.get("north"), args.get("east"))
+            text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+            rel, full = tools.policy.resolve(self.workspace.root, f"game/data/osm/{name}.json")
+            tools.policy.check_write(rel, self.workspace.scopes)
+            if len(text.encode()) > 3_000_000:
+                return "error: too much data; use a smaller box"
+            limit = self.workspace.limits["max_file_bytes"]
+            self.workspace.limits["max_file_bytes"] = 3_000_000
+            try:
+                self.workspace._store(rel, full, text)
+            finally:
+                self.workspace.limits["max_file_bytes"] = limit
+        except (web.WebError, tools.policy.PathError, OSError, TypeError, ValueError) as exc:
+            return f"error: {exc}"
+        roads = sum("highway" in w["tags"] for w in data["ways"])
+        buildings = sum("building" in w["tags"] for w in data["ways"])
+        names = sorted({w["tags"]["name"] for w in data["ways"] if "name" in w["tags"]})[:20]
+        return (f"saved {rel}: {roads} road pieces, {buildings} buildings, {len(data['points'])} points. "
+                f"Named: {', '.join(names)}")
+
+    def _blender(self, args):
+        script = str(args.get("script", ""))
+        try:
+            rel, full = tools.policy.resolve(self.workspace.root, script)
+        except tools.policy.PathError as exc:
+            return f"error: {exc}"
+        if not (rel.startswith("game/blender/") and rel.endswith(".py") and os.path.isfile(full)):
+            return "error: write the script under game/blender/ first"
+        try:
+            output, files = blender.run(self.sandbox_factory(), self.workspace.root, rel, self.blender_bin)
+        except Exception as exc:  # a sandbox problem must not end the task
+            return f"error: Blender could not run: {exc}"
+        saved, stem = [], os.path.splitext(os.path.basename(rel))[0]
+        for name, data in files.items():
+            folder = "docs/renders" if name.lower().endswith(".png") else "game/models"
+            try:
+                saved.append(self.workspace.store_generated(f"{folder}/{stem}/{name}", data))
+            except tools.policy.PathError as exc:
+                output += f"\n{name}: {exc}"
+        if saved:
+            self.check_cache = None
+            self.state["checks_ok"] = None
+        return redact(output) + ("\nsaved: " + ", ".join(saved) if saved else "\nno files were produced")
 
     # ---- tools --------------------------------------------------------------
     def _checks(self):
@@ -137,6 +220,18 @@ class Agent:
             return "noted", None
         if name == "finish":
             return self._finish(args)
+        if name in tools.RESEARCH_NAMES or name == "osm_fetch":
+            if name not in ("list_skills", "read_skill"):
+                self.web_calls += 1
+                if self.web_calls > tools.MAX_WEB_CALLS:
+                    return "error: no web requests left for this run; use what you have", None
+            if name == "osm_fetch":
+                return self._osm(args), None
+            return tools.call_research(name, args), None
+        if name == "blender_run":
+            if not self.blender_bin:
+                return "error: Blender is not installed in this run", None
+            return self._blender(args), None
         text = tools.call_workspace(self.workspace, name, args)
         if name in ("write_file", "replace_in_file") and not text.startswith("error"):
             self.check_cache = None
@@ -183,7 +278,7 @@ class Agent:
             self._count(usage)
             call = (message.get("tool_calls") or [])[0]["function"]
             verdict = tools.parse_arguments(call.get("arguments"))
-        except (ProviderError, ValueError, IndexError, KeyError, TypeError):
+        except (ProviderError, Switched, ValueError, IndexError, KeyError, TypeError):
             self.state["review"] = "not reviewed (the reviewer gave no usable answer)"
             return ""
         self.state["reviewed"] = True
@@ -211,6 +306,10 @@ class Agent:
                 break
             try:
                 message, usage = self._request(messages, start)
+            except Switched as exc:
+                log(f"switching to {exc}")
+                messages = self._carry_over(messages)
+                continue
             except ProviderError as exc:
                 status = "waiting_quota" if exc.kind == "rate" else "provider_error"
                 reason = str(exc)

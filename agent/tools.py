@@ -2,7 +2,7 @@
 import json
 import os
 
-from . import policy
+from . import library, policy, web
 from .util import find_secrets, redact
 
 MAX_READ_LINES = 400
@@ -39,6 +39,46 @@ SCHEMAS = [
         {"status": {"type": "string", "enum": ["done", "blocked"]}, "summary": _STR},
         ["status", "summary"]),
 ]
+
+
+RESEARCH = [
+    _fn("list_skills", "Search the library of expert skills (Godot, Blender, game design, "
+        "debugging, research, UI...).", {"query": _STR}, []),
+    _fn("read_skill", "Read a skill found with list_skills. 'file' opens one of its reference files.",
+        {"name": _STR, "file": _STR}, ["name"]),
+    _fn("fetch_url", "Read a public https page as text.", {"url": _STR}, ["url"]),
+    _fn("wiki_search", "Search Wikipedia (lang: en, ar...).", {"query": _STR, "lang": _STR}, ["query"]),
+    _fn("osm_search", "Find a street or district on OpenStreetMap and get its bounding box.",
+        {"query": _STR}, ["query"]),
+]
+_NUM = {"type": "number"}
+OSM_FETCH = _fn("osm_fetch", "Save the real roads, buildings, trees and lamps inside a small box "
+                "(under about 3 km) to game/data/osm/<name>.json, in metres.",
+                {"name": _STR, "south": _NUM, "west": _NUM, "north": _NUM, "east": _NUM},
+                ["name", "south", "west", "north", "east"])
+BLENDER_RUN = _fn("blender_run", "Run your Blender script (under game/blender/) headless. .glb and "
+                  ".png files it writes to OUT_DIR are saved.", {"script": _STR}, ["script"])
+RESEARCH_NAMES = {s["function"]["name"] for s in RESEARCH}
+MAX_WEB_CALLS = 40
+
+
+def call_research(name, args):
+    """Skill and web tools. Always returns text."""
+    value = {k: str(v) for k, v in args.items() if isinstance(v, (str, int, float))}
+    try:
+        if name == "list_skills":
+            return library.search(value.get("query", ""))
+        if name == "read_skill":
+            return library.read(value.get("name", ""), value.get("file", "SKILL.md"))
+        if name == "fetch_url":
+            return redact(web.fetch_url(value.get("url", "")))
+        if name == "wiki_search":
+            return redact(web.wiki_search(value.get("query", ""), value.get("lang", "en")))
+        if name == "osm_search":
+            return redact(web.osm_search(value.get("query", "")))
+    except (web.WebError, OSError, ValueError) as exc:
+        return f"error: {exc}"
+    return f"error: unknown tool '{name}'"
 
 
 class Workspace:
@@ -134,6 +174,19 @@ class Workspace:
             fh.write(content)
         self.changed.add(rel)
         self.written_now.add(rel)
+
+    def store_generated(self, path, data):
+        """A binary file produced by a tool (never directly by the model)."""
+        rel, full = policy.resolve(self.root, path)
+        policy.check_generated(rel)
+        if rel not in self.changed and len(self.changed) >= self.limits["max_files_per_task"]:
+            raise policy.PathError("too many files changed for one task")
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "wb") as fh:
+            fh.write(data)
+        self.changed.add(rel)
+        self.written_now.add(rel)
+        return rel
 
     def write_file(self, path, content):
         rel, full = policy.resolve(self.root, path)
