@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "provider": "gemini",
   "approved": "gemini:gemini-3.5-flash-lite",
   "default_base": "godot-game",
