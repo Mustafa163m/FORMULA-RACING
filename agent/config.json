@@ -2,9 +2,12 @@
   "enabled": false,
   "provider": "pool",
   "approved": [
-    "openrouter:openrouter/free",
     "gemini:gemini-3.8-flash",
-    "gemini:gemini-3.5-flash-lite"
+    "gemini:gemini-3.5-flash-lite",
+    "openrouter:z-ai/glm-5.3:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3.5-super-vl:free",
+    "openrouter:openrouter/free"
   ],
   "default_base": "godot-game",
   "allowed_bases": [
