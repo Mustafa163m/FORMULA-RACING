@@ -3,6 +3,7 @@
   "provider": "pool",
   "approved": [
     "openrouter:openrouter/free",
+    "gemini:gemini-3.8-flash",
     "gemini:gemini-3.5-flash-lite"
   ],
   "default_base": "godot-game",
