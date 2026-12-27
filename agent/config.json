@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "provider": "pool",
   "approved": [
     "gemini:gemini-3.8-flash",
