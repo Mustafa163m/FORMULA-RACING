@@ -1,0 +1,3 @@
+Unknown rendering driver 'metal', aborting.
+Valid options are 'vulkan', 'opengl3', 'opengl3_angle' and 'dummy'.
+exit 1
