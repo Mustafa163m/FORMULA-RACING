@@ -43,7 +43,7 @@ func setup(font: Font) -> void:
 	for k in SIGNS:
 		var label := Label3D.new()
 		label.font = _font
-		label.font_size = 64
+		label.font_size = 160
 		label.outline_size = 0
 		label.shaded = true
 		label.double_sided = false
@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 		_place(_labels, _nearest(_signs_at, eye, ahead, 90.0, _labels.size()), func(node: Label3D, spot: Array) -> void:
 			var normal: Vector3 = spot[1]
 			node.text = spot[2]
-			node.pixel_size = spot[3]
+			node.pixel_size = spot[3] * 0.4 # sizes are given for 64-point letters
 			node.modulate = spot[4]
 			node.transform = Transform3D(Basis(Vector3.UP.cross(normal), Vector3.UP, normal), spot[0]))
 	for item in _people:

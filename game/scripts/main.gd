@@ -525,7 +525,10 @@ func _apply_settings() -> void:
 ## shadows, glow and how far the city is drawn.
 func _apply_graphics() -> void:
 	var view_port := get_viewport()
-	view_port.scaling_3d_scale = [0.62, 0.82, 1.0][graphics]
+	# never fewer than 1080 lines (1920 x 1080 held sideways), whatever the preset
+	var screen := get_window().size
+	var floor_scale := 1080.0 / maxf(mini(screen.x, screen.y), 1.0)
+	view_port.scaling_3d_scale = minf(maxf([0.62, 0.82, 1.0][graphics], floor_scale), 1.0)
 	view_port.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][graphics]
 	sun.shadow_enabled = graphics > 0
 	sun.directional_shadow_max_distance = [60.0, 90.0, 190.0][graphics]

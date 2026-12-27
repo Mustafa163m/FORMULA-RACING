@@ -52,7 +52,7 @@ def sidecar(path, normal=False):
     """Ask Godot to compress the texture for the GPU, with mipmaps."""
     path.with_name(path.name + '.import').write_text(
         '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=2\n'
-        'compress/normal_map=%d\nmipmaps/generate=true\n' % (1 if normal else 0))
+        'compress/high_quality=true\ncompress/normal_map=%d\nmipmaps/generate=true\n' % (1 if normal else 0))
 
 
 for name, (group, code, opacity) in PEOPLE.items():

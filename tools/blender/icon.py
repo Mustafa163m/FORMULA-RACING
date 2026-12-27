@@ -159,7 +159,8 @@ def main():
     stage()
     bpy.context.scene.cycles.samples = int(args[3]) if len(args) > 3 else 96
     shoot(args[1], 1024, 1024, (3.2, -8.5, 2.0), (0.0, -0.35, 1.5), 64)
-    shoot(args[2], 1280, 590, (5.4, -8.8, 1.7), (-0.1, 0.0, 1.2), 46)
+    bpy.context.scene.cycles.samples = 64
+    shoot(args[2], 2688, 1242, (5.4, -8.8, 1.7), (-0.1, 0.0, 1.2), 46)
 
 
 main()

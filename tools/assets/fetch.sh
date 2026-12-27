@@ -18,7 +18,7 @@ for t in asphalt_02 aerial_grass_rock gravel_floor concrete_wall_008; do
   for m in diff nor_gl rough; do
     get "$out/textures/${t}_${m}.jpg" "$P/Textures/jpg/4k/$t/${t}_${m}_4k.jpg"
     normal=0; [ "$m" = nor_gl ] && normal=1
-    printf '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=2\ncompress/normal_map=%s\nmipmaps/generate=true\n' "$normal" > "$out/textures/${t}_${m}.jpg.import"
+    printf '[remap]\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\ncompress/mode=2\ncompress/high_quality=true\ncompress/normal_map=%s\nmipmaps/generate=true\n' "$normal" > "$out/textures/${t}_${m}.jpg.import"
   done
 done
 get "$out/fonts/cairo.ttf" "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"

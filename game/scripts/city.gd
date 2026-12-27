@@ -922,8 +922,9 @@ static func _signs(track: Track, signs: Array) -> void:
 		var text := Label3D.new()
 		text.text = entry[0]
 		text.font = font
-		text.font_size = 64
-		text.pixel_size = 0.0075
+		text.font_size = 160
+		text.pixel_size = 0.003
+		text.outline_size = 30
 		text.position = at + face * 0.07
 		text.rotation.y = yaw
 		text.visibility_range_end = 150.0

@@ -192,8 +192,9 @@ static func _start(track: Track, white: Material, title: String) -> void:
 	box(track, track.point_at(6.0) + Vector3(0, 7.0, 0), Vector3(20.5, 1.1, 0.7), steel)
 	var banner := Label3D.new()
 	banner.text = "FORMULA 1  •  " + title
-	banner.font_size = 96
-	banner.pixel_size = 0.007
+	banner.font_size = 240
+	banner.pixel_size = 0.0028
+	banner.outline_size = 30
 	banner.position = track.point_at(6.0) + Vector3(0, 7.0, -0.37)
 	banner.rotation.y = PI
 	track.add_child(banner)
@@ -293,8 +294,9 @@ static func _boards(track: Track, lit: bool) -> void:
 			box(track, at, Vector3(0.12, 1.1, 8.0), back, yaw)
 			var text := Label3D.new()
 			text.text = ADS[n % ADS.size()]
-			text.font_size = 120
-			text.pixel_size = 0.0065
+			text.font_size = 300
+			text.pixel_size = 0.0026
+			text.outline_size = 30
 			text.position = at - track.side[i] * dir * 0.09
 			var face := -track.side[i] * dir
 			text.rotation.y = atan2(face.x, face.z)

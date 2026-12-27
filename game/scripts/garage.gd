@@ -39,8 +39,9 @@ func build(model: PackedScene, colours: Array, team_name := "") -> void:
 	Scenery.box(self, Vector3(0, 3.0, -7.37), Vector3(10.5, 2.5, 0.05), Scenery.flat(team, 0.25, 0.3))
 	var title := Label3D.new()
 	title.text = "FORMULA 1"
-	title.font_size = 200
-	title.pixel_size = 0.0052
+	title.font_size = 320
+	title.pixel_size = 0.00325
+	title.outline_size = 19
 	title.outline_size = 0
 	title.position = Vector3(0, 3.25, -7.3)
 	add_child(title)
@@ -49,8 +50,9 @@ func build(model: PackedScene, colours: Array, team_name := "") -> void:
 	var face_font := "res://assets/fonts/cairo.ttf"
 	if ResourceLoader.exists(face_font):
 		sub.font = load(face_font)
-	sub.font_size = 96
-	sub.pixel_size = 0.0045
+	sub.font_size = 240
+	sub.pixel_size = 0.0018
+	sub.outline_size = 30
 	sub.modulate = accent.lightened(0.3)
 	sub.position = Vector3(0, 2.3, -7.3)
 	add_child(sub)
