@@ -74,11 +74,14 @@ var brakes := 1.0
 var _wheels: Array[Node3D] = []
 var _spins: Array[Node3D] = []
 var _steering_wheel: Node3D
+var _driver: Driver
 var _body: Node3D
 var _base_yaw: Array[float] = []
 var _steering_base := Basis()
 var _roll := 0.0
 var _pitch := 0.0
+
+static var _nothing: ShaderMaterial
 
 ## Tyres arrive from the model as flat grey plastic; anything dull on a wheel is rubber.
 static func is_rubber(mesh_node: Node, material: BaseMaterial3D) -> bool:
@@ -90,6 +93,32 @@ static func is_rubber(mesh_node: Node, material: BaseMaterial3D) -> bool:
 		node = node.get_parent()
 	var c := material.albedo_color
 	return on_wheel and material.metallic < 0.5 and maxf(c.r, maxf(c.g, c.b)) < 0.55
+
+## The model's own stand-in driver (a ball on a block) is folded away to nothing:
+## Driver replaces it.
+static func _hide_placeholder(model: Node3D) -> void:
+	if _nothing == null:
+		var shader := Shader.new()
+		shader.code = "shader_type spatial; render_mode unshaded; void vertex() { VERTEX = vec3(0.0); }"
+		_nothing = ShaderMaterial.new()
+		_nothing.shader = shader
+	for mesh_node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh_node.mesh.get_surface_count():
+			var source := mesh_node.mesh.surface_get_material(i)
+			if source == null:
+				continue
+			var kind := source.resource_name
+			var placeholder := kind.begins_with("helmet") or kind.begins_with("visor") or kind.begins_with("suit") or kind.begins_with("glove")
+			# the stripe on top of the old helmet shares its name with body paint
+			if not placeholder and kind == "paint_accent_body":
+				var box: AABB = AABB()
+				var points: PackedVector3Array = mesh_node.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+				box.position = points[0]
+				for p in points:
+					box = box.expand(p)
+				placeholder = points.size() < 100 and box.size.x * mesh_node.scale.x < 0.3
+			if placeholder:
+				mesh_node.set_surface_override_material(i, _nothing)
 
 static func make_rubber(material: BaseMaterial3D) -> void:
 	material.albedo_color = Color(0.018, 0.018, 0.02)
@@ -121,8 +150,8 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 						copy.clearcoat_enabled = true
 						copy.clearcoat = 1.0
 						copy.clearcoat_roughness = 0.04
-						copy.metallic = 0.35
-						copy.roughness = 0.32
+						copy.metallic = 0.5
+						copy.roughness = 0.2
 						cache[source.resource_name] = copy
 					mesh_node.set_surface_override_material(i, cache[source.resource_name])
 			if mesh_node.get_surface_override_material(i) == null and is_rubber(mesh_node, source):
@@ -137,9 +166,22 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 			_wheels.append(hub)
 			_base_yaw.append(hub.rotation.y)
 			_spins.append(hub.get_child(0) as Node3D)
-	_steering_wheel = _body.find_child("steering_wheel", true, false) as Node3D
+	_hide_placeholder(_body)
+	# Godot's importer renames "steering_wheel" (it reads "_wheel" as a hint),
+	# so the wheel is found through its mesh.
+	var shell := _body.find_child("steering_wheel_shell", true, false)
+	_steering_wheel = shell.get_parent() as Node3D if shell else null
+	_driver = null
 	if _steering_wheel:
 		_steering_base = _steering_wheel.basis
+		_driver = Driver.new()
+		_steering_wheel.get_parent().add_child(_driver)
+		_driver.build(team_color, accent, Race.index_of(self.driver), _steering_wheel)
+
+## The cockpit camera looks out of the driver's eyes.
+func first_person(on: bool) -> void:
+	if _driver:
+		_driver.first_person(on)
 
 func place(distance: float, offset: float) -> void:
 	position = track.point_at(distance, offset)
@@ -378,4 +420,5 @@ func animate(dt: float) -> void:
 		if k < 2:
 			_wheels[k].rotation.y = _base_yaw[k] - wheel_angle * 0.32
 	if _steering_wheel:
-		_steering_wheel.basis = _steering_base * Basis(Vector3(0, 0, 1), wheel_angle * 1.6)
+		_steering_wheel.basis = _steering_base * Basis(Vector3(0, 0, 1), wheel_angle * 1.5)
+		_driver.pose()
