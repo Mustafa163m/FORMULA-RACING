@@ -17,6 +17,16 @@ var shuffle := false
 var _player := AudioStreamPlayer.new()
 
 func _ready() -> void:
+	# songs step back while somebody is talking
+	Sound.set_level("Voice", 1.0)
+	Sound.set_level("Music", 1.0)
+	var duck := AudioEffectCompressor.new()
+	duck.sidechain = &"Voice"
+	duck.threshold = -34.0
+	duck.ratio = 6.0
+	duck.release_ms = 450.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), duck)
+	_player.bus = "Music"
 	add_child(_player)
 	_player.finished.connect(next)
 	DirAccess.make_dir_recursive_absolute(FOLDER)

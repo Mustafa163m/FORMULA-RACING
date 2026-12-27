@@ -23,6 +23,9 @@ var layer := CanvasLayer.new()
 var environment := Environment.new()
 var sun: DirectionalLight3D
 var rain: CPUParticles3D
+var camera_shake := true
+var _trauma := 0.0
+var _lean := 0.0
 var font: Font
 var car_model: PackedScene
 var menu: Control
@@ -293,6 +296,9 @@ func _enter_circuit() -> void:
 		race.setup(cars, track, car_model, career.colours(), circuit.grip, circuit.wet)
 		race.radio.connect(_on_radio)
 		race.light.connect(func(n: int): sound.one_shot("beep" if n > 0 else "go", -4.0))
+		var effects := Effects.new()
+		_race_root.add_child(effects)
+		effects.setup(race, circuit.wet)
 		sound.attach_rivals(race.cars)
 		rain = null
 		if circuit.wet > 0.0:
@@ -500,6 +506,7 @@ func _show_settings() -> void:
 	_setting(left, "اللفات: %d" % laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
 	_setting(right, "مساعد الفرامل: " + ("يشتغل" if brake_assist else "مطفي"), func(): brake_assist = not brake_assist)
 	_setting(right, "مساعد الجر: " + ("يشتغل" if traction_assist else "مطفي"), func(): traction_assist = not traction_assist)
+	_setting(right, "اهتزاز الكاميرا: " + ("يشتغل" if camera_shake else "مطفي"), func(): camera_shake = not camera_shake)
 	_setting(right, "المؤثرات: %d%%" % int(LOUDNESS[effects_level] * 100), func(): effects_level = (effects_level + 1) % 4)
 	_setting(right, "صوت الشخصيات: %d%%" % int(LOUDNESS[voice_level] * 100), func(): voice_level = (voice_level + 1) % 4)
 	_setting(right, "صوت الأغاني: %d%%" % int(LOUDNESS[music_level] * 100), func(): music_level = (music_level + 1) % 4)
@@ -802,8 +809,13 @@ func _follow(delta: float) -> void:
 	var car := race.player
 	var f := car.forward()
 	var v := absf(car.speed)
-	var shake := car.impact * 0.12 + (0.025 if car.off_track and v > 5.0 else 0.0) + v * v * 0.0000007
-	var jitter := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * shake
+	_trauma = maxf(_trauma - delta * 1.4, minf(car.impact, 1.0))
+	var rough := 0.012 if car.off_track and v > 5.0 else (0.007 if car.on_kerb and v > 5.0 else 0.0)
+	var shake := _trauma * _trauma * 0.16 + rough + v * v * 0.0000009
+	var t := Time.get_ticks_msec() * 0.001
+	var jitter := Vector3(sin(t * 47.0) + sin(t * 71.0), sin(t * 59.0) + sin(t * 37.0), sin(t * 29.0)) * 0.5 * shake
+	if not camera_shake:
+		jitter = Vector3.ZERO
 	if view == 1:
 		camera.position = car.position - f * 0.28 + Vector3(0, 1.08, 0) + jitter * 0.4
 		camera.look_at(car.position + f * 14.0 + Vector3(0, 0.55, 0))
@@ -817,7 +829,10 @@ func _follow(delta: float) -> void:
 	var offset := _cam_pos - car.position
 	offset -= f * (offset.dot(f) + back)
 	camera.position = car.position - f * back + Vector3(offset.x, height, offset.z) + jitter
-	camera.look_at(car.position + f * 5.0 + Vector3(0, 0.75, 0))
+	# look a little into the corner, as the driver does
+	_lean = lerpf(_lean, car.steer, 1.0 - exp(-4.0 * delta))
+	var right := f.cross(Vector3.UP)
+	camera.look_at(car.position + f * 5.0 + right * _lean * 1.1 + Vector3(0, 0.75, 0))
 	camera.fov = lerpf(62.0, 80.0, v / 100.0)
 
 func _notification(what: int) -> void:
@@ -833,6 +848,7 @@ func _load_settings() -> void:
 	brake_assist = cfg.get_value("race", "brake_assist", true)
 	traction_assist = cfg.get_value("race", "traction_assist", true)
 	graphics = cfg.get_value("video", "graphics", 2)
+	camera_shake = cfg.get_value("video", "shake", true)
 	fps_cap = cfg.get_value("video", "fps", 60)
 	steering = cfg.get_value("race", "steering", 1)
 	voice_level = cfg.get_value("audio", "voice", 0)
@@ -847,6 +863,7 @@ func _save_settings() -> void:
 	cfg.set_value("race", "brake_assist", brake_assist)
 	cfg.set_value("race", "traction_assist", traction_assist)
 	cfg.set_value("video", "graphics", graphics)
+	cfg.set_value("video", "shake", camera_shake)
 	cfg.set_value("video", "fps", fps_cap)
 	cfg.set_value("race", "steering", steering)
 	cfg.set_value("audio", "voice", voice_level)
