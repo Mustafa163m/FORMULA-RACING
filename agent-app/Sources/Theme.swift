@@ -132,7 +132,7 @@ enum Status {
                      "paused_rounds": "تُستأنف", "paused_time": "تُستأنف", "paused_tokens": "تُستأنف",
                      "stopped_limit": "وصلت الحد", "waiting_quota": "تنتظر الحصة",
                      "waiting_approval": "تنتظر موافقة", "provider_error": "خطأ المزود", "error": "خطأ",
-                     "conflict": "تعارض", "retry_conflict": "تُعاد", "waiting": "بالطابور", "in_progress": "تعمل", "queued": "بالانتظار",
+                     "conflict": "تعارض", "retry_conflict": "تُعاد", "partial": "خلصت بنواقص", "waiting": "بالطابور", "in_progress": "تعمل", "queued": "بالانتظار",
                      "completed": "انتهى", "success": "نجح", "failure": "فشل", "cancelled": "أُلغي",
                      "skipped": "تخطى", "pending": "بالانتظار"]
         return names[value] ?? value

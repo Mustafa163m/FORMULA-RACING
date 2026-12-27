@@ -174,7 +174,7 @@ struct TaskCard: View {
             Spacer(minLength: 24)
             VStack(alignment: .leading, spacing: 8) {
                 if let state = store.states[taskID] {
-                    StatusPill(status: state.status)
+                    StatusPill(status: store.status(of: taskID))
                     if let team = store.teams[taskID] {
                         PhaseBar(jobs: team.tasks)
                         Text("\(team.agents.count) وكيل، \(team.tasks.filter { store.states[$0.id]?.status == "done" }.count) من \(team.tasks.count) مهمة")

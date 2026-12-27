@@ -99,6 +99,14 @@ final class Store: ObservableObject {
         return data
     }
 
+    /// A manager is "done" once it has planned; the request is done only when its team is.
+    func status(of id: String) -> String {
+        let own = states[id]?.status ?? "waiting"
+        guard let team = teams[id], own == "done" else { return own }
+        if team.tasks.contains(where: { !Status.isFinal(states[$0.id]?.status ?? "") }) { return "in_progress" }
+        return team.tasks.allSatisfy { states[$0.id]?.status == "done" } ? "done" : "partial"
+    }
+
     // MARK: reading
 
     func refresh() async {
@@ -207,7 +215,7 @@ final class Store: ObservableObject {
         for task in tasks.suffix(5) {
             let state = states[task.id]
             let note = state?.summary?.isEmpty == false ? state!.summary! : (state?.reason ?? "")
-            lines.append("- \(task.text.prefix(80)): \(Status.title(state?.status ?? "waiting")). \(note.prefix(200))")
+            lines.append("- \(task.text.prefix(80)): \(Status.title(status(of: task.id))). \(note.prefix(200))")
         }
         if let team = currentTeam {
             let done = team.roster.tasks.filter { states[$0.id]?.status == "done" }.count
