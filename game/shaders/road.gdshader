@@ -12,10 +12,12 @@ uniform float half_width = 7.0;
 uniform float wetness = 0.0;
 
 varying float line_at;
+varying float braking;
 varying vec2 metres;
 
 void vertex() {
 	line_at = (COLOR.r * 2.0 - 1.0) * half_width;
+	braking = COLOR.g;
 	metres = UV * uv_metres;
 }
 
@@ -43,6 +45,22 @@ void fragment() {
 	rubber *= 0.75 + 0.25 * noise(vec2(metres.x * 6.0, metres.y * 0.25));
 	base *= 1.0 - rubber * 0.34;
 	float rough = texture(rough_map, UV).r * 0.95 - rubber * 0.12;
+	// black skid marks where everybody stamps on the brakes
+	if (braking > 0.0) {
+		float wheel = 1.0 - smoothstep(0.09, 0.2, abs(d - 0.8));
+		float broken = smoothstep(0.25, 0.7, noise(vec2(metres.x * 2.5, metres.y * 0.09)));
+		base *= 1.0 - wheel * broken * braking * 0.6;
+	}
+	// cut-and-filled repairs, as on any street that has been dug up
+	vec2 slab = vec2(metres.x / 3.2 + 0.5, metres.y / 7.0);
+	vec2 patch_cell = floor(slab);
+	if (hash(patch_cell + 41.0) > 0.93) {
+		vec2 e = min(fract(slab), 1.0 - fract(slab)) * vec2(3.2, 7.0);
+		float inside = step(0.35, min(e.x, e.y));
+		float seam = inside * (1.0 - step(0.41, min(e.x, e.y)));
+		base *= mix(1.0, mix(0.72, 1.18, step(0.5, hash(patch_cell))), inside);
+		base *= 1.0 - seam * 0.5;
+	}
 	vec3 bumps = texture(normal_map, UV).rgb;
 	float depth = 1.0;
 	if (wetness > 0.0) {

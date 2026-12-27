@@ -93,7 +93,7 @@ static func build(track: Track, circuit: Dictionary) -> void:
 	await tree.process_frame
 	_course(track, circuit, water, d.roads)
 	await tree.process_frame
-	await _houses(track, circuit, d)
+	await _houses(track, circuit, d, water)
 	_furniture(track, water, d)
 	await tree.process_frame
 	_signs(track, d.signs)
@@ -467,13 +467,21 @@ static func _course(track: Track, circuit: Dictionary, water: Array[PackedVector
 	var hw := track.half_width
 	var wall := track.wall_at
 	var asphalt := Scenery.road(circuit)
-	var paving := Scenery.pbr("concrete_wall_008", Color(0.8, 0.74, 0.66))
+	var paving := ShaderMaterial.new()
+	paving.shader = load("res://shaders/paving.gdshader")
 	var concrete := Scenery.pbr("concrete_wall_008", Color(0.9, 0.88, 0.84))
 	var white := Scenery.flat(Color(0.9, 0.9, 0.87), 0.55)
 	var paint := Scenery.flat(Color.WHITE, 0.6)
 	paint.vertex_color_use_as_albedo = true
+	var braking := PackedFloat32Array()
+	braking.resize(n)
+	for corner: Vector2i in track.corners():
+		var reach := int(70.0 / track.step)
+		for k in reach:
+			var at := (corner.x - k + n) % n
+			braking[at] = maxf(braking[at], 1.0 - float(k) / reach)
 	var line := func(k: int) -> Color:
-		return Color(track.racing_line((k + n) % n) * 0.5 + 0.5, 0.0, 0.0)
+		return Color(track.racing_line((k + n) % n) * 0.5 + 0.5, braking[(k + n) % n], 0.0)
 	track.ribbon(0, n, -hw, hw, 0.0, asphalt, 9.0, line)
 	track.ribbon(0, n, -hw + 0.15, -hw + 0.32, 0.006, white)
 	track.ribbon(0, n, hw - 0.32, hw - 0.15, 0.006, white)
@@ -525,6 +533,12 @@ static func _course(track: Track, circuit: Dictionary, water: Array[PackedVector
 			else:
 				# pavement with a see-through iron railing
 				track.ribbon(from, k, s * (hw + 0.45), s * (wall + 0.4), 0.12, paving, 3.0)
+				var dry := from
+				for m in range(from, k + 1):
+					if m == k or _in_water(track.pos[m % n] + track.side[m % n] * s * (wall + 3.0), water):
+						if m - dry > 1:
+							track.ribbon(dry, m, s * (wall + 0.4), s * (wall + 3.6), -0.02, paving, 3.0)
+						dry = m + 1
 				track.wall(from, k, s * wall, 0.55, 0.62, rail)
 				track.wall(from, k, s * wall, 0.98, 1.05, rail)
 				for i in range(from, k):
@@ -600,7 +614,7 @@ static func _pylons(track: Track, from_i: int, to_i: int) -> void:
 				for s: float in [-1.0, 1.0]:
 					_cylinder(track, top - Vector3(0, 9.0 - k, 0) + across * s * 0.4, track.pos[j] + track.side[j] * s * (track.wall_at + 0.3), 0.09, cable, 4)
 
-static func _houses(track: Track, circuit: Dictionary, d: Dictionary) -> void:
+static func _houses(track: Track, circuit: Dictionary, d: Dictionary, water: Array[PackedVector2Array]) -> void:
 	var front := ShaderMaterial.new()
 	front.shader = load("res://shaders/building.gdshader")
 	if ResourceLoader.exists("res://assets/textures/concrete_wall_008_diff.jpg"):
@@ -617,6 +631,9 @@ static func _houses(track: Track, circuit: Dictionary, d: Dictionary) -> void:
 	for mark: Array in d.landmarks:
 		keep_clear.append([Vector2(mark[1], mark[2]), 95.0 if mark[0] == "shrine" else (48.0 if mark[0] == "hanifa" else 9.0)])
 	var number := 0
+	var kit := Kit.open(circuit.night)
+	var life := StreetLife.new()
+	var blocks: Dictionary = {} # which buildings touch each square of the map
 	for entry: Array in d.buildings:
 		number += 1
 		var height: float = entry[0]
@@ -629,19 +646,27 @@ static func _houses(track: Track, circuit: Dictionary, d: Dictionary) -> void:
 			hidden = hidden or middle.distance_to(space[0]) < space[1]
 		if hidden:
 			continue
+		Dressing.remember(blocks, ring)
 		var centre := Vector3(middle.x, 0, middle.y)
 		var st := walls.at(centre)
 		var tint := TINTS[rng.randi() % TINTS.size()]
 		var seed := float(rng.randi() % 997)
 		var winding := 1.0 if Geometry2D.is_polygon_clockwise(ring) else -1.0
 		var u := rng.randf() * 3.0
+		var dressed := false
+		var style := rng.randi() % 4
 		for i in ring.size():
 			var a := ring[i]
 			var b := ring[(i + 1) % ring.size()]
 			var e := (b - a).normalized()
 			var normal := Vector3(-e.y, 0, e.x) * winding
+			# walls with modelled pieces are marked for the shader by seed + 1000
+			var real := kit != null and kit.wants(track, a, b, normal, height)
+			if real:
+				kit.dress(track, a, b, normal, height, style)
+				dressed = true
 			st.set_color(tint)
-			st.set_uv2(Vector2(seed, height))
+			st.set_uv2(Vector2(seed + (1000.0 if real else 0.0), height))
 			_wall(st, a, b, -0.07, height, normal, u)
 			u += a.distance_to(b)
 		var top := roofs.at(centre)
@@ -655,17 +680,25 @@ static func _houses(track: Track, circuit: Dictionary, d: Dictionary) -> void:
 		# water tanks and dishes: the Baghdad skyline
 		var cell := Vector2i(floori(middle.x / CHUNK), floori(middle.y / CHUNK))
 		var inside := middle.lerp(ring[0], 0.45)
+		if dressed:
+			Dressing.roof(kit, ring, middle, height, rng)
 		if rng.randf() < 0.65 and Geometry2D.is_point_in_polygon(inside, ring):
-			if not tanks.has(cell):
-				tanks[cell] = []
-			tanks[cell].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(inside.x, height + 0.15, inside.y)))
+			if not dressed:
+				if not tanks.has(cell):
+					tanks[cell] = []
+				tanks[cell].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(inside.x, height + 0.15, inside.y)))
 		inside = middle.lerp(ring[ring.size() / 2], 0.6)
-		if rng.randf() < 0.5 and Geometry2D.is_point_in_polygon(inside, ring):
+		if rng.randf() < 0.5 and not dressed and Geometry2D.is_point_in_polygon(inside, ring):
 			if not dishes.has(cell):
 				dishes[cell] = []
 			dishes[cell].append(Transform3D(Basis.from_euler(Vector3(-0.9, rng.randf_range(-0.3, 0.3), 0)), Vector3(inside.x, height - 0.1, inside.y)))
 		if number % 2500 == 0:
 			await track.get_tree().process_frame
+	if kit:
+		Dressing.street(track, kit, life, blocks, water)
+		kit.commit(track, life)
+	track.add_child(life)
+	life.setup(load("res://assets/fonts/cairo.ttf") if ResourceLoader.exists("res://assets/fonts/cairo.ttf") else ThemeDB.fallback_font)
 	walls.commit(track, front, 750.0, true)
 	roofs.commit(track, roofing, 750.0, false, true)
 

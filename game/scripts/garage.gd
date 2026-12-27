@@ -38,7 +38,7 @@ func build(model: PackedScene, colours: Array, team_name := "") -> void:
 	Scenery.box(self, Vector3(0, 4.9, -7.36), Vector3(19.6, 0.09, 0.04), band)
 	Scenery.box(self, Vector3(0, 3.0, -7.37), Vector3(10.5, 2.5, 0.05), Scenery.flat(team, 0.25, 0.3))
 	var title := Label3D.new()
-	title.text = "FORMULA RACING"
+	title.text = "FORMULA 1"
 	title.font_size = 200
 	title.pixel_size = 0.0052
 	title.outline_size = 0

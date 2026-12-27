@@ -12,6 +12,10 @@ float hash(vec2 p) {
 
 void fragment() {
 	float seed = floor(UV2.x + 0.5);
+	// a wall that has modelled windows is only painted once they are out of range
+	bool dressed = seed > 999.5;
+	if (dressed) seed -= 1000.0;
+	bool plain = dressed && length(VERTEX) < 150.0;
 	float height = UV2.y;
 	vec3 wall = COLOR.rgb;
 	float dirt = texture(grain, UV * 0.23).r;
@@ -42,6 +46,7 @@ void fragment() {
 
 	if (UV.y > height - 0.75) {
 		base = wall * (UV.y > height - 0.12 ? 1.18 : 0.93);
+	} else if (plain) {
 	} else if (floor_no < 0.5) {
 		if (hash(vec2(seed, 9.0)) < 0.55) {
 			vec3 boards[5] = {vec3(0.05, 0.16, 0.42), vec3(0.45, 0.05, 0.04), vec3(0.04, 0.27, 0.14), vec3(0.62, 0.4, 0.03), vec3(0.72, 0.72, 0.7)};

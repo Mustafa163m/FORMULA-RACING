@@ -6,8 +6,17 @@ const CAST := {
 	"engineer": {"model": "Female_Adult_01", "sex": "f", "hue": [0.9, 0.02], "saturation": 0.22},
 	"mechanic": {"model": "Male_Adult_08", "sex": "m", "hue": [0.5, 0.72], "saturation": 0.12},
 	"mechanic2": {"model": "Delivery_Male_01", "sex": "m"},
+	# the people watching from the pavement
+	"civ1": {"model": "Male_Adult_02", "sex": "m"},
+	"civ2": {"model": "Male_Adult_05", "sex": "m"},
+	"civ3": {"model": "Male_Adult_10", "sex": "m"},
+	"civ4": {"model": "Male_Adult_12", "sex": "m"},
+	"civ5": {"model": "Female_Adult_05", "sex": "f"},
+	"civ6": {"model": "Female_Adult_11", "sex": "f"},
 }
-const MOVES := {"idle": "idle_neutral_01", "wait": "idle_neutral_02", "talk": "gestic_talk_neutral_01", "cheer": "cheer_01"}
+const MOVES := {"idle": "idle_neutral_01", "wait": "idle_neutral_02", "talk": "gestic_talk_neutral_01", "cheer": "cheer_01",
+	"look": "idle_neutral_03", "chat": "gestic_talk_relaxed_01", "cheer2": "cheer_03", "clap": "claphands_01",
+	"wave": "wave_01", "phone": "cell_phone_textmessage"}
 
 static var described := false
 static var _libraries: Dictionary = {}

@@ -201,8 +201,9 @@ func _controls() -> void:
 			base = f.origin
 	draw_rect(Rect2(base.x - steer_range - 20, base.y - 26, steer_range * 2 + 40, 52), Color(0, 0, 0, 0.3))
 	draw_circle(base + Vector2(steer * steer_range, 0), 42.0, Color(1, 1, 1, 0.45))
-	_text(base + Vector2(-steer_range, 10), "◀", 26)
-	_text(base + Vector2(steer_range - 20, 10), "▶", 26)
+	for side: float in [-1.0, 1.0]:
+		var tip := base + Vector2(side * (steer_range + 8), 0)
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 16, -12), tip + Vector2(-side * 16, 12)]), Color.WHITE)
 	for key: String in ["pause", "cam"]:
 		var at: Vector2 = areas[key][0]
 		draw_circle(at, areas[key][1], Color(0, 0, 0, 0.5))

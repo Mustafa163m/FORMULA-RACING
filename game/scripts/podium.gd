@@ -41,7 +41,7 @@ static func build(track: Track, order: Array[Car]) -> Node3D:
 		root.add_child(name)
 	Scenery.box(root, Vector3(0, 2.25, -1.3), Vector3(7.0, 4.5, 0.2), dark)
 	var banner := Label3D.new()
-	banner.text = "FORMULA RACING"
+	banner.text = "FORMULA 1"
 	banner.font_size = 160
 	banner.pixel_size = 0.0035
 	banner.position = Vector3(0, 4.0, -1.18)

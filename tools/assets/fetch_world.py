@@ -15,8 +15,15 @@ PEOPLE = {
     'Female_Adult_01': ('Adults', 'f001', True),
     'Male_Adult_08': ('Adults', 'm014', True),
     'Delivery_Male_01': ('Professions', 'm112', False),
+    'Male_Adult_02': ('Adults', 'm003', True),
+    'Male_Adult_05': ('Adults', 'm009', True),
+    'Male_Adult_10': ('Adults', 'm024', True),
+    'Male_Adult_12': ('Adults', 'm007', False),
+    'Female_Adult_05': ('Adults', 'f005', True),
+    'Female_Adult_11': ('Adults', 'f011', True),
 }
-MOVES = ['idle_neutral_01', 'idle_neutral_02', 'gestic_talk_neutral_01', 'cheer_01']
+MOVES = ['idle_neutral_01', 'idle_neutral_02', 'idle_neutral_03', 'gestic_talk_neutral_01', 'gestic_talk_relaxed_01',
+         'cheer_01', 'cheer_03', 'claphands_01', 'wave_01', 'cell_phone_textmessage']
 PROPS = {'metal_tool_chest': '2k', 'barrel_03': '2k', 'wooden_crate_02': '2k', 'propane_tank': '2k',
          'boulder_01': '4k', 'rock_face_01': '4k'}
 # 4K skies: 8K ones took hundreds of MB of memory and stalled every screen change

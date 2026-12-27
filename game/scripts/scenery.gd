@@ -191,7 +191,7 @@ static func _start(track: Track, white: Material, title: String) -> void:
 		box(track, track.point_at(6.0, s * 10.0) + Vector3(0, 3.5, 0), Vector3(0.5, 7.0, 0.5), steel)
 	box(track, track.point_at(6.0) + Vector3(0, 7.0, 0), Vector3(20.5, 1.1, 0.7), steel)
 	var banner := Label3D.new()
-	banner.text = "FORMULA RACING  •  " + title
+	banner.text = "FORMULA 1  •  " + title
 	banner.font_size = 96
 	banner.pixel_size = 0.007
 	banner.position = track.point_at(6.0) + Vector3(0, 7.0, -0.37)

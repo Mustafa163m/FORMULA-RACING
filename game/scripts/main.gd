@@ -406,7 +406,7 @@ func _show_hub() -> void:
 	shot_view = "hub"
 	hud.visible = false
 	var column := _panel()
-	column.add_child(_label("FORMULA RACING", 48))
+	column.add_child(_label("FORMULA 1", 56))
 	column.add_child(_label(career.team_name, 22, Color(0.4, 0.85, 1.0)))
 	column.add_child(_button("المسيرة", _show_career, true))
 	column.add_child(_button("سباق سريع", _show_quick))
@@ -461,7 +461,7 @@ func _show_garage() -> void:
 	for part: String in Career.PARTS:
 		var level: int = career.levels[part]
 		var full := level >= Career.MAX_LEVEL
-		var text := "%s  %s%s   %s" % [Career.PARTS[part], "■".repeat(level), "□".repeat(Career.MAX_LEVEL - level),
+		var text := "%s   %d/%d   %s" % [Career.PARTS[part], level, Career.MAX_LEVEL,
 			"مكتمل" if full else str(career.price(part))]
 		var b := _button(text, func():
 			if career.upgrade(part):
@@ -544,10 +544,10 @@ func _show_music() -> void:
 	var column := _panel(1)
 	column.add_child(_label("الأغاني", 34))
 	if music.tracks.is_empty():
-		var help := _label("ماكو أغاني بعد.\nافتح تطبيق «الملفات» ← على الآيفون ← FORMULA RACING ← Music\nوخلي أغانيك هناك (mp3 أو ogg أو wav) وبعدين اضغط «تحديث».", 19)
+		var help := _label("ماكو أغاني بعد.\nافتح تطبيق «الملفات» ← على الآيفون ← Formula 1 ← Music\nوخلي أغانيك هناك (mp3 أو ogg أو wav) وبعدين اضغط «تحديث».", 19)
 		column.add_child(help)
 	else:
-		column.add_child(_label(("▶  " if music.playing else "■  ") + music.title(), 22, Color(0.4, 0.85, 1.0)))
+		column.add_child(_label(("الآن:  " if music.playing else "متوقف:  ") + music.title(), 22, Color(0.4, 0.85, 1.0)))
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(720, 170)
 		var list := VBoxContainer.new()

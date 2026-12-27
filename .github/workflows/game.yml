@@ -3,7 +3,7 @@ name: Build game IPA
 on:
   push:
     branches: [godot-game]
-    paths: ["game/**", "tools/assets/**", ".github/workflows/game.yml"]
+    paths: ["game/**", "tools/assets/**", "tools/blender/**", ".github/workflows/game.yml"]
   workflow_dispatch:
 
 permissions:
@@ -58,21 +58,17 @@ jobs:
           python3 tools/assets/synth.py game/assets/audio
           python3 tools/assets/voices.py
           python3 tools/assets/recordings.py
-      - name: Icon
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-5.2.6
+      - name: Street fronts and icon, modelled in Blender
         run: |
-          mkdir -p /tmp/iconproj/assets
-          cp game/assets/car.glb /tmp/iconproj/assets/
-          cp tools/assets/icon.gd /tmp/iconproj/
-          cp game/assets/sky.hdr /tmp/iconproj/assets/
-          printf 'config_version=5\n[application]\nconfig/name="icon"\n[rendering]\nrenderer/rendering_method="mobile"\n' > /tmp/iconproj/project.godot
-          timeout 200 xvfb-run -a "$G" --headless --path /tmp/iconproj --import
-          # software Vulkan can stall on a runner; OpenGL draws the same picture
-          timeout 150 xvfb-run -a "$G" --path /tmp/iconproj --audio-driver Dummy -s icon.gd \
-            || timeout 300 xvfb-run -a "$G" --path /tmp/iconproj --rendering-method gl_compatibility \
-              --rendering-driver opengl3 --audio-driver Dummy -s icon.gd
-          cp /tmp/iconproj/assets/icon_car.png game/assets/
-          python3 tools/assets/icon.py game/assets
-          rm game/assets/icon_car.png
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 >/dev/null
+          B=$(sh tools/blender/get.sh "$HOME/blender")
+          "$B" -b --factory-startup --python-exit-code 1 -P tools/blender/kit.py -- "$PWD/game/assets/kit.glb"
+          "$B" -b --factory-startup --python-exit-code 1 -P tools/blender/icon.py -- \
+            "$PWD/game/assets/car.glb" "$PWD/game/assets/icon.png" "$PWD/game/assets/splash.png"
       - uses: actions/upload-artifact@v4
         with:
           name: game-assets
@@ -158,12 +154,12 @@ jobs:
           sed -i '' "s/application\/version=\"1\"/application\/version=\"${{ github.run_number }}\"/" game/export_presets.cfg
           "$G" --headless --path game --import || true
           mkdir -p build/ios
-          "$G" --headless --path game --export-release iOS "$PWD/build/ios/FormulaRacing.ipa"
+          "$G" --headless --path game --export-release iOS "$PWD/build/ios/Formula1.ipa"
           ls build/ios
       - name: Build unsigned app
         run: |
           set -o pipefail
-          xcodebuild -project build/ios/FormulaRacing.xcodeproj -scheme FormulaRacing -configuration Release \
+          xcodebuild -project build/ios/Formula1.xcodeproj -scheme Formula1 -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/derived \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build/xcode.log 2>&1 \
             || { grep -E "error|warning: .*sign" build/xcode.log | head -60; tail -40 build/xcode.log; exit 1; }
@@ -178,13 +174,13 @@ jobs:
           done
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry FormulaRacing.ipa Payload
-          ls -l FormulaRacing.ipa
+          zip -qry Formula1.ipa Payload
+          ls -l Formula1.ipa
           du -sh Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: FormulaRacing.ipa
+          path: Formula1.ipa
           retention-days: 3
 
   # only a game that loaded, raced and drew on every circuit is published
@@ -200,7 +196,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "f1-build-${{ github.run_number }}" FormulaRacing.ipa --repo "${{ github.repository }}" \
-            --title "Formula Racing build ${{ github.run_number }}" \
+          gh release create "f1-build-${{ github.run_number }}" Formula1.ipa --repo "${{ github.repository }}" \
+            --title "Formula 1 build ${{ github.run_number }}" \
             --notes "Unsigned IPA. Sign it with your certificate. iOS 27 or later, landscape." \
             --latest
