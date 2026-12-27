@@ -7,6 +7,9 @@
   "gemini": 0
  },
  "2026-12-27": {
-  "openrouter": 9
+  "openrouter": 11,
+  "_exhausted": [
+   "openrouter"
+  ]
  }
 }
