@@ -1,0 +1,48 @@
+name: Phone renderer pictures
+
+# Draws a released build with the renderer the iPhone uses (Mobile on Metal),
+# on an Apple GPU. The OpenGL pictures of the build job cannot show faults that
+# only appear there.
+on:
+  push:
+    branches: [godot-game]
+    paths: [".github/workflows/metal.yml", ".github/metal-target.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: The released game and Godot
+        run: |
+          TAG=$(cat .github/metal-target.txt)
+          curl -fsSL -o /tmp/game.ipa "https://github.com/${{ github.repository }}/releases/download/$TAG/Formula1.ipa"
+          unzip -q -j /tmp/game.ipa Payload/Formula1.app/Formula1.pck -d /tmp/game
+          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Draw it as the phone does
+        run: |
+          mkdir -p ci-out
+          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
+          "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy \
+            --rendering-method mobile --rendering-driver metal -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 200); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+          kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/run.log
+          wait $pid || echo "exit $?" >> ci-out/run.log
+          head -40 ci-out/run.log
+      - name: Save results
+        if: always()
+        run: |
+          cd ci-out
+          git init -q -b ci-metal
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -qm "phone renderer, run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-metal
