@@ -101,6 +101,40 @@ class Piece:
         faces.append(self.mesh.faces.new(list(reversed(rings[0]))))
         self._paint(faces, colour, 0)
 
+    def prism(self, outline, out0, out1, colour, bevel=0.0, material=0):
+        """An outline drawn in (x, z), given thickness from out0 to out1."""
+        temp = bmesh.new()
+        front = [temp.verts.new((x, -out1, z)) for x, z in outline]
+        behind = [temp.verts.new((x, -out0, z)) for x, z in outline]
+        n = len(outline)
+        temp.faces.new(front)
+        temp.faces.new(list(reversed(behind)))
+        for i in range(n):
+            temp.faces.new((front[i], behind[i], behind[(i + 1) % n], front[(i + 1) % n]))
+        bmesh.ops.recalc_face_normals(temp, faces=temp.faces[:])
+        if bevel > 0.0:
+            bmesh.ops.bevel(temp, geom=temp.edges[:], offset=bevel, segments=1, affect='EDGES', profile=0.7)
+        self._take(temp, colour, material)
+
+    def ball(self, centre, radius, colour, squash=1.0):
+        temp = bmesh.new()
+        bmesh.ops.create_icosphere(temp, subdivisions=1, radius=radius)
+        bmesh.ops.scale(temp, vec=(1.0, 1.0, squash), verts=temp.verts)
+        bmesh.ops.translate(temp, vec=(centre[0], -centre[1], centre[2]), verts=temp.verts)
+        self._take(temp, colour, 0)
+
+    def _take(self, temp, colour, material):
+        made, faces = {}, []
+        for face in temp.faces:
+            verts = []
+            for v in face.verts:
+                if v not in made:
+                    made[v] = self.mesh.verts.new(v.co)
+                verts.append(made[v])
+            faces.append(self.mesh.faces.new(verts))
+        temp.free()
+        self._paint(faces, colour, material)
+
     def arch(self, cx, z, inner, outer, out, colours, stones=9):
         """A half ring of separate wedge stones standing on the line z."""
         for k in range(stones):
@@ -213,7 +247,7 @@ def window_arch():
         x0, x1 = sorted((side * 0.62, side * 0.86))
         for k in range(10):
             z = 0.85 + k * 0.145
-            p.box(x0, x1, z, z + 0.135, 0.0, 0.1 + 0.02 * (k % 2), BRICK if k % 2 else BRICK_DARK, 0.01)
+            p.box(x0, x1, z, z + 0.135, 0.0, 0.1 + 0.02 * (k % 2), BRICK if k % 2 else BRICK_DARK)
     p.box(-0.95, 0.95, 0.72, 0.85, 0.0, 0.2, STONE, 0.02)
     return p
 
@@ -248,10 +282,10 @@ def shanasheel():
         p.box(x0, x1, 1.05, 2.45, 0.66, 0.665, (0.28, 0.33, 0.30), material=1)
         for k in range(1, 6):
             x = x0 + k * 0.76 / 6
-            p.box(x - 0.012, x + 0.012, 1.05, 2.45, 0.665, 0.69, WOOD_DARK)
+            p.poly([(x - 0.012, 0.69, 1.05), (x + 0.012, 0.69, 1.05), (x + 0.012, 0.69, 2.45), (x - 0.012, 0.69, 2.45)], WOOD_DARK)
         for k in range(1, 8):
             z = 1.05 + k * 1.4 / 8
-            p.box(x0, x1, z - 0.012, z + 0.012, 0.668, 0.688, WOOD_DARK)
+            p.poly([(x0, 0.688, z - 0.012), (x1, 0.688, z - 0.012), (x1, 0.688, z + 0.012), (x0, 0.688, z + 0.012)], WOOD_DARK)
         for z0, z1 in ((0.98, 1.05), (2.45, 2.52)):
             p.box(x0, x1, z0, z1, 0.66, 0.7, WOOD_DARK)
         p.arch((x0 + x1) / 2, 2.52, 0.2, 0.36, 0.7, [WOOD_DARK], 7)
@@ -423,8 +457,321 @@ def tank():
     return p
 
 
+# MARK: the street itself
+
+TYRE = (0.045, 0.045, 0.05)
+PAINTS = {"car_white": (0.87, 0.88, 0.89), "car_silver": (0.60, 0.62, 0.65), "car_black": (0.09, 0.09, 0.11),
+          "car_red": (0.55, 0.07, 0.08), "car_taxi": (0.90, 0.90, 0.86)}
+
+
+def saloon(name):
+    """A family saloon of no particular make, parked along the kerb."""
+    p = Piece(name)
+    paint = PAINTS[name]
+    wing = (0.93, 0.47, 0.06) if name == "car_taxi" else paint
+    half = 0.86
+    body = [(-2.15, 0.34), (-1.82, 0.27), (1.85, 0.27), (2.18, 0.4), (2.17, 0.7), (1.98, 0.8), (1.05, 0.93),
+            (-1.35, 0.98), (-2.08, 0.94), (-2.18, 0.72)]
+    p.prism(body, -half, half, paint, 0.07)
+    roof = [(-1.45, 0.93), (-0.95, 1.4), (-0.6, 1.47), (0.25, 1.45), (0.55, 1.36), (1.12, 0.9)]
+    p.prism(roof, -half + 0.12, half - 0.12, paint, 0.05)
+    for side in (-1, 1):
+        out0, out1 = sorted((side * (half - 0.125), side * (half - 0.105)))
+        p.prism([(-1.24, 0.99), (-0.9, 1.34), (-0.25, 1.37), (-0.25, 0.98)], out0, out1, GLASS, material=1)
+        p.prism([(-0.15, 0.98), (-0.15, 1.37), (0.4, 1.33), (0.9, 0.96)], out0, out1, GLASS, material=1)
+        for x in (-1.38, 1.38):  # wheels and their dark arches
+            p.rod((x, side * 0.66, 0.33), (x, side * 0.9, 0.33), 0.34, TYRE, 12)
+            p.rod((x, side * 0.9, 0.33), (x, side * 0.915, 0.33), 0.2, ZINC, 8)
+        if wing != paint:
+            a, b = sorted((side * half, side * (half + 0.012)))
+            for x0, x1 in ((-2.05, -1.8), (-0.95, 0.95), (1.8, 2.05)):
+                p.box(x0, x1, 0.5, 0.74, a, b, wing, back=True)
+        a, b = sorted((side * (half - 0.02), side * (half + 0.18)))
+        p.box(0.95, 1.1, 0.95, 1.07, a, b, paint, 0.02, back=True)
+        p.box(2.14, 2.2, 0.55, 0.69, side * 0.6 - 0.17, side * 0.6 + 0.17, (0.95, 0.94, 0.85), 0.015, back=True)
+        p.box(-2.2, -2.14, 0.66, 0.82, side * 0.6 - 0.17, side * 0.6 + 0.17, (0.75, 0.05, 0.04), 0.015, back=True)
+    # windscreen and rear window, a little proud of the pillars
+    p.poly([(1.13, -0.68, 0.93), (1.13, 0.68, 0.93), (0.57, 0.68, 1.375), (0.57, -0.68, 1.375)], GLASS, 1)
+    p.poly([(-1.47, 0.68, 0.95), (-1.47, -0.68, 0.95), (-0.98, -0.68, 1.405), (-0.98, 0.68, 1.405)], GLASS, 1)
+    for x in (2.18, -2.2):
+        p.box(x - 0.02, x + 0.02, 0.44, 0.54, -0.24, 0.24, CREAM, back=True)  # number plates
+    if name == "car_taxi":
+        p.box(-0.45, 0.1, 1.47, 1.63, -0.22, 0.22, (0.95, 0.75, 0.05), 0.03, back=True)
+    return p
+
+
+def generator():
+    """The neighbourhood generator that keeps Baghdad's lights on."""
+    p = Piece("generator")
+    body = (0.20, 0.36, 0.24)
+    p.box(-1.5, 1.5, 0.2, 1.75, -0.6, 0.6, body, 0.05, back=True)
+    p.box(-1.6, 1.6, 0.0, 0.2, -0.65, 0.65, IRON, 0.02, back=True)
+    for x0 in (-1.35, -0.45, 0.45):
+        p.box(x0, x0 + 0.82, 0.35, 1.6, 0.6, 0.615, (0.17, 0.31, 0.21))
+        for k in range(9):
+            z = 0.5 + k * 0.11
+            p.box(x0 + 0.08, x0 + 0.74, z, z + 0.04, 0.615, 0.63, (0.07, 0.12, 0.09))
+    p.rod((1.15, 0.0, 1.75), (1.15, 0.0, 2.55), 0.09, (0.25, 0.2, 0.17), 8)
+    p.rod((-1.7, 0.0, 0.0), (-1.7, 0.0, 0.9), 0.02, IRON, 4)
+    p.rod((-2.45, 0.0, 0.55), (-1.75, 0.0, 0.55), 0.36, (0.55, 0.12, 0.08), 10)
+    rng = random.Random(9)
+    for k in range(9):  # the tangle of cables leaving it
+        x = -1.35 + k * 0.09
+        mid = (x + rng.uniform(-0.3, 0.3), 0.75, rng.uniform(1.9, 2.5))
+        p.rod((x, 0.45, 1.75), mid, 0.012, IRON, 3)
+        p.rod(mid, (x + rng.uniform(-0.6, 0.6), 0.0, rng.uniform(2.8, 3.6)), 0.012, IRON, 3)
+    return p
+
+
+def pole():
+    p = Piece("pole")
+    concrete = (0.63, 0.61, 0.56)
+    p.box(-0.13, 0.13, 0.0, 4.6, -0.13, 0.13, concrete, 0.02, back=True)
+    p.box(-0.1, 0.1, 4.6, 9.0, -0.1, 0.1, concrete, 0.015, back=True)
+    for z in (8.85, 8.2, 7.5):
+        p.box(-0.06, 0.06, z, z + 0.09, -0.85, 0.85, IRON, back=True)
+        for out in (-0.75, -0.4, 0.4, 0.75):
+            p.rod((0.0, out, z + 0.09), (0.0, out, z + 0.2), 0.035, (0.75, 0.8, 0.78), 6)
+    p.box(-0.28, 0.28, 5.6, 6.5, 0.13, 0.5, (0.55, 0.57, 0.55), 0.04, back=True)
+    for k in range(5):
+        p.box(-0.3, 0.3, 5.7 + k * 0.14, 5.76 + k * 0.14, 0.5, 0.52, IRON)
+    rng = random.Random(21)
+    for k in range(7):
+        a = (rng.uniform(-0.1, 0.1), 0.16, 5.6)
+        p.rod(a, (rng.uniform(-0.35, 0.35), rng.uniform(0.15, 0.4), rng.uniform(4.2, 5.2)), 0.012, IRON, 3)
+    return p
+
+
+def wires():
+    """Everything strung between two poles; stretched to the real distance."""
+    p = Piece("wires")
+    rng = random.Random(4)
+    span = 25.0
+    runs = [(out, z + 0.2) for z in (8.85, 8.2, 7.5) for out in (-0.75, -0.4, 0.4, 0.75)]
+    runs += [(rng.uniform(-0.2, 0.2), rng.uniform(5.2, 6.6)) for _ in range(9)]
+    for out, z in runs:
+        sag = rng.uniform(0.15, 0.75)
+        end = out + rng.uniform(-0.15, 0.15)
+        last = (0.0, out, z)
+        for k in range(1, 7):
+            t = k / 6
+            point = (span * t, out + (end - out) * t, z - sag * 4 * t * (1 - t))
+            p.rod(last, point, 0.011, IRON, 3)
+            last = point
+    for _ in range(5):  # private lines drooping off towards the houses
+        x, z = rng.uniform(2, 23), rng.uniform(5.0, 6.2)
+        side = rng.choice((-1, 1))
+        mid = (x + rng.uniform(-1, 1), side * 1.3, z - 0.8)
+        p.rod((x, 0.0, z), mid, 0.01, IRON, 3)
+        p.rod(mid, (x + rng.uniform(-2, 2), side * 2.8, z - 0.2), 0.01, IRON, 3)
+    return p
+
+
+def flag():
+    """The national flag on a street pole; the game writes the words on it."""
+    p = Piece("flag")
+    p.rod((0.0, 0.0, 0.0), (0.0, 0.0, 5.2), 0.035, ZINC, 6)
+    p.ball((0.0, 0.0, 5.25), 0.07, (0.85, 0.68, 0.2))
+    n = 8
+    for colour, z0 in (((0.80, 0.07, 0.10), 4.68), ((0.96, 0.96, 0.95), 4.24), ((0.05, 0.05, 0.06), 3.8)):
+        for k in range(n):
+            x0, x1 = 0.04 + 1.9 * k / n, 0.04 + 1.9 * (k + 1) / n
+            w0, w1 = math.sin(k * 1.1) * 0.07 * k / n, math.sin((k + 1) * 1.1) * 0.07 * (k + 1) / n
+            p.poly([(x0, w0, z0), (x1, w1, z0), (x1, w1, z0 + 0.44), (x0, w0, z0 + 0.44)], colour)
+            p.poly([(x1, w1 - 0.002, z0), (x0, w0 - 0.002, z0), (x0, w0 - 0.002, z0 + 0.44), (x1, w1 - 0.002, z0 + 0.44)], colour)
+    return p
+
+
+def kiosk():
+    """A street seller's stand under a tin awning."""
+    p = Piece("kiosk")
+    p.box(-0.9, 0.9, 0.35, 0.95, -0.4, 0.4, BLUE, 0.03, back=True)
+    p.box(-0.98, 0.98, 0.95, 1.03, -0.48, 0.48, WOOD, 0.012, back=True)
+    for x in (-0.6, 0.6):
+        p.rod((x, -0.45, 0.26), (x, 0.45, 0.26), 0.26, TYRE, 10)
+    for x in (-0.9, 0.9):
+        p.box(x - 0.02, x + 0.02, 1.0, 2.15, -0.42, -0.38, IRON, back=True)
+    for k in range(10):
+        x0 = -1.15 + k * 0.23
+        colour = RED if k % 2 else CREAM
+        p.poly([(x0, -0.55, 2.3), (x0, 0.75, 2.05), (x0 + 0.23, 0.75, 2.05), (x0 + 0.23, -0.55, 2.3)], colour)
+        p.poly([(x0 + 0.23, -0.55, 2.295), (x0 + 0.23, 0.75, 2.045), (x0, 0.75, 2.045), (x0, -0.55, 2.295)], colour)
+    rng = random.Random(12)
+    bottles = [(0.85, 0.1, 0.08), (0.1, 0.5, 0.2), (0.95, 0.6, 0.05), (0.2, 0.3, 0.7), (0.9, 0.9, 0.92)]
+    for k in range(12):
+        x = -0.82 + k * 0.145
+        c = rng.choice(bottles)
+        p.rod((x, rng.uniform(0.0, 0.2), 1.03), (x, rng.uniform(0.0, 0.2), 1.28), 0.04, c, 6)
+    p.rod((-0.55, -0.2, 1.03), (-0.55, -0.2, 1.35), 0.14, (0.82, 0.68, 0.3), 10)  # the tea urn
+    p.ball((-0.55, -0.2, 1.4), 0.1, (0.82, 0.68, 0.3), 0.6)
+    return p
+
+
+def fruit_stall():
+    p = Piece("fruit_stall")
+    for x in (-1.0, 0.0, 1.0):
+        p.box(x - 0.46, x + 0.46, 0.0, 0.55, -0.35, 0.35, WOOD_DARK, 0.015, back=True)
+        p.box(x - 0.48, x + 0.48, 0.55, 0.7, -0.4, 0.45, WOOD, 0.015, back=True)
+    rng = random.Random(8)
+    for x, colour, r in ((-1.0, (0.95, 0.5, 0.04), 0.085), (0.0, (0.72, 0.07, 0.06), 0.075), (1.0, (0.42, 0.62, 0.1), 0.08)):
+        for row in range(4):
+            for col in range(5):
+                p.ball((x - 0.32 + col * 0.16 + rng.uniform(-0.02, 0.02), -0.25 + row * 0.19, 0.74 + rng.uniform(0, 0.03)), r, colour)
+        for col in range(4):
+            for row in range(2):
+                p.ball((x - 0.24 + col * 0.16, -0.14 + row * 0.19, 0.86), r, colour)
+    return p
+
+
+def cafe():
+    """Plastic chairs round a small table under an umbrella."""
+    p = Piece("cafe")
+    p.rod((0, 0, 0), (0, 0, 2.3), 0.025, ZINC, 6)
+    p.rod((0, 0, 0.68), (0, 0, 0.72), 0.42, CREAM, 12)
+    for k in range(10):
+        a0, a1 = k * math.tau / 10, (k + 1) * math.tau / 10
+        e0 = (math.cos(a0) * 1.15, math.sin(a0) * 1.15, 2.02)
+        e1 = (math.cos(a1) * 1.15, math.sin(a1) * 1.15, 2.02)
+        colour = GREEN if k % 2 else CREAM
+        p.poly([e0, e1, (0, 0, 2.4)], colour)
+        p.poly([(e1[0], e1[1], 2.015), (e0[0], e0[1], 2.015), (0, 0, 2.395)], colour)
+    for k, colour in enumerate((RED, CREAM, BLUE)):
+        a = k * math.tau / 3 + 0.4
+        cx, co = math.cos(a) * 0.78, math.sin(a) * 0.78
+        p.box(cx - 0.21, cx + 0.21, 0.42, 0.47, co - 0.21, co + 0.21, colour, 0.015, back=True)
+        for dx in (-0.18, 0.18):
+            for dy in (-0.18, 0.18):
+                p.box(cx + dx - 0.018, cx + dx + 0.018, 0.0, 0.42, co + dy - 0.018, co + dy + 0.018, colour, back=True)
+        bx, bo = cx + math.cos(a) * 0.2, co + math.sin(a) * 0.2
+        p.box(bx - 0.03 - abs(math.sin(a)) * 0.16, bx + 0.03 + abs(math.sin(a)) * 0.16, 0.47, 0.92,
+              bo - 0.03 - abs(math.cos(a)) * 0.16, bo + 0.03 + abs(math.cos(a)) * 0.16, colour, 0.015, back=True)
+    return p
+
+
+def bin_():
+    p = Piece("bin")
+    green = (0.06, 0.34, 0.2)
+    p.prism([(-0.5, 0.18), (0.5, 0.18), (0.62, 1.1), (-0.62, 1.1)], -0.42, 0.42, green, 0.04)
+    p.box(-0.66, 0.66, 1.1, 1.2, -0.47, 0.47, (0.05, 0.25, 0.15), 0.03, back=True)
+    for x in (-0.42, 0.42):
+        p.rod((x, -0.4, 0.12), (x, -0.3, 0.12), 0.12, TYRE, 8)
+        p.rod((x, 0.3, 0.12), (x, 0.4, 0.12), 0.12, TYRE, 8)
+    rng = random.Random(2)
+    for _ in range(6):
+        p.ball((rng.uniform(-0.9, 0.9), rng.uniform(0.35, 0.8), 0.09), rng.uniform(0.09, 0.17),
+               rng.choice([(0.08, 0.08, 0.09), (0.15, 0.3, 0.55), (0.82, 0.82, 0.8)]), 0.7)
+    return p
+
+
+def planter():
+    p = Piece("planter")
+    p.prism([(-0.42, 0.0), (0.42, 0.0), (0.52, 0.55), (-0.52, 0.55)], -0.45, 0.45, (0.64, 0.6, 0.52), 0.03)
+    rng = random.Random(6)
+    for _ in range(16):
+        p.ball((rng.uniform(-0.35, 0.35), rng.uniform(-0.3, 0.3), rng.uniform(0.65, 1.2)), rng.uniform(0.16, 0.3),
+               rng.choice([(0.12, 0.33, 0.1), (0.2, 0.42, 0.12), (0.08, 0.26, 0.09)]))
+    for _ in range(9):
+        p.ball((rng.uniform(-0.45, 0.45), rng.uniform(-0.4, 0.4), rng.uniform(0.85, 1.35)), 0.045, (0.88, 0.1, 0.35))
+    return p
+
+
+def billboard():
+    """A roadside board; the game writes the advertisement."""
+    p = Piece("billboard")
+    for x in (-1.7, 1.7):
+        p.box(x - 0.07, x + 0.07, 0.0, 4.4, -0.07, 0.07, IRON, 0.01, back=True)
+    p.box(-2.5, 2.5, 2.6, 4.6, 0.07, 0.17, (0.2, 0.2, 0.22), 0.02, back=True)
+    p.box(-2.38, 2.38, 2.72, 4.48, 0.17, 0.18, SIGN, back=True)
+    for x in (-1.6, 0.0, 1.6):
+        p.rod((x, 0.17, 4.6), (x, 0.6, 4.75), 0.02, IRON, 4)
+        p.box(x - 0.14, x + 0.14, 4.7, 4.78, 0.55, 0.72, IRON, back=True)
+    return p
+
+
+# MARK: the roofs
+
+def dish():
+    p = Piece("dish")
+    p.rod((0, 0, 0), (0, 0, 0.75), 0.025, IRON, 5)
+    centre = Vector((0.0, 0.1, 0.9))
+    face = Vector((0.0, 0.75, 0.66)).normalized()
+    side = Vector((1.0, 0.0, 0.0))
+    up = face.cross(side).normalized()
+    rim = [centre + (side * math.cos(k * math.tau / 12) + up * math.sin(k * math.tau / 12)) * 0.55 for k in range(12)]
+    back = centre - face * 0.16
+    for k in range(12):
+        a, b = rim[k], rim[(k + 1) % 12]
+        for tri, colour in (((a, b, back), (0.84, 0.85, 0.83)), ((b, a, back + face * 0.012), (0.7, 0.72, 0.71))):
+            p.poly([(v.x, v.y, v.z) for v in tri], colour)
+    tip = centre + face * 0.5
+    p.rod((rim[9].x, rim[9].y, rim[9].z), (tip.x, tip.y, tip.z), 0.012, IRON, 3)
+    p.ball((tip.x, tip.y, tip.z), 0.05, IRON)
+    return p
+
+
+def laundry():
+    p = Piece("laundry")
+    for x in (-1.6, 1.6):
+        p.rod((x, 0, 0), (x, 0, 1.9), 0.03, IRON, 5)
+    p.rod((-1.6, 0, 1.85), (1.6, 0, 1.85), 0.008, IRON, 3)
+    rng = random.Random(15)
+    x = -1.45
+    cloths = [(0.9, 0.9, 0.92), (0.2, 0.3, 0.6), (0.7, 0.15, 0.2), (0.85, 0.7, 0.3), (0.3, 0.55, 0.45), (0.12, 0.12, 0.15)]
+    while x < 1.2:
+        w, h = rng.uniform(0.28, 0.6), rng.uniform(0.45, 1.0)
+        c = rng.choice(cloths)
+        sway = rng.uniform(-0.08, 0.08)
+        p.poly([(x, sway, 1.83 - h), (x + w, sway, 1.83 - h), (x + w, 0, 1.84), (x, 0, 1.84)], c)
+        p.poly([(x + w, sway - 0.004, 1.83 - h), (x, sway - 0.004, 1.83 - h), (x, -0.004, 1.84), (x + w, -0.004, 1.84)], c)
+        x += w + 0.08
+    return p
+
+
+def stair_room():
+    """The room at the head of the stairs on a flat roof."""
+    p = Piece("stair_room")
+    p.box(-1.1, 1.1, 0.0, 2.3, -1.0, 1.0, (0.78, 0.68, 0.5), 0.02, back=True)
+    p.box(-1.2, 1.2, 2.3, 2.45, -1.1, 1.1, STONE, 0.02, back=True)
+    p.box(-0.45, 0.45, 0.0, 1.95, 1.0, 1.04, (0.2, 0.3, 0.4), 0.008, back=True)
+    p.box(0.6, 0.95, 1.2, 1.7, 1.0, 1.02, GLASS, material=1, back=True)
+    return p
+
+
+def manhole():
+    p = Piece("manhole")
+    for r, z, colour in ((0.42, 0.004, (0.2, 0.2, 0.2)), (0.34, 0.006, (0.12, 0.11, 0.1))):
+        p.poly([(math.cos(k * math.tau / 14) * r, math.sin(k * math.tau / 14) * r, z) for k in range(14)], colour)
+    for k in range(-2, 3):
+        p.poly([(-0.22, k * 0.1 - 0.015, 0.008), (0.22, k * 0.1 - 0.015, 0.008), (0.22, k * 0.1 + 0.015, 0.008), (-0.22, k * 0.1 + 0.015, 0.008)], (0.28, 0.27, 0.25))
+    return p
+
+
+def car_white():
+    return saloon("car_white")
+
+
+def car_silver():
+    return saloon("car_silver")
+
+
+def car_black():
+    return saloon("car_black")
+
+
+def car_red():
+    return saloon("car_red")
+
+
+def car_taxi():
+    return saloon("car_taxi")
+
+
+STREET = [car_white, car_silver, car_black, car_red, car_taxi, generator, pole, wires, flag, kiosk, fruit_stall,
+          cafe, bin_, planter, billboard, dish, laundry, stair_room, manhole]
+
+
 PIECES = [window, window_wood, window_arch, balcony, shanasheel, shop_open, shop_shutter, shop_glass,
-          door, cooler, ac, cornice, band, pilaster, tank]
+          door, cooler, ac, cornice, band, pilaster, tank] + STREET
 
 
 def build():
@@ -499,6 +846,29 @@ def preview(nodes, path):
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
     scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    # the second picture: everything that stands on the pavement and the roofs
+    for node in list(bpy.data.objects):
+        if node.type == 'MESH' and node.name not in nodes:
+            bpy.data.objects.remove(node, do_unlink=True)
+    for node in nodes.values():
+        node.hide_render = False
+    ground = Piece("ground")
+    ground.box(-16, 16, -0.2, 0.0, -14.0, 14.0, (0.42, 0.40, 0.37), back=True)
+    ground.finish([nodes["window"].data.materials[0]])
+    rows = [["car_white", "car_taxi", "car_black", "car_red", "car_silver"],
+            ["generator", "kiosk", "fruit_stall", "cafe", "bin", "planter", "manhole"],
+            ["pole", "flag", "billboard", "dish", "laundry", "stair_room"]]
+    for r, row in enumerate(rows):
+        for k, name in enumerate(row):
+            put(name, (k - (len(row) - 1) / 2) * 5.0, 0.0, 4.0 - r * 4.5)
+    put("wires", -16.0, 0.0, -5.0)
+    for node in nodes.values():
+        node.hide_render = True
+    eye.location = (-3.0, -25.0, 13.0)
+    eye.rotation_euler = (Vector((0.0, 0.0, 1.6)) - eye.location).to_track_quat('-Z', 'Y').to_euler()
+    camera.lens = 38
+    scene.render.filepath = path.replace(".png", "-street.png")
     bpy.ops.render.render(write_still=True)
     for node in list(bpy.data.objects):
         if node.name not in nodes:

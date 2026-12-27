@@ -106,7 +106,7 @@ def stage():
     floor.visible_shadow = False
     # the "1", slanted as if at speed, with a gold edge behind it
     outline = [(-0.95, 0.0), (0.45, 0.0), (0.45, 4.6), (-0.3, 4.6), (-1.65, 3.45), (-1.65, 2.45), (-0.95, 2.85)]
-    slanted = [(x + z * 0.2 + 0.15, z) for x, z in outline]
+    slanted = [(x + z * 0.2 - 0.6, z) for x, z in outline]
     slab("one", slanted, 0.35, plain("red", (0.45, 0.004, 0.008), 0.3, 0.3, (0.6, 0.004, 0.006), 0.7), y=4.2, bevel=0.05)
     slab("edge", [(x + 0.2, z) for x, z in slanted], 0.2, plain("gold", (0.8, 0.45, 0.05), 0.28, 1.0, (0.8, 0.42, 0.03), 0.35), y=4.65, bevel=0.03)
     # streaks of light behind
@@ -158,7 +158,7 @@ def main():
     car(args[0])
     stage()
     bpy.context.scene.cycles.samples = int(args[3]) if len(args) > 3 else 96
-    shoot(args[1], 1024, 1024, (3.3, -8.6, 1.9), (0.0, 0.0, 1.55), 58)
+    shoot(args[1], 1024, 1024, (3.2, -8.5, 2.0), (0.0, -0.35, 1.5), 64)
     shoot(args[2], 1280, 590, (5.4, -8.8, 1.7), (-0.1, 0.0, 1.2), 46)
 
 
