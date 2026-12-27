@@ -1,0 +1,117 @@
+/home/runner/work/FORMULA-RACING/FORMULA-RACING/tools/blender/kit.py:172: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+PIECE window triangles 382
+PIECE window_wood triangles 590
+PIECE window_arch triangles 499
+PIECE balcony triangles 744
+PIECE shanasheel triangles 1160
+PIECE shop_open triangles 832
+PIECE shop_shutter triangles 404
+PIECE shop_glass triangles 528
+PIECE door triangles 709
+PIECE cooler triangles 376
+PIECE ac triangles 412
+PIECE cornice triangles 172
+PIECE band triangles 42
+PIECE pilaster triangles 150
+PIECE tank triangles 288
+PIECE car_white triangles 812
+PIECE car_silver triangles 812
+PIECE car_black triangles 812
+PIECE car_red triangles 812
+PIECE car_taxi triangles 928
+PIECE generator triangles 668
+PIECE pole triangles 524
+PIECE wires triangles 1088
+PIECE flag triangles 136
+PIECE kiosk triangles 520
+PIECE fruit_stall triangles 1944
+PIECE cafe triangles 492
+PIECE bin triangles 320
+PIECE planter triangles 544
+PIECE billboard triangles 216
+PIECE dish triangles 68
+PIECE laundry triangles 60
+PIECE stair_room triangles 144
+PIECE manhole triangles 34
+INFO Draco is available, use library at /home/runner/blender/blender-5.2.6-linux-x64/lib/libbf_intern_draco_bridge.so
+INFO MeshOptimizer is available, use library at /home/runner/blender/blender-5.2.6-linux-x64/lib/libbf_intern_meshopt_bridge.so
+15:11:08 | INFO: Starting glTF 2.0 export
+15:11:08 | INFO: Extracting primitive: ac
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: balcony
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: band
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: billboard
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: bin
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: cafe
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: car_black
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: car_red
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: car_silver
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: car_taxi
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: car_white
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: cooler
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: cornice
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: dish
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: door
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: flag
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: fruit_stall
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: generator
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: kiosk
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: laundry
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: manhole
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: pilaster
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: planter
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: pole
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: shanasheel
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: shop_glass
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: shop_open
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: shop_shutter
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: stair_room
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: tank
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Extracting primitive: window
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: window_arch
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: window_wood
+15:11:08 | INFO: Primitives created: 2
+15:11:08 | INFO: Extracting primitive: wires
+15:11:08 | INFO: Primitives created: 1
+15:11:08 | INFO: Finished glTF 2.0 export in 0.09545207023620605 s
+/home/runner/work/FORMULA-RACING/FORMULA-RACING/tools/blender/kit.py:839: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+01:21.653  render           | Saved: '/home/runner/work/FORMULA-RACING/FORMULA-RACING/ci-out/kit.png'
+02:22.401  render           | Saved: '/home/runner/work/FORMULA-RACING/FORMULA-RACING/ci-out/kit-street.png'
+
+KIT written /home/runner/work/FORMULA-RACING/FORMULA-RACING/ci-out/kit.glb
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
