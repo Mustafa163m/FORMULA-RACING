@@ -1,0 +1,27 @@
+{
+ "task_id": "msg-20261227-022610",
+ "task_hash": "64af3a583bb1e884",
+ "title": "PROJECT: FORMULA 1 – BAGHDAD RACING  أنشئ لعبة سباقات احتراف",
+ "status": "waiting_quota",
+ "reason": "every approved free model is used up or unavailable for now. ",
+ "runs": 1,
+ "rounds": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "cost_usd": 0.0,
+ "plan": [],
+ "notes": [],
+ "last_actions": [],
+ "last_check": "",
+ "checks_ok": null,
+ "checks_ran": [],
+ "mock_position": 0,
+ "summary": "",
+ "files_changed": [],
+ "pr_url": "",
+ "updated_at": "2026-12-27T02:31:36+00:00",
+ "new_notes": [],
+ "run_id": "52044700030"
+}
