@@ -5,16 +5,22 @@ extends Node
 
 const FOLDER := "user://Music"
 const KINDS := ["mp3", "ogg", "wav"]
+## The iPhone build carries a small native helper (tools/ios/music_bridge.mm):
+## it shows the file picker and turns m4a and the like into WAV.
+const BRIDGE := "user://music_bridge/"
 
 signal changed
+## The native helper finished: how many songs arrived, and how many could not.
+signal arrived(added: int, failed: int)
 
 var tracks: PackedStringArray = []
 var index := 0
 var playing := false
 var volume := 0.8
-var in_race := false
+var in_race := true
 var shuffle := false
 var _player := AudioStreamPlayer.new()
+var _wait := 0.0
 
 func _ready() -> void:
 	# songs step back while somebody is talking
@@ -33,8 +39,35 @@ func _ready() -> void:
 	# the Files app hides an app's folder while it is empty
 	var note := FileAccess.open(FOLDER + "/ضع أغانيك هنا.txt", FileAccess.WRITE)
 	if note:
-		note.store_string("حط أغانيك (mp3 أو ogg أو wav) بهذا المجلد، وبعدين اضغط «تحديث» باللعبة.\n")
+		note.store_string("حط أغانيك (mp3 أو m4a أو wav) بهذا المجلد، وبعدين اضغط «تحديث» باللعبة.\n")
 	scan()
+	convert_songs()
+
+## Asks the helper to make songs of other formats playable.
+func convert_songs() -> void:
+	_ask("convert")
+
+func _ask(request: String) -> void:
+	if FileAccess.file_exists(BRIDGE + "ready"):
+		var file := FileAccess.open(BRIDGE + request, FileAccess.WRITE)
+		if file:
+			file.store_string("1")
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	_wait = 0.5
+	if not FileAccess.file_exists(BRIDGE + "done"):
+		return
+	var words := FileAccess.get_file_as_string(BRIDGE + "done").split(" ")
+	DirAccess.remove_absolute(BRIDGE + "done")
+	var was_empty := tracks.is_empty()
+	scan()
+	var added := int(words[0]) if words.size() > 0 else 0
+	if was_empty and added > 0 and not playing:
+		play(0)
+	arrived.emit(added, int(words[1]) if words.size() > 1 else 0)
 
 func scan() -> void:
 	var current := title() if tracks.size() > 0 else ""
@@ -50,30 +83,12 @@ func scan() -> void:
 			index = k
 	changed.emit()
 
-## Can the game show the system's own file picker on this device?
+## Is the native picker part of this build?
 static func has_picker() -> bool:
-	return DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
+	return FileAccess.file_exists(BRIDGE + "ready")
 
 func pick() -> void:
-	DisplayServer.file_dialog_show("أضف أغاني", "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILES,
-		PackedStringArray(["*.mp3,*.ogg,*.wav;Audio;audio/*"]), _picked)
-
-func _picked(ok: bool, paths: PackedStringArray, _filter: int) -> void:
-	if not ok:
-		return
-	var number := tracks.size()
-	for path in paths:
-		var bytes := FileAccess.get_file_as_bytes(path)
-		if bytes.is_empty():
-			continue
-		var name := path.get_file()
-		if not name.get_extension().to_lower() in KINDS:
-			number += 1
-			name = "song %d.mp3" % number
-		var copy := FileAccess.open(FOLDER.path_join(name), FileAccess.WRITE)
-		if copy:
-			copy.store_buffer(bytes)
-	scan()
+	_ask("pick")
 
 func title() -> String:
 	return "" if tracks.is_empty() else tracks[index % tracks.size()].get_file().get_basename()

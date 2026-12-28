@@ -23,6 +23,8 @@ var _gas_down := 0.0 # how far each drawn pedal has travelled, 0 to 1
 var _brake_down := 0.0
 var _rpm_shown := 4000.0
 var _wheel_turn := 0.0
+var _heat := 0.0
+var _ripples: Array = [] # [where, age] of fresh touches
 
 var circuit_name := ""
 var finishing := false # the flag has fallen: only the finish banner is shown
@@ -135,6 +137,7 @@ func _down(finger: int, at: Vector2) -> void:
 				camera_pressed.emit()
 			return
 	_fingers[finger] = {"origin": at, "at": at, "steering": at.x < size.x * 0.45}
+	_ripples.append([at, 0.0])
 	_read()
 
 func _read() -> void:
@@ -167,7 +170,8 @@ func build_map() -> void:
 	_map_scale = minf(182.0 / maxf(hi.x - lo.x, 1.0), 136.0 / maxf(hi.y - lo.y, 1.0))
 	_map_origin = (lo + hi) / 2.0
 	_map.clear()
-	for p in race.track.pos:
+	for i in range(0, race.track.pos.size(), maxi(1, race.track.pos.size() / 360)):
+		var p := race.track.pos[i]
 		_map.append((Vector2(p.x, p.z) - _map_origin) * _map_scale)
 	_map.append(_map[0])
 
@@ -177,9 +181,16 @@ func _process(delta: float) -> void:
 		_gas_down = move_toward(_gas_down, 1.0 if throttle else 0.0, delta * 12.0)
 		_brake_down = move_toward(_brake_down, 1.0 if brake else 0.0, delta * 12.0)
 		_wheel_turn = lerpf(_wheel_turn, steer, clampf(delta * 18.0, 0.0, 1.0))
+		for ripple: Array in _ripples:
+			ripple[1] += delta
+		_ripples = _ripples.filter(func(r: Array) -> bool: return r[1] < 0.45)
 		if race != null and race.player != null:
 			_rpm_shown = lerpf(_rpm_shown, race.player.rpm, clampf(delta * 20.0, 0.0, 1.0))
 			_follow_race(delta)
+			var car := race.player
+			# the brake discs glow when braking hard from speed, and cool again
+			var heating := 1.0 if brake and absf(car.speed) > 25.0 else 0.0
+			_heat = move_toward(_heat, heating, delta * (1.1 if heating > 0.0 else 0.35))
 		queue_redraw()
 
 func _text(at: Vector2, text: String, size_px: int, color := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT, width := 400.0) -> void:
@@ -516,6 +527,7 @@ func _dial(car: Car) -> void:
 	var window := _rounded(Rect2(c.x - 21, c.y - 43, 42, 40), 7.0)
 	_shaded(window, Color(0.12, 0.13, 0.17), Color(0.02, 0.02, 0.04))
 	_outline(window, Color(1.0, 0.82, 0.2, 0.75), 1.5)
+	_text(Vector2(c.x, c.y - 42), "أوتوماتيك", 10, Color(0.45, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 70.0)
 	_text(Vector2(c.x, c.y - 10), gear_text, 36, Color(1.0, 0.85, 0.2), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 	# speed
 	_text(Vector2(c.x, c.y + 36), "%d" % int(absf(car.speed) * 3.6), 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0)
@@ -666,9 +678,6 @@ func _wheel(at: Vector2) -> void:
 			var y := -58.0 + k * 9.5
 			var x := side * (101.0 + 5.0 * sin(k * 0.55))
 			draw_line(Vector2(x - 3, y), Vector2(x + 3, y + 4), Color(0.95, 0.75, 0.15, 0.85), 1.4, true)
-		# shift paddle behind the grip
-		draw_colored_polygon(_rounded(Rect2(side * 58 - 14, -62, 28, 13), 5.0), STEEL.darkened(0.3))
-		_text(Vector2(side * 58, -52), "+" if side > 0 else "−", 11, Color.BLACK, HORIZONTAL_ALIGNMENT_CENTER, 24.0)
 	# carbon body
 	var body := PackedVector2Array([Vector2(-72, -48), Vector2(-34, -54), Vector2(34, -54), Vector2(72, -48), Vector2(82, -20),
 		Vector2(78, 26), Vector2(52, 52), Vector2(24, 46), Vector2(-24, 46), Vector2(-52, 52), Vector2(-78, 26), Vector2(-82, -20)])
@@ -722,7 +731,25 @@ func _controls() -> void:
 	var stop: Vector2 = areas.brake[0]
 	_pedal(Rect2(gas.x - 58, gas.y - 108, 116, 218), _gas_down, Color(0.08, 0.66, 0.3), "بنزين", false)
 	_pedal(Rect2(stop.x - 68, stop.y - 62, 136, 142), _brake_down, Color(0.86, 0.14, 0.1), "بريك", true)
+	# arrows run up beside the throttle while it is held
+	if _gas_down > 0.05:
+		for k in 4:
+			var rise := fposmod(_age * 1.6 + k * 0.25, 1.0)
+			var tip := Vector2(gas.x + 76, gas.y + 90 - rise * 180.0)
+			draw_polyline(PackedVector2Array([tip + Vector2(-10, 8), tip, tip + Vector2(10, 8)]),
+				Color(0.25, 1.0, 0.5, _gas_down * sin(rise * PI)), 4.0, true)
+	# the brake disc behind the pedal
+	if _heat > 0.02:
+		var disc := stop + Vector2(0, -98)
+		for ring in 3:
+			draw_circle(disc, 30.0 - ring * 7.0, Color(1.0, 0.25 + ring * 0.22, 0.02 + ring * 0.05, _heat * (0.28 + ring * 0.2)))
+		draw_arc(disc, 24.0, 0, TAU, 32, Color(1.0, 0.75, 0.3, _heat), 2.0, true)
+		for k in 8:
+			draw_circle(disc + Vector2.from_angle(k * TAU / 8.0 + _age * 9.0) * 17.0, 2.2, Color(0.08, 0.03, 0.02, _heat))
 	_wheel(Vector2(178, size.y - 112))
+	for ripple: Array in _ripples:
+		var grow: float = ripple[1] / 0.45
+		draw_arc(ripple[0], 16.0 + grow * 52.0, 0, TAU, 40, Color(1, 1, 1, (1.0 - grow) * 0.55), 3.0, true)
 	# where the steering thumb started and where it is now
 	for f: Dictionary in _fingers.values():
 		if f.steering:

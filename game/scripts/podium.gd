@@ -120,7 +120,7 @@ func _fill(order: Array[Car], title: String) -> void:
 			person.visible = false
 			add_child(person)
 			_people[k] = person
-		_plates[k] = _words(car.driver, Vector3(x, h + 2.25, 0.1), 0.0013, metals[k].lightened(0.25))
+		_plates[k] = _words(car.driver, Vector3(x, h + 2.02, 0.1), 0.0013, metals[k].lightened(0.25))
 		(_plates[k] as Label3D).billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		(_plates[k] as Label3D).visible = false
 		await get_tree().process_frame

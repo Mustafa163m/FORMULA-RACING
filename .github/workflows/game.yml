@@ -3,7 +3,7 @@ name: Build game IPA
 on:
   push:
     branches: [godot-game]
-    paths: ["game/**", "tools/assets/**", "tools/blender/**", ".github/workflows/game.yml"]
+    paths: ["game/**", "tools/assets/**", "tools/blender/**", "tools/ios/**", ".github/workflows/game.yml"]
   workflow_dispatch:
 
 permissions:
@@ -151,6 +151,12 @@ jobs:
           unzip -q -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d "$T"
           rm /tmp/templates.tpz
           echo "G=/tmp/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Build the song picker
+        run: |
+          mkdir -p build/native
+          xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -fobjc-arc -O2 -Wall \
+            -c tools/ios/music_bridge.mm -o build/native/music_bridge.o
+          xcrun -sdk iphoneos libtool -static -o build/native/libmusicbridge.a build/native/music_bridge.o
       - name: Export Xcode project
         run: |
           sed -i '' "s/application\/version=\"1\"/application\/version=\"${{ github.run_number }}\"/" game/export_presets.cfg
@@ -163,11 +169,14 @@ jobs:
           set -o pipefail
           xcodebuild -project build/ios/Formula1.xcodeproj -scheme Formula1 -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/derived \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build/xcode.log 2>&1 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            OTHER_LDFLAGS="\$(inherited) -force_load $PWD/build/native/libmusicbridge.a -framework AVFoundation -framework UniformTypeIdentifiers" \
+            build > build/xcode.log 2>&1 \
             || { grep -E "error|warning: .*sign" build/xcode.log | head -60; tail -40 build/xcode.log; exit 1; }
       - name: Package IPA
         run: |
           APP=$(ls -d build/derived/Build/Products/Release-iphoneos/*.app | head -1)
+          grep -qa "music_bridge/ready" "$APP/$(basename "$APP" .app)" || { echo "the song picker is missing from the app"; exit 1; }
           /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 27.0" "$APP/Info.plist"
           # Lets the player open the game's log from the Files app.
           for key in UIFileSharingEnabled LSSupportsOpeningDocumentsInPlace; do

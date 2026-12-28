@@ -119,3 +119,46 @@ static func icon(on: CanvasItem, name: String, c: Vector2, color: Color) -> void
 			for k in 8:
 				var dir := Vector2.from_angle(k * TAU / 8.0)
 				on.draw_line(c + dir * 8.0, c + dir * 12.5, color, 4.0, true)
+		"loop":
+			on.draw_arc(c, 8.0, 0.5, TAU - 0.5, 24, color, 3.0, true)
+			var tip := c + Vector2.from_angle(TAU - 0.5) * 8.0
+			on.draw_colored_polygon(PackedVector2Array([tip + Vector2(6, -2), tip + Vector2(-5, -3), tip + Vector2(1, 6)]), color)
+		"disc":
+			on.draw_arc(c, 10.0, 0, TAU, 28, color, 2.0, true)
+			on.draw_circle(c, 3.5, color)
+			for k in 6:
+				on.draw_circle(c + Vector2.from_angle(k * TAU / 6.0) * 6.5, 1.3, color)
+			on.draw_arc(c, 12.5, -0.9, 0.9, 12, RED, 4.0, true)
+		"tyre":
+			on.draw_arc(c, 9.0, 0, TAU, 28, color, 5.0, true)
+			on.draw_circle(c, 2.5, color)
+		"screen":
+			on.draw_rect(Rect2(c.x - 12, c.y - 9, 24, 16), color, false, 2.0)
+			on.draw_line(c + Vector2(-6, 11), c + Vector2(6, 11), color, 3.0)
+			on.draw_line(c + Vector2(-7, 2), c + Vector2(1, -5), Color(color, 0.7), 2.0, true)
+		"dial":
+			on.draw_arc(c + Vector2(0, 3), 11.0, PI, TAU, 20, color, 2.5, true)
+			on.draw_line(c + Vector2(0, 3), c + Vector2(6, -5), RED, 2.5, true)
+			on.draw_circle(c + Vector2(0, 3), 2.5, color)
+		"wheel":
+			on.draw_arc(c, 10.0, 0, TAU, 28, color, 2.5, true)
+			for a: float in [0.0, PI, PI / 2.0]:
+				on.draw_line(c, c + Vector2.from_angle(a) * 9.0, color, 2.5, true)
+		"camera":
+			on.draw_rect(Rect2(c.x - 12, c.y - 6, 17, 13), color)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(5, 0), c + Vector2(12, -7), c + Vector2(12, 8)]), color)
+		"speaker", "mic":
+			if name == "speaker":
+				on.draw_colored_polygon(PackedVector2Array([c + Vector2(-11, -4), c + Vector2(-6, -4), c + Vector2(0, -10), c + Vector2(0, 10), c + Vector2(-6, 4), c + Vector2(-11, 4)]), color)
+				on.draw_arc(c, 6.0, -0.9, 0.9, 10, color, 2.0, true)
+				on.draw_arc(c, 11.0, -0.9, 0.9, 14, color, 2.0, true)
+			else:
+				on.draw_rect(Rect2(c.x - 4, c.y - 11, 8, 14), color)
+				on.draw_arc(c + Vector2(0, 0), 8.0, 0.0, PI, 16, color, 2.0, true)
+				on.draw_line(c + Vector2(0, 8), c + Vector2(0, 12), color, 2.0)
+				on.draw_line(c + Vector2(-5, 12), c + Vector2(5, 12), color, 2.0)
+		"buzz":
+			on.draw_rect(Rect2(c.x - 6, c.y - 11, 12, 22), color, false, 2.0)
+			for side: float in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(side * 10, -6), c + Vector2(side * 10, 6), color, 2.0)
+				on.draw_line(c + Vector2(side * 14, -3), c + Vector2(side * 14, 3), color, 2.0)

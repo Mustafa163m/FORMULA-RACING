@@ -53,9 +53,9 @@ static func road(circuit: Dictionary) -> Material:
 	m.set_shader_parameter("half_width", circuit.get("half_width", Track.HALF_WIDTH))
 	return m
 
-static func build(track: Track, circuit: Dictionary) -> void:
+static func build(track: Track, circuit: Dictionary, progress := Callable()) -> void:
 	if circuit.get("city", false):
-		await City.build(track, circuit)
+		await City.build(track, circuit, progress)
 		_start(track, flat(Color(0.92, 0.92, 0.9), 0.55), circuit.banner)
 		return
 	var n := track.count

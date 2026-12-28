@@ -41,3 +41,9 @@ static func load_all(tree: SceneTree, paths: PackedStringArray, progress := Call
 			progress.call(float(done) / maxi(total, 1))
 		if done < total:
 			await tree.process_frame
+
+## Lets go of what was kept from a folder, so that its memory comes back.
+static func release(folder: String) -> void:
+	for path: String in _kept.keys():
+		if path.begins_with(folder):
+			_kept.erase(path)

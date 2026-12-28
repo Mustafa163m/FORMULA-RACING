@@ -39,7 +39,14 @@ var traction_assist := true
 var graphics := 2
 var fps_cap := 60
 var steering := 1
+var haptics := true
+var records: Dictionary = {} # circuit id -> fastest lap ever driven
+var _new_record := 0.0
+var _buzz_wait := 0.0
+var _percent: Label
 var music := Music.new()
+var _music_screen: Control
+var _music_note := ""
 var voice_level := 0
 var effects_level := 0
 var music_level := 0
@@ -82,6 +89,7 @@ func _ready() -> void:
 	camera.current = true
 	add_child(sound)
 	add_child(music)
+	music.arrived.connect(_songs_arrived)
 	add_child(layer)
 	layer.add_child(hud)
 	hud.font = font
@@ -103,7 +111,7 @@ func _boot() -> void:
 	_show_loading("جاري تشغيل اللعبة…")
 	await get_tree().process_frame
 	var files := PackedStringArray()
-	for folder: String in ["res://assets/people", "res://assets/audio", "res://assets/sfx", "res://assets/voice", "res://assets/textures", "res://assets/props"]:
+	for folder: String in ["res://assets/audio", "res://assets/sfx", "res://assets/voice"]:
 		files.append_array(Assets.list(folder))
 	files.append("res://assets/car.glb")
 	await Assets.load_all(get_tree(), files, func(part: float): _progress(part * 0.85))
@@ -151,16 +159,39 @@ func _show_loading(message: String) -> void:
 	_bar.custom_minimum_size = Vector2(520, 12)
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(_bar)
+	_percent = _label("0%", 18, MenuStyle.GOLD)
+	column.add_child(_percent)
+	var tips: Array[String] = ["اضغط البريك قبل المنعطف مو بنصه", "الرصيف الأصفر والأسود يزحّلك إذا دخلت عليه بقوة",
+		"تگدر تسحب إبهامك بين البنزين والبريك بدون ما ترفعه", "طوّر البريك بالكراج قبل حلبات الشوارع",
+		"اللفة الحقيقية بالأعظمية حوالي 17 كيلومتر", "اضغط زر الكاميرا وسوق من داخل السيارة"]
+	column.add_child(_label(tips.pick_random(), 16, Color(0.75, 0.82, 0.95)))
+	var tyre := Control.new()
+	tyre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tyre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tyre.draw.connect(func():
+		var c := Vector2(tyre.size.x - 70.0, tyre.size.y - 64.0)
+		var spin := Time.get_ticks_msec() * 0.008
+		tyre.draw_circle(c, 30.0, Color(0.02, 0.02, 0.025))
+		tyre.draw_arc(c, 22.0, 0.0, TAU, 32, MenuStyle.RED, 3.0, true)
+		for k in 5:
+			tyre.draw_line(c, c + Vector2.from_angle(spin + k * TAU / 5.0) * 18.0, Color(0.85, 0.87, 0.92), 3.5, true)
+		tyre.draw_circle(c, 5.0, Color.WHITE))
+	_loading.add_child(tyre)
+	if _shots == "":
+		tyre.ready.connect(func():
+			tyre.create_tween().set_loops().tween_callback(tyre.queue_redraw).set_delay(0.033))
 
 func _progress(part: float) -> void:
 	if _bar:
 		_bar.value = part
+		_percent.text = "%d%%" % int(clampf(part, 0.0, 1.0) * 100.0)
 
 func _hide_loading() -> void:
 	if _loading:
 		var old := _loading
 		_loading = null
 		_bar = null
+		_percent = null
 		if _shots != "" or not _booted:
 			old.queue_free()
 		else:
@@ -242,9 +273,8 @@ func _enter_garage() -> void:
 	sound.silence_world()
 	music.racing(false)
 	_light_garage()
-	if _race_root:
-		_race_root.visible = false
 	_drop_podium()
+	_free_circuit()
 	rain = null
 	hud.race = null
 	var key := "%d %s" % [career.livery, career.team_name]
@@ -263,6 +293,29 @@ func _enter_garage() -> void:
 	world = _garage_root
 	shot_view = "hub"
 
+## A phone cannot hold a district of Baghdad and the garage at the same time:
+## everything that belongs to the circuit goes, down to its pictures.
+func _free_circuit() -> void:
+	if _race_root == null:
+		return
+	sound.attach_rivals([] as Array[Car])
+	_race_root.free()
+	_race_root = null
+	_race_key = ""
+	race = null
+	track = null
+	_skies.clear()
+	for folder: String in ["res://assets/textures", "res://assets/props"]:
+		Assets.release(folder)
+
+func _free_garage() -> void:
+	if _garage_root == null:
+		return
+	_garage_root.free()
+	_garage_root = null
+	garage = null
+	_garage_key = ""
+
 func _drop_podium() -> void:
 	if podium:
 		podium.queue_free()
@@ -278,8 +331,7 @@ func _enter_circuit() -> void:
 	sound.silence_world()
 	music.racing(true)
 	_drop_podium()
-	if _garage_root:
-		_garage_root.visible = false
+	_free_garage()
 	var key := "%s %d" % [circuit.id, career.livery]
 	if key == _race_key:
 		_light_circuit()
@@ -291,11 +343,15 @@ func _enter_circuit() -> void:
 		for car in race.cars:
 			car.visible = true
 	else:
-		if _race_root:
-			_race_root.free()
-			_race_root = null
-			_race_key = ""
+		_free_circuit()
+		# the old place is really gone before the new one is read
+		await get_tree().process_frame
 		var files := PackedStringArray([_sky_file()])
+		for surface: String in ["asphalt_02", "gravel_floor", "concrete_wall_008", circuit.get("ground", "aerial_grass_rock")]:
+			for kind: String in ["diff", "nor_gl", "rough"]:
+				var file := "res://assets/textures/%s_%s.jpg" % [surface, kind]
+				if ResourceLoader.exists(file) and not files.has(file):
+					files.append(file)
 		await Assets.load_all(get_tree(), files, func(part: float): _progress(part * 0.2))
 		_light_circuit()
 		_race_root = Node3D.new()
@@ -308,7 +364,7 @@ func _enter_circuit() -> void:
 		track.build_line(Circuits.points(circuit))
 		_progress(0.3)
 		await get_tree().process_frame
-		await Scenery.build(track, circuit)
+		await Scenery.build(track, circuit, func(part: float): _progress(0.3 + part * 0.55))
 		_progress(0.85)
 		var cars := Node3D.new()
 		_race_root.add_child(cars)
@@ -400,7 +456,7 @@ func _panel(side := 0, back := Callable()) -> VBoxContainer:
 		if back.is_valid():
 			holder.offset_left = 76.0
 	elif side == 2:
-		holder.anchor_top = 0.6
+		holder.anchor_top = 0.5
 	menu.add_child(holder)
 	# smoked glass behind the words so they read over any scene
 	var glass := PanelContainer.new()
@@ -560,6 +616,37 @@ func _show_quick() -> void:
 		grid.add_child(_circuit_card(entry, false, Vector2(262, 196)))
 	column.add_child(grid)
 
+## The shape of a circuit with a light running round it.
+func _route(entry: Dictionary, size: Vector2) -> Control:
+	var map := Control.new()
+	map.custom_minimum_size = size
+	var points := Circuits.points(entry)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p: Vector2 in points:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var scale := minf((size.x - 24.0) / maxf(hi.x - lo.x, 1.0), (size.y - 24.0) / maxf(hi.y - lo.y, 1.0))
+	var line := PackedVector2Array()
+	for p: Vector2 in points:
+		line.append((p - (lo + hi) / 2.0) * scale + size / 2.0)
+	line.append(line[0])
+	var lengths := PackedFloat32Array([0.0])
+	for k in range(1, line.size()):
+		lengths.append(lengths[k - 1] + line[k].distance_to(line[k - 1]))
+	map.draw.connect(func():
+		map.draw_polyline(line, Color(0, 0, 0, 0.8), 9.0, true)
+		map.draw_polyline(line, MenuStyle.CYAN, 3.5, true)
+		var along := fposmod(Time.get_ticks_msec() * 0.00012, 1.0) * lengths[lengths.size() - 1]
+		var k := clampi(lengths.bsearch(along), 1, line.size() - 1)
+		var here := line[k - 1].lerp(line[k], (along - lengths[k - 1]) / maxf(lengths[k] - lengths[k - 1], 0.001))
+		map.draw_circle(here, 9.0, Color(MenuStyle.GOLD, 0.35))
+		map.draw_circle(here, 4.5, MenuStyle.GOLD))
+	if _shots == "":
+		map.ready.connect(func():
+			map.create_tween().set_loops().tween_callback(map.queue_redraw).set_delay(0.033))
+	return map
+
 ## A circuit you can press: its shape drawn, its name and its length.
 func _circuit_card(entry: Dictionary, career_race: bool, size: Vector2) -> Button:
 	var points := Circuits.points(entry)
@@ -577,6 +664,8 @@ func _circuit_card(entry: Dictionary, career_race: bool, size: Vector2) -> Butto
 	var city: bool = entry.get("city", false)
 	var accent := MenuStyle.RED if city else MenuStyle.CYAN
 	var length := "%.1f كم" % (_lap_length(entry) / 1000.0)
+	if records.has(entry.id):
+		length += "  •  أسرع لفة %s" % Hud.clock(float(records[entry.id]))
 	var b := MenuStyle.blank(func(on: Button):
 		var held := on.get_draw_mode() == BaseButton.DRAW_PRESSED
 		var shape := MenuStyle.plate(Rect2(Vector2.ZERO, on.size), 0.0, 18.0)
@@ -632,8 +721,10 @@ func _show_garage() -> void:
 		_show_garage())
 
 ## One row of the settings: its name, and a switch, a level or a choice.
-func _setting(column: VBoxContainer, title: String, kind: String, value: Variant, change: Callable) -> void:
-	var b := MenuStyle.blank(func(on: Button): _paint_setting(on, title, kind, value))
+func _setting(column: VBoxContainer, symbol: String, title: String, kind: String, value: Variant, change: Callable) -> void:
+	var b := MenuStyle.blank(func(on: Button):
+		_paint_setting(on, title, kind, value)
+		MenuStyle.icon(on, symbol, Vector2(on.size.x - 38.0, on.size.y / 2.0), MenuStyle.CYAN))
 	b.custom_minimum_size = Vector2(372, 58)
 	b.pressed.connect(func():
 		sound.tap()
@@ -651,7 +742,7 @@ func _paint_setting(on: Button, title: String, kind: String, value: Variant) -> 
 	MenuStyle.shaded(on, shape, Color(0.19, 0.23, 0.34) if held else Color(0.11, 0.14, 0.22), Color(0.035, 0.045, 0.085))
 	MenuStyle.outline(on, shape, Color(1, 1, 1, 0.14), 1.2)
 	on.draw_rect(Rect2(on.size.x - 14, 10, 4, on.size.y - 20), MenuStyle.RED)
-	MenuStyle.write(on, font, Vector2(on.size.x - 214, 36), title, 19, Color.WHITE, 192.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	MenuStyle.write(on, font, Vector2(on.size.x - 234, 36), title, 19, Color.WHITE, 176.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	match kind:
 		"switch":
 			var yes: bool = value
@@ -688,17 +779,20 @@ func _show_settings() -> void:
 		card.add_child(_label(heading, 20, MenuStyle.CYAN))
 		grid.add_child(card)
 		cards.append(card)
-	_setting(cards[2], "الصعوبة", "choice", LEVELS[difficulty], func(): difficulty = (difficulty + 1) % 3)
-	_setting(cards[2], "اللفات", "choice", laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
-	_setting(cards[2], "مساعد الفرامل", "switch", brake_assist, func(): brake_assist = not brake_assist)
-	_setting(cards[2], "مساعد الجر", "switch", traction_assist, func(): traction_assist = not traction_assist)
-	_setting(cards[1], "الرسوم", "choice", GRAPHICS[graphics], func(): graphics = (graphics + 1) % 3)
-	_setting(cards[1], "إطارات بالثانية", "choice", fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
-	_setting(cards[1], "حساسية المقود", "choice", ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
-	_setting(cards[1], "اهتزاز الكاميرا", "switch", camera_shake, func(): camera_shake = not camera_shake)
-	_setting(cards[0], "المؤثرات", "level", LOUDNESS[effects_level], func(): effects_level = (effects_level + 1) % 4)
-	_setting(cards[0], "صوت الشخصيات", "level", LOUDNESS[voice_level], func(): voice_level = (voice_level + 1) % 4)
-	_setting(cards[0], "صوت الأغاني", "level", LOUDNESS[music_level], func(): music_level = (music_level + 1) % 4)
+	_setting(cards[2], "flag", "الصعوبة", "choice", LEVELS[difficulty], func(): difficulty = (difficulty + 1) % 3)
+	_setting(cards[2], "loop", "اللفات", "choice", laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
+	_setting(cards[2], "disc", "مساعد الفرامل", "switch", brake_assist, func(): brake_assist = not brake_assist)
+	_setting(cards[2], "tyre", "مساعد الجر", "switch", traction_assist, func(): traction_assist = not traction_assist)
+	_setting(cards[2], "buzz", "اهتزاز اللمس", "switch", haptics, func():
+		haptics = not haptics
+		_buzz(60, 0.7))
+	_setting(cards[1], "screen", "الرسوم", "choice", GRAPHICS[graphics], func(): graphics = (graphics + 1) % 3)
+	_setting(cards[1], "dial", "إطارات بالثانية", "choice", fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
+	_setting(cards[1], "wheel", "حساسية المقود", "choice", ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
+	_setting(cards[1], "camera", "اهتزاز الكاميرا", "switch", camera_shake, func(): camera_shake = not camera_shake)
+	_setting(cards[0], "speaker", "المؤثرات", "level", LOUDNESS[effects_level], func(): effects_level = (effects_level + 1) % 4)
+	_setting(cards[0], "mic", "صوت الشخصيات", "level", LOUDNESS[voice_level], func(): voice_level = (voice_level + 1) % 4)
+	_setting(cards[0], "music", "صوت الأغاني", "level", LOUDNESS[music_level], func(): music_level = (music_level + 1) % 4)
 	var pixels := get_window().size
 	column.add_child(_label("دقة الرسم: %d × %d" % [maxi(pixels.x, pixels.y), mini(pixels.x, pixels.y)], 15, Color(0.75, 0.8, 0.9)))
 	column.add_child(_label("Maps © OpenStreetMap contributors (ODbL) • Buildings: Microsoft / Overture Maps", 12, Color(0.55, 0.6, 0.66)))
@@ -742,19 +836,26 @@ func _show_music() -> void:
 	var column := _panel(1, _show_hub)
 	column.add_child(_label("الأغاني", 34))
 	if music.tracks.is_empty():
-		var help := _label("ماكو أغاني بعد.\nافتح تطبيق «الملفات» ← على الآيفون ← Formula 1 ← Music\nوخلي أغانيك هناك (mp3 أو ogg أو wav) وبعدين اضغط «تحديث».", 19)
+		var help := _label("ماكو أغاني بعد.\nاضغط «أضف أغاني» واختار من ملفات الآيفون (mp3 أو m4a وغيرها).\nأغاني Apple Music المشتراكية محمية وما تنقرأ.", 19)
 		column.add_child(help)
-	else:
-		column.add_child(_label(("الآن:  " if music.playing else "متوقف:  ") + music.title(), 22, Color(0.4, 0.85, 1.0)))
+	_music_screen = column
+	column.add_child(_deck())
+	if _music_note != "":
+		column.add_child(_label(_music_note, 17, Color(0.45, 1.0, 0.65)))
+		_music_note = ""
+	if not music.tracks.is_empty():
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(720, 170)
+		scroll.custom_minimum_size = Vector2(720, 130)
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(list)
 		for k in music.tracks.size():
-			list.add_child(_button(music.tracks[k].get_file().get_basename(), func():
+			var song := _button(music.tracks[k].get_file().get_basename(), func():
 				music.play(k)
-				_show_music(), k == music.index and music.playing, 700.0))
+				_show_music(), k == music.index and music.playing, 700.0)
+			# let a finger drag the list through its buttons
+			song.mouse_filter = Control.MOUSE_FILTER_PASS
+			list.add_child(song)
 		column.add_child(scroll)
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -776,6 +877,7 @@ func _show_music() -> void:
 	if Music.has_picker():
 		options.add_child(_button("أضف أغاني", func(): music.pick(), true, 200.0))
 	options.add_child(_button("تحديث", func():
+		music.convert_songs()
 		music.scan()
 		_show_music(), false, 150.0))
 	options.add_child(_button("عشوائي: " + ("نعم" if music.shuffle else "لا"), func():
@@ -786,6 +888,47 @@ func _show_music() -> void:
 		_save_settings()
 		_show_music(), false, 180.0))
 	column.add_child(options)
+
+## A turning record with level bars, and what is on it.
+func _deck() -> Control:
+	var deck := Control.new()
+	deck.custom_minimum_size = Vector2(720, 90)
+	deck.draw.connect(func():
+		var t := Time.get_ticks_msec() * 0.001
+		var shape := MenuStyle.plate(Rect2(Vector2.ZERO, deck.size), 12.0, 10.0)
+		MenuStyle.shaded(deck, shape, Color(0.13, 0.17, 0.3, 0.96), Color(0.015, 0.02, 0.05, 0.97))
+		MenuStyle.outline(deck, shape, Color(MenuStyle.CYAN, 0.55), 1.6)
+		var c := Vector2(deck.size.x - 60.0, deck.size.y / 2.0)
+		var spin := t * 3.5 if music.playing else 0.0
+		deck.draw_circle(c, 38.0, Color(0.01, 0.01, 0.015))
+		for r: float in [33.0, 28.0, 23.0, 18.0]:
+			deck.draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.09), 1.0, true)
+		deck.draw_arc(c, 34.0, spin, spin + 0.9, 16, Color(1, 1, 1, 0.3), 4.0, true)
+		deck.draw_circle(c, 13.0, MenuStyle.RED)
+		deck.draw_line(c, c + Vector2.from_angle(spin) * 12.0, Color.WHITE, 2.0, true)
+		deck.draw_circle(c, 2.5, Color.WHITE)
+		for k in 26:
+			var high := 5.0
+			if music.playing:
+				high += absf(sin(t * 5.3 + k * 0.9) * sin(t * 2.1 + k * 0.37)) * 52.0
+			deck.draw_rect(Rect2(24.0 + k * 8.0, deck.size.y - 12.0 - high, 5.0, high), MenuStyle.CYAN.lerp(MenuStyle.RED, k / 25.0))
+		var name := music.title() if not music.tracks.is_empty() else "ماكو أغاني بعد"
+		MenuStyle.write(deck, font, Vector2(248.0, 40.0), name, 22, Color.WHITE, 360.0)
+		var state_text := "دا تشتغل" if music.playing else ("متوقفة" if not music.tracks.is_empty() else "ضيف أغانيك")
+		MenuStyle.write(deck, font, Vector2(248.0, 70.0), "%s  •  %d أغنية" % [state_text, music.tracks.size()], 15, MenuStyle.GOLD, 360.0))
+	if _shots == "":
+		deck.ready.connect(func():
+			deck.create_tween().set_loops().tween_callback(deck.queue_redraw).set_delay(0.033))
+	return deck
+
+func _songs_arrived(added: int, failed: int) -> void:
+	if added > 0:
+		_music_note = "انضافت %d أغنية" % added
+	if failed > 0:
+		_music_note += ("  •  " if added > 0 else "") + "%d ما انقرت (محمية أو صيغة غير معروفة)" % failed
+	if is_instance_valid(_music_screen) and _music_screen.is_visible_in_tree():
+		_still = true
+		_show_music()
 
 func _show_team() -> void:
 	shot_view = "garage"
@@ -831,9 +974,18 @@ func _brief(entry: Dictionary, counts: bool) -> void:
 	column.add_child(_label(entry.subtitle, 27, Color(1.0, 0.85, 0.25)))
 	column.add_child(_label(Sound.speaker(line), 17, Color(0.4, 0.85, 1.0)))
 	var words := _label(Sound.text(line), 20)
-	words.custom_minimum_size = Vector2(900, 0)
+	words.custom_minimum_size = Vector2(720, 0)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(words)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var beside := HBoxContainer.new()
+	beside.alignment = BoxContainer.ALIGNMENT_CENTER
+	beside.add_theme_constant_override("separation", 18)
+	beside.add_child(words)
+	beside.add_child(_route(entry, Vector2(200, 72)))
+	column.add_child(beside)
+	if _shots == "":
+		words.visible_ratio = 0.0
+		words.create_tween().tween_property(words, "visible_ratio", 1.0, 5.0)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -960,6 +1112,8 @@ func _show_podium() -> void:
 	var column := _panel()
 	column.add_theme_constant_override("separation", 3)
 	column.add_child(_label("فزت بالسباق!" if place == 1 else "المركز %d" % place, 38, MenuStyle.GOLD))
+	if _new_record > 0.0:
+		column.add_child(_label("رقم قياسي جديد للفة: %s" % Hud.clock(_new_record), 18, Color(0.8, 0.5, 1.0)))
 	if career_round:
 		column.add_child(_reward(Career.POINTS[place - 1], Career.PRIZES[place - 1]))
 	for k in order.size():
@@ -1036,12 +1190,15 @@ func _physics_process(delta: float) -> void:
 			_read_keys(car)
 			race.step(delta, _shots != "")
 			sound.update(car, race.started, delta)
+			_feel(car, delta)
 			if car.finished:
 				state = State.FINISH
 				_finish_clock = 0.0
 				hud.finish(race.order.find(car) + 1)
 				sound.clip("finish_horn", -4.0)
 				sound.clip("cheer", -6.0)
+				_buzz(220, 0.8)
+				_keep_record(car)
 			_follow(delta)
 		State.FINISH:
 			race.step(delta, _shots != "")
@@ -1061,6 +1218,29 @@ func _physics_process(delta: float) -> void:
 			_look_around_garage()
 	if rain:
 		rain.position = camera.position + Vector3(0, 7, 0) - camera.global_transform.basis.z * 9.0
+
+func _buzz(milliseconds: int, strength: float) -> void:
+	if haptics and _shots == "":
+		Input.vibrate_handheld(milliseconds, strength)
+
+## Crashes, kerbs and grass, under the thumbs.
+func _feel(car: Car, delta: float) -> void:
+	_buzz_wait -= delta
+	if car.impact > 0.2 and _buzz_wait <= 0.0:
+		_buzz(int(40.0 + car.impact * 80.0), clampf(car.impact, 0.35, 1.0))
+		_buzz_wait = 0.25
+	elif (car.on_kerb or car.off_track) and absf(car.speed) > 8.0 and _buzz_wait <= 0.0:
+		_buzz(18, 0.45 if car.off_track else 0.3)
+		_buzz_wait = 0.09
+
+func _keep_record(car: Car) -> void:
+	_new_record = 0.0
+	if _shots != "" or car.best_lap <= 0.0:
+		return
+	if not records.has(circuit.id) or car.best_lap < float(records[circuit.id]):
+		records[circuit.id] = car.best_lap
+		_new_record = car.best_lap
+		_save_settings()
 
 func _read_keys(car: Car) -> void:
 	var pad := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
@@ -1173,7 +1353,9 @@ func _load_settings() -> void:
 	voice_level = cfg.get_value("audio", "voice", 0)
 	effects_level = cfg.get_value("audio", "effects", 0)
 	music_level = cfg.get_value("audio", "music", 0)
-	music.in_race = cfg.get_value("audio", "music_in_race", false)
+	music.in_race = cfg.get_value("audio", "songs_in_race", true)
+	haptics = cfg.get_value("race", "haptics", true)
+	records = cfg.get_value("race", "records", {})
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -1188,7 +1370,9 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "voice", voice_level)
 	cfg.set_value("audio", "effects", effects_level)
 	cfg.set_value("audio", "music", music_level)
-	cfg.set_value("audio", "music_in_race", music.in_race)
+	cfg.set_value("audio", "songs_in_race", music.in_race)
+	cfg.set_value("race", "haptics", haptics)
+	cfg.set_value("race", "records", records)
 	cfg.save("user://settings.cfg")
 
 # MARK: automated checks

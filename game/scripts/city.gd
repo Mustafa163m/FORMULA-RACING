@@ -37,8 +37,9 @@ class Batch:
 		return tools[cell]
 
 	func commit(parent: Node3D, material: Material, reach := 0.0, shadows := false, tangents := false) -> void:
-		for cell: Vector2i in tools:
+		for cell: Vector2i in tools.keys():
 			var st: SurfaceTool = tools[cell]
+			tools.erase(cell)
 			if tangents:
 				st.generate_tangents()
 			var node := MeshInstance3D.new()
@@ -76,27 +77,37 @@ static func _wall(st: SurfaceTool, a: Vector2, b: Vector2, y0: float, y1: float,
 
 # MARK: building the city
 
-static func build(track: Track, circuit: Dictionary) -> void:
+static func build(track: Track, circuit: Dictionary, progress := Callable()) -> void:
 	var tree := track.get_tree()
+	# the loading bar keeps moving, so that a long build never looks like a hang
+	var step := func(part: float):
+		if progress.is_valid():
+			progress.call(part)
 	var d := data(circuit)
 	var water: Array[PackedVector2Array] = []
 	for flat: Array in d.water:
 		water.append(pairs(flat))
 	await _ground(track, water)
+	step.call(0.1)
 	await tree.process_frame
 	_streets(track, d.roads)
+	step.call(0.2)
 	await tree.process_frame
 	_greens(track, d.green)
 	_medians(track, d.medians)
 	_crossings(track, d.crossings)
 	_signals(track, d.signals)
+	step.call(0.28)
 	await tree.process_frame
 	_course(track, circuit, water, d.roads)
+	step.call(0.4)
 	await tree.process_frame
 	await _houses(track, circuit, d, water)
+	step.call(0.7)
 	_furniture(track, water, d)
 	await tree.process_frame
 	_signs(track, d.signs)
+	step.call(0.75)
 	for mark: Array in d.landmarks:
 		var at := Vector3(mark[1], 0.0, mark[2])
 		match mark[0]:
@@ -107,12 +118,16 @@ static func build(track: Track, circuit: Dictionary) -> void:
 			"clock":
 				_clock(track, at)
 	await tree.process_frame
-	merge(track)
+	await merge(track, step)
+	# the parsed map is several times the size of its file: not kept
+	_loaded.erase(circuit.data)
 
 ## Thousands of small pieces would each be a draw call. Pieces that look alike and
-## stand close together become one mesh.
-static func merge(root: Node3D) -> void:
+## stand close together become one mesh, one group at a time: holding every group
+## open at once took more memory than a phone has.
+static func merge(root: Node3D, step := Callable()) -> void:
 	var groups: Dictionary = {}
+	var left: Dictionary = {} # node -> surfaces still to be copied
 	for node: Node in root.get_children():
 		var m := node as MeshInstance3D
 		if m == null or m.mesh == null or m.get_child_count() > 0:
@@ -132,28 +147,51 @@ static func merge(root: Node3D) -> void:
 			continue
 		for k in m.mesh.get_surface_count():
 			var material := m.get_active_material(k)
-			var arrays := m.mesh.surface_get_arrays(k)
 			var format := 0
-			for a in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
-				if arrays[a] != null:
-					format |= 1 << a
+			if m.mesh is ArrayMesh:
+				format = (m.mesh as ArrayMesh).surface_get_format(k)
+			else:
+				var arrays := m.mesh.surface_get_arrays(k)
+				for a in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
+					if arrays[a] != null:
+						format |= 1 << a
+			format &= Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR \
+				| Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_INDEX
 			var key := [_looks(material), format, m.cast_shadow, int(reach), place]
 			if not groups.has(key):
-				var st := SurfaceTool.new()
-				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [st, material, reach, m.cast_shadow, cell]
-			(groups[key][0] as SurfaceTool).append_from(m.mesh, k, m.transform)
-		root.remove_child(m)
-		m.free()
-	for group: Array in groups.values():
+				groups[key] = [material, reach, m.cast_shadow, cell, []]
+			groups[key][4].append([m, k])
+			left[m] = left.get(m, 0) + 1
+	var done := 0
+	var total := groups.size()
+	var last := Time.get_ticks_msec()
+	for key: Array in groups.keys():
+		var group: Array = groups[key]
+		groups.erase(key)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part: Array in group[4]:
+			var m: MeshInstance3D = part[0]
+			st.append_from(m.mesh, part[1], m.transform)
+			left[m] -= 1
+			if left[m] == 0:
+				left.erase(m)
+				root.remove_child(m)
+				m.free()
 		var node := MeshInstance3D.new()
-		node.mesh = (group[0] as SurfaceTool).commit()
-		node.material_override = group[1]
+		node.mesh = st.commit()
+		node.material_override = group[0]
 		# the range is measured from the middle of the merged patch, not from each piece
-		if group[2] > 0.0:
-			node.visibility_range_end = group[2] + group[4] * 0.7
-		node.cast_shadow = group[3]
+		if group[1] > 0.0:
+			node.visibility_range_end = group[1] + group[3] * 0.7
+		node.cast_shadow = group[2]
 		root.add_child(node)
+		done += 1
+		if Time.get_ticks_msec() - last > 50 and root.is_inside_tree():
+			if step.is_valid():
+				step.call(0.75 + 0.25 * done / total)
+			await root.get_tree().process_frame
+			last = Time.get_ticks_msec()
 
 ## Two materials with the same answer here draw identically.
 static func _looks(material: Material) -> Variant:

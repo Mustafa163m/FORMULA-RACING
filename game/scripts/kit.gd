@@ -4,7 +4,7 @@ class_name Kit
 ## shanasheel, balconies, shops with names, doors, coolers and roof tanks.
 
 const PATH := "res://assets/kit.glb"
-const CELL := 80.0
+const CELL := 140.0
 const REACH := 215.0 # building.gdshader paints windows beyond 150 m
 ## Small things vanish sooner: nobody can make them out further away.
 const SHORT := {"manhole": 90.0, "cooler": 150.0, "ac": 150.0, "bin": 140.0, "planter": 140.0, "cafe": 150.0,
@@ -160,7 +160,8 @@ func commit(track: Track, life: StreetLife) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(_cells[key])
 		var node := Scenery._multi(track, _meshes[key[0]], list)
-		node.visibility_range_end = SHORT.get(key[0], REACH)
+		# measured from the middle of the square, so a bigger square reaches further
+		node.visibility_range_end = SHORT.get(key[0], REACH) + (CELL - 80.0) * 0.7
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for entry: Array in _signs:
 		life.add_sign(entry[0], entry[1], entry[2])
