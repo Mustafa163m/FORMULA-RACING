@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-15, macos-26-intel]
+        mac: [macos-15]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -29,9 +29,21 @@ jobs:
           unzip -q -j /tmp/game.ipa Payload/Formula1.app/Formula1.pck -d /tmp/game
           curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
-      - name: Draw it as the phone does
+      - name: Memory each circuit takes on Metal
         run: |
           mkdir -p ci-out
+          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
+          for c in babil adhamiya palestine; do
+            /usr/bin/time -l "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --audio-driver Dummy \
+              --rendering-method mobile --rendering-driver metal -s "$PWD/.github/mem.gd" -- $c > ci-out/mem-$c.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+            kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/mem-$c.log
+            wait $pid || echo "exit $?" >> ci-out/mem-$c.log
+            grep -E "MEM loaded|MEM menu|peak memory|maximum resident|ERROR" ci-out/mem-$c.log | head -20
+          done
+      - name: Draw it as the phone does
+        run: |
           G=/tmp/godot/Godot.app/Contents/MacOS/Godot
           "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy \
             --rendering-method mobile --rendering-driver metal -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 &
