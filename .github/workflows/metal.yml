@@ -17,7 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15]
+        # Apple-silicon runners are often full: ask for several, any one will do
+        mac: [macos-15, macos-26, macos-14]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -33,7 +34,7 @@ jobs:
         run: |
           mkdir -p ci-out
           G=/tmp/godot/Godot.app/Contents/MacOS/Godot
-          for c in babil adhamiya palestine; do
+          for c in babil anbar baghdad basra erbil adhamiya palestine; do
             /usr/bin/time -l "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --audio-driver Dummy \
               --rendering-method mobile --rendering-driver metal -s "$PWD/.github/mem.gd" -- $c > ci-out/mem-$c.log 2>&1 &
             pid=$!
