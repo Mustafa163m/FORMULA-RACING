@@ -7,6 +7,7 @@ const G := 9.81
 
 var track: Track
 var driver := "PLAYER"
+var slot := 0 # which of the eight cars this is, whoever drives it
 var team_color := Color.WHITE
 var is_player := false
 var skill := 0.92
@@ -176,7 +177,7 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 		_steering_base = _steering_wheel.basis
 		_driver = Driver.new()
 		_steering_wheel.get_parent().add_child(_driver)
-		_driver.build(team_color, accent, Race.index_of(self.driver), _steering_wheel)
+		_driver.build(team_color, accent, slot, _steering_wheel)
 
 ## The cockpit camera looks out of the driver's eyes.
 func first_person(on: bool) -> void:

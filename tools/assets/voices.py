@@ -60,6 +60,15 @@ ACTING = {
     'podium': '[excited]',
 }
 
+def allowance(when):
+    try:
+        info = json.loads(call('https://api.elevenlabs.io/v1/user/subscription'))
+        print('ElevenLabs credits %s: %s of %s used' % (when, info.get('character_count'), info.get('character_limit')))
+    except Exception as error:  # a key without that permission still speaks
+        print('ElevenLabs credits %s: not readable (%s)' % (when, type(error).__name__))
+
+
+allowance('before')
 taken = []
 cast = {}
 for speaker, info in script['speakers'].items():
@@ -80,7 +89,8 @@ for name, (speaker, text) in script['lines'].items():
         (target / real.name).write_bytes(real.read_bytes())
         print('voice', name, 'recorded by a person')
         continue
-    acted = (ACTING.get(name, '[serious]' if name.startswith('brief_') else '') + ' ' + text).strip()
+    base = name.rsplit('_', 1)[0] if name[-1].isdigit() else name
+    acted = (ACTING.get(base, '[serious]' if name.startswith('brief_') else '') + ' ' + text).strip()
     url = 'https://api.elevenlabs.io/v1/text-to-speech/%s?output_format=mp3_44100_128' % cast[speaker]
     clip('voice', name, [cast[speaker], acted, 'eleven_v3'], url,
          {'text': acted, 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0.0 if '!' in text else 0.5}})
@@ -91,3 +101,4 @@ for name, (speaker, text) in script['lines'].items():
 for name, (text, seconds) in script['effects'].items():
     clip('sfx', name, [text, seconds], 'https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128',
          {'text': text, 'duration_seconds': seconds})
+allowance('after')

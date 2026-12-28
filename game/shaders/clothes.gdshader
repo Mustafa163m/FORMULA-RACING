@@ -2,8 +2,8 @@ shader_type spatial;
 // Re-dyes one colour family of an avatar's texture (its shirt) to the team
 // colour and leaves skin, hair and the rest as scanned.
 
-uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D albedo_map : source_color, filter_linear_mipmap;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap;
 uniform vec3 team : source_color = vec3(0.0, 0.2, 0.7);
 uniform float hue_from = 0.5;
 uniform float hue_to = 0.72;

@@ -1,11 +1,13 @@
 shader_type spatial;
+// No anisotropic filter here or anywhere: on the iPhone (Metal) it needs a
+// sampler slot that does not exist and the surface is then not drawn at all.
 // Racing asphalt: scanned 4K surface, rubber laid on the racing line, broad
 // colour variation so the tiling never shows, and standing water when wet.
 render_mode cull_disabled;
 
-uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rough_map : hint_roughness_r, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D albedo_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rough_map : hint_roughness_r, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(0.6, 0.61, 0.64);
 uniform float uv_metres = 9.0;
 uniform float half_width = 7.0;
@@ -36,7 +38,7 @@ void fragment() {
 	// two differently turned samples, traded by a slow noise, hide the repeat
 	vec2 turned = UV.yx * 0.83 + vec2(0.37, 0.61);
 	float swap = smoothstep(0.35, 0.65, noise(metres * vec2(0.19, 0.11) + 17.0));
-	vec3 base = mix(texture(albedo_map, UV).rgb, texture(albedo_map, turned).rgb, swap) * tint;
+	vec3 base = mix(texture(albedo_map, UV, -0.6).rgb, texture(albedo_map, turned, -0.6).rgb, swap) * tint;
 	float broad = noise(metres * 0.07) * 0.6 + noise(metres * 0.31) * 0.4;
 	base *= 0.84 + broad * 0.32;
 	// two tyre tracks of rubber either side of the racing line

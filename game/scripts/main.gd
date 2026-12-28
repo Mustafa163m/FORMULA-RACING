@@ -1,7 +1,7 @@
 extends Node3D
 ## Runs the team hub, the season, the race weekends and the camera.
 
-enum State { HUB, BRIEFING, RACE, PAUSED, PODIUM, LOADING }
+enum State { HUB, BRIEFING, RACE, PAUSED, PODIUM, LOADING, FINISH }
 
 const LEVELS := ["سهل", "متوسط", "صعب"]
 const GRAPHICS := ["عادية", "عالية", "فائقة"]
@@ -15,7 +15,7 @@ var track: Track
 var race: Race
 var garage: Garage
 var world: Node3D
-var podium: Node3D
+var podium: Podium
 var sound := Sound.new()
 var hud := Hud.new()
 var camera := Camera3D.new()
@@ -47,9 +47,14 @@ var music_level := 0
 var _clock := 0.0
 var _cam_pos := Vector3.ZERO
 var _shots := ""
-var _results_delay := 0.0
+var _finish_clock := 0.0 # seconds since the player took the flag
+var _finish_order: Array[Car] = []
+var _still := false # the next menu is the same screen again: no entrance
+var wipe: Wipe
 var _garage_root: Node3D
 var _garage_key := ""
+var _gaze := Vector3(0, 0.7, 0)
+var _orbit := 0.0 # how far the player has walked round the car in the garage
 var _race_root: Node3D
 var _race_key := ""
 var _skies: Dictionary = {}
@@ -83,6 +88,12 @@ func _ready() -> void:
 	hud.visible = false
 	hud.pause_pressed.connect(_pause)
 	hud.camera_pressed.connect(func(): view = (view + 1) % 3)
+	var curtain := CanvasLayer.new()
+	curtain.layer = 10
+	add_child(curtain)
+	wipe = Wipe.new()
+	wipe.font = font
+	curtain.add_child(wipe)
 	_apply_settings()
 	_boot()
 
@@ -147,9 +158,17 @@ func _progress(part: float) -> void:
 
 func _hide_loading() -> void:
 	if _loading:
-		_loading.queue_free()
+		var old := _loading
 		_loading = null
 		_bar = null
+		if _shots != "" or not _booted:
+			old.queue_free()
+		else:
+			# the race fades up out of the loading picture
+			old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var fade := old.create_tween()
+			fade.tween_property(old, "modulate:a", 0.0, 0.45)
+			fade.tween_callback(old.queue_free)
 
 # MARK: scenes
 
@@ -236,12 +255,13 @@ func _enter_garage() -> void:
 		add_child(_garage_root)
 		garage = Garage.new()
 		_garage_root.add_child(garage)
-		garage.build(car_model, career.colours(), career.team_name)
+		garage.build(car_model, career.colours(), career.team_name, career.titles)
 		_garage_key = key
+	elif _garage_root:
+		garage.welcome()
 	_garage_root.visible = true
 	world = _garage_root
 	shot_view = "hub"
-	sound.ambience("garage", 0.35)
 
 func _drop_podium() -> void:
 	if podium:
@@ -295,7 +315,7 @@ func _enter_circuit() -> void:
 		race = Race.new()
 		race.setup(cars, track, car_model, career.colours(), circuit.grip, circuit.wet)
 		race.radio.connect(_on_radio)
-		race.light.connect(func(n: int): sound.one_shot("beep" if n > 0 else "go", -4.0))
+		race.light.connect(func(n: int): sound.lamp(n > 0))
 		var effects := Effects.new()
 		_race_root.add_child(effects)
 		effects.setup(race, circuit.wet)
@@ -345,22 +365,18 @@ func _make_rain() -> CPUParticles3D:
 
 # MARK: menu building blocks
 
-func _button(text: String, action: Callable, primary := false, width := 340.0) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(width, 54)
-	b.add_theme_font_override("font", font)
-	b.add_theme_font_size_override("font_size", 23)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.0, 0.52, 0.78, 0.94) if primary else Color(0.03, 0.05, 0.1, 0.86)
-	box.set_corner_radius_all(8)
-	box.border_width_left = 5
-	box.border_color = Color(0.0, 0.85, 1.0)
-	for key: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(key, box)
+func _button(text: String, action: Callable, primary := false, width := 340.0, icon_name := "") -> Button:
+	var b := MenuStyle.blank(func(on: Button): MenuStyle.face(on, font, text, primary, icon_name))
+	b.custom_minimum_size = Vector2(width, 56)
 	b.pressed.connect(func():
-		sound.one_shot("beep", -16.0)
+		sound.tap()
 		action.call())
+	_springy(b)
+	if primary and _shots == "":
+		b.ready.connect(func():
+			b.create_tween().set_loops().tween_method(func(v: float):
+				b.set_meta("shine", v)
+				b.queue_redraw(), 0.0, 1.0, 2.6))
 	return b
 
 func _label(text: String, size_px: int, color := Color.WHITE) -> Label:
@@ -375,30 +391,108 @@ func _label(text: String, size_px: int, color := Color.WHITE) -> Label:
 	return l
 
 ## A fresh column of controls. side: 0 left of the screen, 1 centre, 2 bottom.
-func _panel(side := 0) -> VBoxContainer:
-	_close_menu()
-	menu = Control.new()
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(menu)
+func _panel(side := 0, back := Callable()) -> VBoxContainer:
+	_new_menu(back)
 	var holder := CenterContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if side == 0:
 		holder.anchor_right = 0.4
+		if back.is_valid():
+			holder.offset_left = 76.0
 	elif side == 2:
 		holder.anchor_top = 0.6
 	menu.add_child(holder)
 	# smoked glass behind the words so they read over any scene
 	var glass := PanelContainer.new()
 	var smoke := StyleBoxFlat.new()
-	smoke.bg_color = Color(0.01, 0.015, 0.035, 0.66)
-	smoke.set_corner_radius_all(14)
-	smoke.set_content_margin_all(14)
+	smoke.bg_color = Color(0.015, 0.02, 0.045, 0.78)
+	smoke.set_corner_radius_all(4)
+	smoke.corner_radius_top_right = 30
+	smoke.corner_radius_bottom_left = 30
+	smoke.border_width_top = 4
+	smoke.border_width_left = 1
+	smoke.border_width_right = 1
+	smoke.border_width_bottom = 1
+	smoke.border_color = MenuStyle.RED
+	smoke.shadow_color = Color(0, 0, 0, 0.45)
+	smoke.shadow_size = 12
+	smoke.set_content_margin_all(16)
 	glass.add_theme_stylebox_override("panel", smoke)
 	holder.add_child(glass)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 7)
 	glass.add_child(column)
 	return column
+
+func _new_menu(back: Callable) -> void:
+	_close_menu()
+	menu = Control.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(menu)
+	Hud.fit_safe_area(menu)
+	if back.is_valid():
+		var button := _back_button(back)
+		menu.add_child(button)
+	if not _still:
+		_enter(menu)
+	_still = false
+
+## A screen arrives from the side while it fades up.
+func _enter(screen: Control) -> void:
+	screen.modulate.a = 0.0
+	var home := screen.position.x
+	screen.position.x = home - 60.0
+	var tween := screen.create_tween().set_parallel()
+	tween.tween_property(screen, "modulate:a", 1.0, 0.26)
+	tween.tween_property(screen, "position:x", home, 0.36).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	_cascade.call_deferred(screen)
+
+func _cascade(screen: Control) -> void:
+	if not is_instance_valid(screen):
+		return
+	var k := 0
+	for b: Button in screen.find_children("*", "Button", true, false):
+		var whole := b.modulate.a
+		b.modulate.a = 0.0
+		b.pivot_offset = b.size / 2.0
+		b.scale = Vector2(0.82, 0.82)
+		var tween := b.create_tween().set_parallel()
+		tween.tween_property(b, "modulate:a", whole, 0.22).set_delay(0.08 + k * 0.045)
+		tween.tween_property(b, "scale", Vector2.ONE, 0.4).set_delay(0.08 + k * 0.045).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		k += 1
+
+static func _springy(b: Button) -> void:
+	b.button_down.connect(func():
+		b.pivot_offset = b.size / 2.0
+		b.create_tween().tween_property(b, "scale", Vector2(0.94, 0.94), 0.07))
+	b.button_up.connect(func():
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+
+## A round arrow in the top corner, drawn so no font has to supply it.
+func _back_button(back: Callable) -> Button:
+	var b := Button.new()
+	b.position = Vector2(14, 12)
+	b.size = Vector2(68, 68)
+	b.z_index = 1
+	for key: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		b.add_theme_stylebox_override(key, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		var c := b.size / 2.0
+		var hex := PackedVector2Array()
+		var under := PackedVector2Array()
+		for k in 6:
+			var corner := Vector2.from_angle(k * TAU / 6.0) * 33.0
+			hex.append(c + corner)
+			under.append(c + corner + Vector2(0, 4))
+		b.draw_colored_polygon(under, Color(0, 0, 0, 0.4))
+		MenuStyle.shaded(b, hex, MenuStyle.RED, MenuStyle.DEEP_RED)
+		MenuStyle.outline(b, hex, Color.WHITE, 2.0)
+		b.draw_polyline(PackedVector2Array([c + Vector2(-1, -12), c + Vector2(-13, 0), c + Vector2(-1, 12)]), Color.WHITE, 5.0, true)
+		b.draw_line(c + Vector2(-12, 0), c + Vector2(14, 0), Color.WHITE, 5.0, true))
+	b.pressed.connect(func():
+		sound.tap()
+		back.call())
+	return b
 
 func _close_menu() -> void:
 	if menu:
@@ -414,43 +508,93 @@ func _show_hub() -> void:
 	var column := _panel()
 	column.add_child(_label("FORMULA 1", 56))
 	column.add_child(_label(career.team_name, 22, Color(0.4, 0.85, 1.0)))
-	column.add_child(_button("المسيرة", _show_career, true))
-	column.add_child(_button("سباق سريع", _show_quick))
-	column.add_child(_button("الكراج", _show_garage))
-	column.add_child(_button("الأغاني", _show_music))
-	column.add_child(_button("الفريق", _show_team))
-	column.add_child(_button("الإعدادات", _show_settings))
+	column.add_child(_button("المسيرة", _show_career, true, 360.0, "trophy"))
+	column.add_child(_button("سباق سريع", _show_quick, false, 360.0, "flag"))
+	column.add_child(_button("الكراج", _show_garage, false, 360.0, "wrench"))
+	column.add_child(_button("الأغاني", _show_music, false, 360.0, "music"))
+	column.add_child(_button("الفريق", _show_team, false, 360.0, "team"))
+	column.add_child(_button("الإعدادات", _show_settings, false, 360.0, "gear"))
 	if career.titles > 0:
 		column.add_child(_label("ألقاب الموسم: %d" % career.titles, 19, Color(1.0, 0.85, 0.25)))
 
 func _show_career() -> void:
 	shot_view = "hub"
-	var column := _panel()
-	column.add_child(_label("المسيرة", 36))
-	column.add_child(_label("الرصيد: %d" % career.money, 21, Color(1.0, 0.85, 0.25)))
+	var column := _panel(1, _show_hub)
+	column.add_child(_label("المسيرة", 34))
+	column.add_child(_label("الرصيد: %d" % career.money, 19, MenuStyle.GOLD))
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 18)
+	column.add_child(both)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	both.add_child(list)
 	var table := career.standings()
 	for k in table.size():
-		var mine: bool = table[k][0] == "أنت"
-		column.add_child(_label("%d.  %s  —  %d نقطة" % [k + 1, career.team_name if mine else table[k][0], table[k][1]], 16,
-			Color(0.4, 0.85, 1.0) if mine else Color(0.85, 0.87, 0.92)))
+		var mine: bool = table[k][0] == Race.TEAMS[0][0]
+		var colour: Color = career.colours()[1]
+		for team in range(1, Race.TEAMS.size()):
+			if Race.TEAMS[team][0] == table[k][0]:
+				colour = Race.TEAMS[team][1]
+		list.add_child(_standing(k, career.team_name if mine else Race.team_of(table[k][0]), "%d نقطة" % table[k][1], colour, mine, k))
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 10)
+	both.add_child(side)
 	if career.season_over():
-		column.add_child(_button("موسم جديد", func():
+		side.add_child(_label("خلص الموسم", 22))
+		side.add_child(_button("موسم جديد", func():
 			career.new_season()
 			_show_career(), true))
 	else:
 		var next: Dictionary = Circuits.LIST[career.round_index]
-		column.add_child(_button("الجولة %d: %s" % [career.round_index + 1, next.name], func(): _brief(next, true), true))
-	column.add_child(_button("رجوع", _show_hub))
+		side.add_child(_label("الجولة %d من %d" % [career.round_index + 1, Circuits.LIST.size()], 19, MenuStyle.CYAN))
+		side.add_child(_circuit_card(next, true, Vector2(340, 250)))
 
 func _show_quick() -> void:
-	var column := _panel()
-	column.add_child(_label("سباق سريع", 36))
+	var column := _panel(1, _show_hub)
+	column.add_child(_label("سباق سريع", 32))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
 	for entry: Dictionary in Circuits.LIST:
-		grid.add_child(_button("%s — %.1f كم" % [entry.name, _lap_length(entry) / 1000.0], func(): _brief(entry, false), entry.get("city", false), 330.0))
+		grid.add_child(_circuit_card(entry, false, Vector2(262, 196)))
 	column.add_child(grid)
-	column.add_child(_button("رجوع", _show_hub))
+
+## A circuit you can press: its shape drawn, its name and its length.
+func _circuit_card(entry: Dictionary, career_race: bool, size: Vector2) -> Button:
+	var points := Circuits.points(entry)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p: Vector2 in points:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var area := Vector2(size.x - 40, size.y - 84)
+	var scale := minf(area.x / maxf(hi.x - lo.x, 1.0), area.y / maxf(hi.y - lo.y, 1.0))
+	var line := PackedVector2Array()
+	for p: Vector2 in points:
+		line.append((p - (lo + hi) / 2.0) * scale + Vector2(size.x / 2.0, 14 + area.y / 2.0))
+	line.append(line[0])
+	var city: bool = entry.get("city", false)
+	var accent := MenuStyle.RED if city else MenuStyle.CYAN
+	var length := "%.1f كم" % (_lap_length(entry) / 1000.0)
+	var b := MenuStyle.blank(func(on: Button):
+		var held := on.get_draw_mode() == BaseButton.DRAW_PRESSED
+		var shape := MenuStyle.plate(Rect2(Vector2.ZERO, on.size), 0.0, 18.0)
+		MenuStyle.shaded(on, shape, Color(0.17, 0.22, 0.36, 0.96) if held else Color(0.1, 0.13, 0.23, 0.95), Color(0.015, 0.02, 0.045, 0.97))
+		MenuStyle.outline(on, shape, Color(accent, 0.95 if held or career_race else 0.55), 1.8)
+		on.draw_polyline(line, Color(0, 0, 0, 0.8), 9.0, true)
+		on.draw_polyline(line, accent, 4.0, true)
+		on.draw_polyline(line, Color(1, 1, 1, 0.8), 1.2, true)
+		on.draw_circle(line[0], 5.0, Color.WHITE)
+		on.draw_circle(line[0], 2.6, Color.BLACK)
+		MenuStyle.write(on, font, Vector2(10, on.size.y - 36), entry.name, 19, Color.WHITE, on.size.x - 20)
+		MenuStyle.write(on, font, Vector2(10, on.size.y - 12), ("شوارع حقيقية  •  " if city else "") + length, 14, MenuStyle.GOLD, on.size.x - 20))
+	b.custom_minimum_size = size
+	b.pressed.connect(func():
+		sound.tap()
+		_brief(entry, career_race))
+	_springy(b)
+	return b
 
 func _lap_length(entry: Dictionary) -> int:
 	var points := Circuits.points(entry)
@@ -461,57 +605,103 @@ func _lap_length(entry: Dictionary) -> int:
 
 func _show_garage() -> void:
 	shot_view = "garage"
-	var column := _panel()
-	column.add_child(_label("الكراج", 36))
-	column.add_child(_label("الرصيد: %d" % career.money, 21, Color(1.0, 0.85, 0.25)))
-	for part: String in Career.PARTS:
-		var level: int = career.levels[part]
-		var full := level >= Career.MAX_LEVEL
-		var text := "%s   %d/%d   %s" % [Career.PARTS[part], level, Career.MAX_LEVEL,
-			"مكتمل" if full else str(career.price(part))]
-		var b := _button(text, func():
-			if career.upgrade(part):
-				sound.say("upgraded", true)
-				_show_garage())
-		b.disabled = full or career.money < career.price(part)
-		column.add_child(b)
-	column.add_child(_button("اللون: " + career.colours()[0], func():
-		career.livery = (career.livery + 1) % Career.LIVERIES.size()
+	_new_menu(_show_hub)
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var screen := GarageMenu.new()
+	screen.career = career
+	screen.font = font
+	menu.add_child(screen)
+	menu.move_child(screen, 0)
+	screen.build()
+	screen.bought.connect(func(part: String):
+		if career.upgrade(part):
+			sound.clip("upgrade", -3.0)
+			sound.say("upgraded", true)
+			garage.celebrate(MenuStyle.GOLD)
+			_still = true
+			_show_garage())
+	screen.painted.connect(func(k: int):
+		if k == career.livery:
+			return
+		sound.tap()
+		career.livery = k
 		career.save()
 		_enter_garage()
-		_show_garage()))
-	column.add_child(_button("رجوع", _show_hub))
+		garage.celebrate(Career.LIVERIES[k][2])
+		_still = true
+		_show_garage())
 
-func _setting(column: VBoxContainer, text: String, change: Callable) -> void:
-	column.add_child(_button(text, func():
+## One row of the settings: its name, and a switch, a level or a choice.
+func _setting(column: VBoxContainer, title: String, kind: String, value: Variant, change: Callable) -> void:
+	var b := MenuStyle.blank(func(on: Button): _paint_setting(on, title, kind, value))
+	b.custom_minimum_size = Vector2(372, 58)
+	b.pressed.connect(func():
+		sound.tap()
 		change.call()
 		_save_settings()
 		_apply_settings()
-		_show_settings(), false, 330.0))
+		_still = true
+		_show_settings())
+	_springy(b)
+	column.add_child(b)
+
+func _paint_setting(on: Button, title: String, kind: String, value: Variant) -> void:
+	var held := on.get_draw_mode() == BaseButton.DRAW_PRESSED
+	var shape := MenuStyle.plate(Rect2(Vector2.ZERO, on.size), 8.0, 6.0)
+	MenuStyle.shaded(on, shape, Color(0.19, 0.23, 0.34) if held else Color(0.11, 0.14, 0.22), Color(0.035, 0.045, 0.085))
+	MenuStyle.outline(on, shape, Color(1, 1, 1, 0.14), 1.2)
+	on.draw_rect(Rect2(on.size.x - 14, 10, 4, on.size.y - 20), MenuStyle.RED)
+	MenuStyle.write(on, font, Vector2(on.size.x - 214, 36), title, 19, Color.WHITE, 192.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	match kind:
+		"switch":
+			var yes: bool = value
+			var track := Rect2(20, 16, 70, 27)
+			on.draw_colored_polygon(Hud._rounded(track, 13.5), Color(0.05, 0.62, 0.35) if yes else Color(0.22, 0.24, 0.3))
+			var knob := Vector2(track.end.x - 14 if yes else track.position.x + 14, track.get_center().y)
+			on.draw_circle(knob, 12.0, Color.WHITE)
+			MenuStyle.write(on, font, Vector2(100, 36), "يشتغل" if yes else "مطفي", 15, Color(0.75, 0.8, 0.9), 60.0, HORIZONTAL_ALIGNMENT_LEFT)
+		"level":
+			var share: float = value
+			for k in 10:
+				var tall := 8.0 + k * 1.8
+				on.draw_rect(Rect2(20 + k * 10.0, 42 - tall, 7, tall), MenuStyle.CYAN if k < int(round(share * 10.0)) else Color(1, 1, 1, 0.12))
+			MenuStyle.write(on, font, Vector2(124, 36), "%d%%" % int(round(share * 100.0)), 15, Color.WHITE, 50.0, HORIZONTAL_ALIGNMENT_LEFT)
+		_:
+			var chip := Rect2(16, 11, 156, 36)
+			on.draw_colored_polygon(Hud._rounded(chip, 9.0), Color(0.0, 0.0, 0.0, 0.5))
+			MenuStyle.outline(on, Hud._rounded(chip, 9.0), Color(MenuStyle.CYAN, 0.6), 1.2)
+			for side: float in [-1.0, 1.0]:
+				var tip := Vector2(chip.get_center().x + side * 66.0, chip.get_center().y)
+				on.draw_polyline(PackedVector2Array([tip + Vector2(-side * 4, -6), tip + Vector2(side * 3, 0), tip + Vector2(-side * 4, 6)]), MenuStyle.CYAN, 2.5, true)
+			MenuStyle.write(on, font, Vector2(chip.position.x + 22, 36), str(value), 16, MenuStyle.GOLD, chip.size.x - 44)
 
 func _show_settings() -> void:
-	var column := _panel(1)
+	var column := _panel(1, _show_hub)
 	column.add_child(_label("الإعدادات", 34))
-	var grid := GridContainer.new()
-	grid.columns = 2
+	var grid := HBoxContainer.new()
+	grid.add_theme_constant_override("separation", 14)
 	column.add_child(grid)
-	var left := VBoxContainer.new()
-	var right := VBoxContainer.new()
-	grid.add_child(left)
-	grid.add_child(right)
-	_setting(left, "الرسوم: " + GRAPHICS[graphics], func(): graphics = (graphics + 1) % 3)
-	_setting(left, "الإطارات بالثانية: %d" % fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
-	_setting(left, "حساسية المقود: " + ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
-	_setting(left, "الصعوبة: " + LEVELS[difficulty], func(): difficulty = (difficulty + 1) % 3)
-	_setting(left, "اللفات: %d" % laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
-	_setting(right, "مساعد الفرامل: " + ("يشتغل" if brake_assist else "مطفي"), func(): brake_assist = not brake_assist)
-	_setting(right, "مساعد الجر: " + ("يشتغل" if traction_assist else "مطفي"), func(): traction_assist = not traction_assist)
-	_setting(right, "اهتزاز الكاميرا: " + ("يشتغل" if camera_shake else "مطفي"), func(): camera_shake = not camera_shake)
-	_setting(right, "المؤثرات: %d%%" % int(LOUDNESS[effects_level] * 100), func(): effects_level = (effects_level + 1) % 4)
-	_setting(right, "صوت الشخصيات: %d%%" % int(LOUDNESS[voice_level] * 100), func(): voice_level = (voice_level + 1) % 4)
-	_setting(right, "صوت الأغاني: %d%%" % int(LOUDNESS[music_level] * 100), func(): music_level = (music_level + 1) % 4)
-	column.add_child(_button("رجوع", _show_hub))
-	column.add_child(_label("Maps © OpenStreetMap contributors (ODbL) • Buildings: Microsoft / Overture Maps", 13, Color(0.6, 0.65, 0.7)))
+	var cards: Array[VBoxContainer] = []
+	for heading: String in ["الصوت", "الشاشة", "السباق"]:
+		var card := VBoxContainer.new()
+		card.add_theme_constant_override("separation", 8)
+		card.add_child(_label(heading, 20, MenuStyle.CYAN))
+		grid.add_child(card)
+		cards.append(card)
+	_setting(cards[2], "الصعوبة", "choice", LEVELS[difficulty], func(): difficulty = (difficulty + 1) % 3)
+	_setting(cards[2], "اللفات", "choice", laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
+	_setting(cards[2], "مساعد الفرامل", "switch", brake_assist, func(): brake_assist = not brake_assist)
+	_setting(cards[2], "مساعد الجر", "switch", traction_assist, func(): traction_assist = not traction_assist)
+	_setting(cards[1], "الرسوم", "choice", GRAPHICS[graphics], func(): graphics = (graphics + 1) % 3)
+	_setting(cards[1], "إطارات بالثانية", "choice", fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
+	_setting(cards[1], "حساسية المقود", "choice", ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
+	_setting(cards[1], "اهتزاز الكاميرا", "switch", camera_shake, func(): camera_shake = not camera_shake)
+	_setting(cards[0], "المؤثرات", "level", LOUDNESS[effects_level], func(): effects_level = (effects_level + 1) % 4)
+	_setting(cards[0], "صوت الشخصيات", "level", LOUDNESS[voice_level], func(): voice_level = (voice_level + 1) % 4)
+	_setting(cards[0], "صوت الأغاني", "level", LOUDNESS[music_level], func(): music_level = (music_level + 1) % 4)
+	var pixels := get_window().size
+	column.add_child(_label("دقة الرسم: %d × %d" % [maxi(pixels.x, pixels.y), mini(pixels.x, pixels.y)], 15, Color(0.75, 0.8, 0.9)))
+	column.add_child(_label("Maps © OpenStreetMap contributors (ODbL) • Buildings: Microsoft / Overture Maps", 12, Color(0.55, 0.6, 0.66)))
 
 func _apply_settings() -> void:
 	Engine.max_fps = fps_cap
@@ -525,15 +715,13 @@ func _apply_settings() -> void:
 ## shadows, glow and how far the city is drawn.
 func _apply_graphics() -> void:
 	var view_port := get_viewport()
-	# never fewer than 1080 lines (1920 x 1080 held sideways), whatever the preset
-	var screen := get_window().size
-	var floor_scale := 1080.0 / maxf(mini(screen.x, screen.y), 1.0)
-	view_port.scaling_3d_scale = minf(maxf([0.62, 0.82, 1.0][graphics], floor_scale), 1.0)
-	view_port.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][graphics]
+	# every preset draws every pixel the screen has; they differ in the rest
+	view_port.scaling_3d_scale = 1.0
+	view_port.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][graphics]
 	sun.shadow_enabled = graphics > 0
 	sun.directional_shadow_max_distance = [60.0, 90.0, 190.0][graphics]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if graphics == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][graphics], true)
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][graphics], true)
 	environment.glow_enabled = graphics > 0
 	camera.far = [1100.0, 1700.0, 2600.0][graphics]
 	if _race_root:
@@ -551,7 +739,7 @@ func _reach(node: Node, factor: float) -> void:
 
 func _show_music() -> void:
 	shot_view = "garage"
-	var column := _panel(1)
+	var column := _panel(1, _show_hub)
 	column.add_child(_label("الأغاني", 34))
 	if music.tracks.is_empty():
 		var help := _label("ماكو أغاني بعد.\nافتح تطبيق «الملفات» ← على الآيفون ← Formula 1 ← Music\nوخلي أغانيك هناك (mp3 أو ogg أو wav) وبعدين اضغط «تحديث».", 19)
@@ -598,20 +786,22 @@ func _show_music() -> void:
 		_save_settings()
 		_show_music(), false, 180.0))
 	column.add_child(options)
-	column.add_child(_button("رجوع", _show_hub))
 
 func _show_team() -> void:
 	shot_view = "garage"
-	var column := _panel()
+	var column := _panel(1, _show_hub)
 	column.add_child(_label("الفريق", 34))
 	column.add_child(_label("اختار فريقك", 18))
+	var teams := GridContainer.new()
+	teams.columns = 2
+	column.add_child(teams)
 	for k in Career.LIVERIES.size():
-		column.add_child(_button(Career.TEAMS[k] + " — " + Career.LIVERIES[k][0], func():
+		teams.add_child(_button(Career.TEAMS[k] + " — " + Career.LIVERIES[k][0], func():
 			career.livery = k
 			career.team_name = Career.TEAMS[k]
 			career.save()
 			_enter_garage()
-			_show_team(), k == career.livery))
+			_show_team(), k == career.livery, 360.0))
 	column.add_child(_label("أو اكتب اسم فريقك", 18))
 	var field := LineEdit.new()
 	field.text = career.team_name
@@ -627,7 +817,6 @@ func _show_team() -> void:
 			career.save()
 			_enter_garage()
 		_show_team(), true))
-	column.add_child(_button("رجوع", _show_hub))
 
 # MARK: race weekend
 
@@ -673,7 +862,9 @@ func _start() -> void:
 	hud.reset_touch()
 	hud.visible = true
 	hud.message_time = 0.0
-	_results_delay = 0.0
+	_finish_clock = 0.0
+	_finish_order = []
+	hud.begin(circuit.name)
 	state = State.RACE
 	sound.ambience("crowd", 0.0 if circuit.get("city", false) else 0.3)
 	if circuit.wet > 0.0:
@@ -703,14 +894,48 @@ func _pause() -> void:
 	column.add_child(_button("الرجوع للكراج", _leave))
 
 func _leave() -> void:
-	_enter_garage()
-	_show_hub()
+	_curtain(func():
+		_enter_garage()
+		_show_hub())
+
+## Changes the scene behind the sweeping bands.
+func _curtain(swap: Callable) -> void:
+	if _shots != "":
+		swap.call()
+	elif not wipe.busy:
+		sound.clip("whoosh", -8.0)
+		wipe.run(swap)
+
+## The camera walks round the car as it cools down after the flag.
+func _circle_the_winner() -> void:
+	var car := race.player
+	var f := car.forward()
+	var right := f.cross(Vector3.UP)
+	var turn := 0.5 + _finish_clock * 0.55
+	var out := 6.6 - minf(_finish_clock, 4.0) * 0.45
+	camera.position = car.position + f * cos(turn) * out + right * sin(turn) * minf(out, 4.2) + Vector3(0, 1.0 + _finish_clock * 0.12, 0)
+	camera.look_at(car.position + Vector3(0, 0.55, 0))
+	camera.fov = 52.0
+
+## Before the lights: from in front of the car round to the driver's shoulder.
+func _intro_camera() -> bool:
+	if race.started or view != 0 or race.countdown >= 4.2:
+		return false
+	var car := race.player
+	var f := car.forward()
+	var t := smoothstep(0.0, 1.0, race.countdown / 4.2)
+	var angle := PI * 0.9 * (1.0 - t)
+	var out := lerpf(8.5, 6.3, t)
+	camera.position = car.position - f * cos(angle) * out + f.cross(Vector3.UP) * sin(angle) * minf(out, 4.0) + Vector3(0, lerpf(0.75, 2.05, t), 0)
+	camera.look_at(car.position + f * 5.0 * t + Vector3(0, 0.75, 0))
+	camera.fov = lerpf(46.0, 62.0, t)
+	return true
 
 func _show_podium() -> void:
 	state = State.PODIUM
 	hud.visible = false
 	sound.stop_all()
-	var order := race.order.duplicate()
+	var order: Array[Car] = _finish_order if not _finish_order.is_empty() else race.order.duplicate()
 	var place := order.find(race.player) + 1
 	if career_round:
 		career.record(order, race.player)
@@ -719,27 +944,79 @@ func _show_podium() -> void:
 		car.visible = car == race.player
 	race.player.place(42.0, -minf(4.6, track.half_width - 1.4))
 	race.player.animate(0.016)
-	podium = Podium.build(track, order)
+	if podium == null:
+		podium = Podium.build(track, order, circuit.name)
+	podium.start()
+	_look_at_podium()
 	sound.clip("cheer", -3.0)
+	sound.clip("fanfare", -2.0)
+	_later(3.6, func(): sound.clip("champagne", -4.0))
+	_later(2.6, func(): sound.clip("fireworks", -6.0))
 	sound.hush()
 	sound.say("winner" if place == 1 else "podium")
 	var over := career_round and career.season_over()
 	if over:
-		sound.say("champion" if career.standings()[0][0] == race.player.driver else "season_over")
+		sound.say("champion" if career.standings()[0][0] == Race.TEAMS[0][0] else "season_over")
 	var column := _panel()
-	column.add_child(_label("فزت بالسباق!" if place == 1 else "المركز %d" % place, 40, Color(1.0, 0.85, 0.2)))
+	column.add_theme_constant_override("separation", 3)
+	column.add_child(_label("فزت بالسباق!" if place == 1 else "المركز %d" % place, 38, MenuStyle.GOLD))
 	if career_round:
-		column.add_child(_label("+%d نقطة    +%d رصيد" % [Career.POINTS[place - 1], Career.PRIZES[place - 1]], 20, Color(0.5, 1.0, 0.65)))
+		column.add_child(_reward(Career.POINTS[place - 1], Career.PRIZES[place - 1]))
 	for k in order.size():
 		var car: Car = order[k]
-		var time_text := Hud.clock(car.finish_time) if car.finished else "بعده بالحلبة"
-		column.add_child(_label("%d.  %s  —  %s" % [k + 1, career.team_name if car == race.player else car.driver, time_text], 17, Color(0.4, 0.85, 1.0) if car == race.player else Color.WHITE))
+		var time_text := Hud.clock(car.finish_time) if car.finished else "بالحلبة"
+		column.add_child(_standing(k, career.team_name if car == race.player else car.driver, time_text, car.team_color, car == race.player, k))
 	column.add_child(_button("متابعة", func():
-		_enter_garage()
-		if career_round:
-			_show_career()
-		else:
-			_show_hub(), true))
+		_curtain(func():
+			_enter_garage()
+			if career_round:
+				_show_career()
+			else:
+				_show_hub()), true))
+
+## Does something after a while, unless the ceremony has been left by then.
+func _later(seconds: float, action: Callable) -> void:
+	var show := podium
+	get_tree().create_timer(seconds).timeout.connect(func():
+		if is_instance_valid(show) and state == State.PODIUM:
+			action.call())
+
+## Points and prize money, counting up.
+func _reward(points: int, money: int) -> Control:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(340, 34)
+	box.set_meta("t", 1.0 if _shots != "" else 0.0)
+	box.draw.connect(func():
+		var t: float = box.get_meta("t")
+		MenuStyle.write(box, font, Vector2(0, 25), "+%d نقطة      +%d رصيد" % [int(points * t), int(money * t)], 21, Color(0.45, 1.0, 0.65), box.size.x))
+	if _shots == "":
+		box.create_tween().tween_method(func(v: float):
+			box.set_meta("t", v)
+			box.queue_redraw(), 0.0, 1.0, 1.6).set_delay(0.8)
+	return box
+
+## One line of a classification: medal, team colour, name and time; it slides in.
+func _standing(k: int, who: String, value: String, colour: Color, mine: bool, order_in: int) -> Control:
+	var row := Control.new()
+	row.custom_minimum_size = Vector2(344, 33)
+	row.set_meta("t", 1.0 if _shots != "" else 0.0)
+	row.draw.connect(func():
+		var t: float = row.get_meta("t")
+		var shift := (1.0 - t) * -90.0
+		var shape := MenuStyle.plate(Rect2(shift, 1, row.size.x, row.size.y - 2), 8.0, 5.0)
+		MenuStyle.shaded(row, shape, Color(0.0, 0.45, 0.75, 0.85 * t) if mine else Color(0.14, 0.17, 0.27, 0.85 * t), Color(0.03, 0.04, 0.08, 0.9 * t))
+		var medal: Color = [Podium.GOLD, Podium.SILVER, Podium.BRONZE][k] if k < 3 else Color(0.3, 0.34, 0.45)
+		var c := Vector2(row.size.x - 22 + shift, row.size.y / 2.0)
+		row.draw_circle(c, 12.0, Color(medal, t))
+		row.draw_string(font, c + Vector2(-12, 6), str(k + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 15, Color(0.03, 0.04, 0.08, t))
+		row.draw_rect(Rect2(row.size.x - 44 + shift, 6, 4, row.size.y - 12), Color(colour.lightened(0.3), t))
+		MenuStyle.write(row, font, Vector2(row.size.x - 240 + shift, 23), who, 17, Color(1, 1, 1, t), 188.0, HORIZONTAL_ALIGNMENT_RIGHT)
+		MenuStyle.write(row, font, Vector2(16 + shift, 23), value, 15, Color(0.75, 0.82, 0.95, t), 90.0, HORIZONTAL_ALIGNMENT_LEFT))
+	if _shots == "":
+		row.create_tween().tween_method(func(v: float):
+			row.set_meta("t", v)
+			row.queue_redraw(), 0.0, 1.0, 0.45).set_delay(0.45 + order_in * 0.09).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	return row
 
 func _on_radio(id: String) -> void:
 	hud.show_message(Sound.subtitle(id))
@@ -760,12 +1037,24 @@ func _physics_process(delta: float) -> void:
 			race.step(delta, _shots != "")
 			sound.update(car, race.started, delta)
 			if car.finished:
-				if _results_delay == 0.0:
-					hud.show_message("خط النهاية!", 3.0)
-				_results_delay += delta
-				if _results_delay > 1.2:
-					_show_podium()
+				state = State.FINISH
+				_finish_clock = 0.0
+				hud.finish(race.order.find(car) + 1)
+				sound.clip("finish_horn", -4.0)
+				sound.clip("cheer", -6.0)
 			_follow(delta)
+		State.FINISH:
+			race.step(delta, _shots != "")
+			sound.update(race.player, true, delta)
+			_finish_clock += delta
+			_circle_the_winner()
+			# the steps are put together while the camera is still on the car
+			if _finish_clock > 2.6 and _finish_order.is_empty():
+				_finish_order = race.order.duplicate()
+				podium = Podium.build(track, _finish_order, circuit.name)
+			if _finish_clock > 4.4 and not wipe.busy:
+				sound.clip("whoosh", -8.0)
+				wipe.run(_show_podium)
 		State.PODIUM:
 			_look_at_podium()
 		State.HUB, State.BRIEFING:
@@ -797,18 +1086,45 @@ func _look_around_garage() -> void:
 		var drift := sin(_clock * 0.3) * 0.12
 		_aim(man.position + front * 2.7 + Vector3(drift, 1.5, 0), man.position + Vector3(0, 1.02, 0), 40.0, 0.0)
 		return
-	var close := shot_view == "garage"
-	var a := (0.62 if close else 0.42) + sin(_clock * 0.12) * (0.3 if close else 0.45)
-	var reach := 5.4 if close else 7.0
-	_aim(Vector3(sin(a) * reach, 1.55 if close else 1.85, cos(a) * reach), Vector3(0, 0.7, 0), 50.0, 1.75)
+	if shot_view == "garage":
+		# the car sits in the middle, above the cards
+		var turn := 0.7 + _orbit + sin(_clock * 0.12) * 0.12
+		_glide(Vector3(sin(turn) * 6.4, 2.0, cos(turn) * 6.4), Vector3(0, 0.0, 0), 48.0, 0.0)
+		return
+	var a := 0.42 + sin(_clock * 0.12) * 0.45
+	_glide(Vector3(sin(a) * 7.0, 1.85, cos(a) * 7.0), Vector3(0, 0.7, 0), 50.0, 1.75)
+
+## Like _aim, but the camera travels there instead of jumping.
+func _glide(from: Vector3, at: Vector3, fov: float, shift: float) -> void:
+	var side := (at - from).normalized().cross(Vector3.UP).normalized()
+	var ease := 1.0 if _shots != "" else 0.08
+	_gaze = _gaze.lerp(at - side * shift, ease)
+	camera.position = camera.position.lerp(from, ease)
+	camera.fov = lerpf(camera.fov, fov, ease)
+	camera.look_at(_gaze)
+
+func _input(event: InputEvent) -> void:
+	if shot_view != "garage" or state != State.HUB or not event is InputEventScreenDrag:
+		return
+	var drag := event as InputEventScreenDrag
+	if drag.position.y < get_viewport().get_visible_rect().size.y - 215.0:
+		_orbit = clampf(_orbit - drag.relative.x * 0.006, -2.3, 0.9)
 
 func _look_at_podium() -> void:
 	var forward := Vector3(sin(podium.rotation.y), 0, cos(podium.rotation.y))
-	var sway := sin(_clock * 0.25) * 0.7
 	var side := Vector3(-forward.z, 0, forward.x)
-	_aim(podium.position + forward * 6.0 + side * sway + Vector3(0, 2.0, 0), podium.position + Vector3(0, 1.75, 0), 46.0, 1.55)
+	var t := podium.age
+	var near := smoothstep(0.0, 3.4, t)
+	var sweep := sin(t * 0.3) * 0.9 + (1.0 - near) * 3.5
+	var out := lerpf(10.0, 6.1, near)
+	var height := lerpf(0.7, 2.15, near)
+	_aim(podium.position + forward * out + side * sweep + Vector3(0, height, 0), podium.position + Vector3(0, lerpf(2.6, 1.95, near), 0),
+		lerpf(58.0, 46.0, near), lerpf(0.0, 1.75, near))
 
 func _follow(delta: float) -> void:
+	if _intro_camera():
+		_cam_pos = race.player.position - race.player.forward() * 6.3 + Vector3(0, 2.05, 0)
+		return
 	var car := race.player
 	var f := car.forward()
 	var v := absf(car.speed)
@@ -939,6 +1255,23 @@ func _capture() -> void:
 	_show_settings()
 	await _wait(0.5)
 	await _shot("03-settings")
+	_show_team()
+	await _wait(0.5)
+	await _shot("03-team")
+	_show_career()
+	await _wait(0.5)
+	await _shot("03b-career")
+	_show_quick()
+	await _wait(0.5)
+	await _shot("03c-quick")
+	_show_hub()
+	await _wait(0.5)
+	_show_garage()
+	garage.celebrate(MenuStyle.GOLD)
+	await _wait(0.6)
+	await _shot("03d-garage-party")
+	await _wait(3.0)
+	await _shot("03e-garage-later")
 	_brief(Circuits.LIST[0], true)
 	await _wait(1.0)
 	await _shot("04-briefing")
@@ -974,11 +1307,19 @@ func _capture() -> void:
 		camera.position = at + Vector3(0, spot[2], spot[2] * 0.8)
 		camera.look_at(at)
 		await _shot(spot[0])
-	state = State.RACE
+	state = State.FINISH
 	hud.visible = true
+	_finish_clock = 0.0
+	hud.finish(2)
+	await _wait(1.8)
+	await _shot("12-finish")
 	_show_podium()
-	await _wait(2.0)
+	await _wait(1.6)
+	await _shot("12-podium-rising")
+	await _wait(3.6)
 	await _shot("12-podium")
+	await _wait(2.0)
+	await _shot("12-podium-later")
 	var number := 13
 	for k in range(1, Circuits.LIST.size()):
 		circuit = Circuits.LIST[k]

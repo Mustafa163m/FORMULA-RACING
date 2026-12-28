@@ -16,6 +16,14 @@ const TEAMS := [
 	["A. SALIM", Color(0.95, 0.75, 0.0), Color(0.02, 0.05, 0.12)],
 ]
 
+## The teams of the seven rival cars, in the order of TEAMS. A season's points
+## belong to the car; who sits in it is drawn again before every race.
+const RIVAL_TEAMS := ["", "فريق الصقور", "فريق النسر", "فريق الأسد", "فريق الفهد", "فريق العاصفة", "فريق البرق", "فريق النمر"]
+const NAMES := ["K. NADIR", "S. HAIDAR", "A. SALIM", "H. JASSIM", "M. KARIM", "Y. HASSAN", "Z. RASHID", "A. SATTAR", "F. NOORI",
+	"O. MAHDI", "R. HAKIM", "B. ALWAN", "M. VEGA", "L. BRANDT", "R. ORTEGA", "T. KURODA", "E. MORETTI", "J. LINDQVIST",
+	"N. OKAFOR", "P. DUBOIS", "D. KOVACS", "C. SILVA", "I. PETROV", "H. TANAKA", "B. WALSH", "V. SANTOS", "W. FISCHER",
+	"A. NAVARRO", "G. NIELSEN", "K. ADEYEMI", "S. YILDIZ", "M. HADDAD", "Q. ZHANG", "F. ROSSI", "U. BERG", "J. MENDES"]
+
 ## How each rival drives: [aggression, consistency].
 const CHARACTERS := [[0.5, 0.9], [0.85, 0.92], [0.7, 0.86], [0.35, 0.96], [0.95, 0.65], [0.5, 0.84], [0.75, 0.74], [0.3, 0.72]]
 
@@ -38,17 +46,19 @@ var _finished := 0
 var _was_off := false
 var _warned := 0.0
 
-static func index_of(driver: String) -> int:
+## The team name for a key of the season table ("" for the player's own car).
+static func team_of(key: String) -> String:
 	for k in TEAMS.size():
-		if TEAMS[k][0] == driver:
-			return k
-	return 0
+		if TEAMS[k][0] == key:
+			return RIVAL_TEAMS[k]
+	return key
 
 func setup(parent: Node3D, circuit: Track, model: PackedScene, colours: Array = [], grip := 1.0, wet := 0.0) -> void:
 	track = circuit
 	for k in TEAMS.size():
 		var car := Car.new()
 		car.track = track
+		car.slot = k
 		car.driver = TEAMS[k][0]
 		car.team_color = TEAMS[k][1]
 		car.is_player = k == 0
@@ -76,8 +86,12 @@ func reset() -> void:
 	_finished = 0
 	_player_place = 8
 	_hold = randf_range(0.6, 1.8)
+	var drawn: Array = NAMES.duplicate()
+	drawn.shuffle()
 	for k in cars.size():
 		var car := cars[k]
+		if not car.is_player:
+			car.driver = drawn[k]
 		# the player starts sixth and has somewhere to go
 		var slot := 5 if car.is_player else (k - 1 if k <= 5 else k)
 		car.skill = 0.92 if car.is_player else float(skills[k - 1])

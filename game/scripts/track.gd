@@ -201,6 +201,7 @@ func surface_at(i: int, lateral: float) -> int:
 func ribbon(from_i: int, to_i: int, inner: float, outer: float, y: float, material: Material,
 		uv_scale := 8.0, colors: Callable = Callable(), y_outer := INF) -> void:
 	var yo := y if y_outer == INF else y_outer
+	var beside := inner * outer > 0.0 and minf(absf(inner), absf(outer)) >= half_width - 0.01
 	for first in range(from_i, to_i, CHUNK):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -214,10 +215,17 @@ func ribbon(from_i: int, to_i: int, inner: float, outer: float, y: float, materi
 				color_b = color_a
 			var v0 := k * step / uv_scale
 			var v1 := (k + 1) * step / uv_scale
-			var a := pos[i] + side[i] * inner + Vector3(0, y, 0)
-			var b := pos[i] + side[i] * outer + Vector3(0, yo, 0)
-			var c := pos[j] + side[j] * outer + Vector3(0, yo, 0)
-			var d := pos[j] + side[j] * inner + Vector3(0, y, 0)
+			var inner_i := _held(i, inner) if beside else inner
+			var outer_i := _held(i, outer) if beside else outer
+			var inner_j := _held(j, inner) if beside else inner
+			var outer_j := _held(j, outer) if beside else outer
+			var a := pos[i] + side[i] * inner_i + Vector3(0, y, 0)
+			var b := pos[i] + side[i] * outer_i + Vector3(0, yo, 0)
+			var c := pos[j] + side[j] * outer_j + Vector3(0, yo, 0)
+			var d := pos[j] + side[j] * inner_j + Vector3(0, y, 0)
+			# nothing beside the road may lie across another stretch of it
+			if beside and (crosses(a, i) or crosses(b, i) or crosses(c, j) or crosses(d, j) or crosses((a + c) / 2.0, i)):
+				continue
 			var quad := [[a, Vector2(inner / uv_scale, v0), color_a], [b, Vector2(outer / uv_scale, v0), color_a],
 				[c, Vector2(outer / uv_scale, v1), color_b], [d, Vector2(inner / uv_scale, v1), color_b]]
 			if outer < inner:
@@ -229,11 +237,20 @@ func ribbon(from_i: int, to_i: int, inner: float, outer: float, y: float, materi
 				st.set_normal(Vector3.UP)
 				st.add_vertex(quad[q][0])
 		st.generate_tangents()
+		var mesh := st.commit()
+		if mesh == null or mesh.get_surface_count() == 0:
+			continue
 		var node := MeshInstance3D.new()
-		node.mesh = st.commit()
+		node.mesh = mesh
 		node.material_override = material
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+## A lateral offset, held short of the centre of the bend on its inner side.
+func _held(i: int, lateral: float) -> float:
+	if curv[i] * lateral <= 0.0:
+		return lateral
+	return signf(lateral) * minf(absf(lateral), maxf(half_width + 0.5, 0.95 / absf(curv[i])))
 
 ## A vertical wall that follows the track at a lateral offset.
 func wall(from_i: int, to_i: int, offset: float, y0: float, y1: float, material: Material, uv_scale := 4.0) -> void:

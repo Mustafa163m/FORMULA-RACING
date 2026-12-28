@@ -23,7 +23,9 @@ PEOPLE = {
     'Female_Adult_11': ('Adults', 'f011', True),
 }
 MOVES = ['idle_neutral_01', 'idle_neutral_02', 'idle_neutral_03', 'gestic_talk_neutral_01', 'gestic_talk_relaxed_01',
-         'cheer_01', 'cheer_03', 'claphands_01', 'wave_01', 'cell_phone_textmessage']
+         'cheer_01', 'cheer_03', 'claphands_01', 'wave_01', 'cell_phone_textmessage', 'crouch_idle', 'crouch_gestic']
+# these travel across the floor: they come from the folder that keeps the travel
+WALKS = ['walk_neutral']
 PROPS = {'metal_tool_chest': '2k', 'barrel_03': '2k', 'wooden_crate_02': '2k', 'propane_tank': '2k',
          'boulder_01': '4k', 'rock_face_01': '4k'}
 # 4K skies: 8K ones took hundreds of MB of memory and stalled every screen change
@@ -74,8 +76,8 @@ for name, (group, code, opacity) in PEOPLE.items():
 
 (out / 'people/anim').mkdir(parents=True, exist_ok=True)
 for sex in 'mf':
-    for move in MOVES:
-        data = get(ROCKETBOX + 'Animations/all_animations_max_motextr_static/%s_%s.max.fbx' % (sex, move))
+    for folder_name, move in [('static', m) for m in MOVES] + [('xy', m) for m in WALKS]:
+        data = get(ROCKETBOX + 'Animations/all_animations_max_motextr_%s/%s_%s.max.fbx' % (folder_name, sex, move))
         (out / 'people/anim' / ('%s_%s.fbx' % (sex, move))).write_bytes(data)
         print('motion', sex, move, len(data))
 

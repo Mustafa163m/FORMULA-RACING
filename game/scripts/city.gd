@@ -542,7 +542,8 @@ static func _course(track: Track, circuit: Dictionary, water: Array[PackedVector
 				track.wall(from, k, s * wall, 0.55, 0.62, rail)
 				track.wall(from, k, s * wall, 0.98, 1.05, rail)
 				for i in range(from, k):
-					uprights.append(Transform3D(Basis(), track.pos[i] + track.side[i] * s * wall + Vector3(0, 0.58, 0)))
+					if not track.crosses(track.pos[i] + track.side[i] * s * wall, i):
+						uprights.append(Transform3D(Basis(), track.pos[i] + track.side[i] * s * wall + Vector3(0, 0.58, 0)))
 			from = k
 			open = here
 	var upright := BoxMesh.new()

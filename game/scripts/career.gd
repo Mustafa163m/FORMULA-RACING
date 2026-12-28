@@ -74,10 +74,11 @@ func season_over() -> bool:
 ## Books a finished career round: points for everyone, prize money for you.
 func record(order: Array[Car], player: Car) -> void:
 	for k in order.size():
-		points[order[k].driver] = int(points.get(order[k].driver, 0)) + POINTS[k]
+		var key: String = Race.TEAMS[order[k].slot][0]
+		points[key] = int(points.get(key, 0)) + POINTS[k]
 	money += PRIZES[order.find(player)]
 	round_index += 1
-	if season_over() and standings()[0][0] == player.driver:
+	if season_over() and standings()[0][0] == Race.TEAMS[0][0]:
 		titles += 1
 	save()
 

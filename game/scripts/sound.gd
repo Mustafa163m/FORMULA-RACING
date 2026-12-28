@@ -12,6 +12,8 @@ var _tyres: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _gravel: AudioStreamPlayer
 var _fx: AudioStreamPlayer
+var _pool: Array[AudioStreamPlayer] = []
+var _turn := 0
 var _voice: AudioStreamPlayer
 var _ambience: Dictionary = {}
 var _queue: Array[String] = []
@@ -149,9 +151,16 @@ static func text(id: String) -> String:
 
 ## Speaks a line. A line asked for while another plays waits its turn.
 func say(id: String, interrupt := false) -> void:
-	var path := "res://assets/voice/%s.mp3" % id
-	if not enabled or not ResourceLoader.exists(path):
+	if not enabled:
 		return
+	# several takes of the same moment, so that nobody repeats like a machine
+	var takes: Array[String] = []
+	for suffix: String in ["", "_2", "_3"]:
+		if ResourceLoader.exists("res://assets/voice/%s%s.mp3" % [id, suffix]):
+			takes.append("res://assets/voice/%s%s.mp3" % [id, suffix])
+	if takes.is_empty():
+		return
+	var path: String = takes.pick_random()
 	if interrupt:
 		_queue.clear()
 		_voice.stop()
@@ -191,12 +200,31 @@ func ambience(id: String, gain: float) -> void:
 	if not player.playing:
 		player.play()
 
-func clip(id: String, db := 0.0) -> void:
+## A generated effect; up to five ring at once without cutting each other off.
+func clip(id: String, db := 0.0) -> bool:
 	var path := "res://assets/sfx/%s.mp3" % id
-	if enabled and ResourceLoader.exists(path):
-		_fx.stream = load(path)
-		_fx.volume_db = db
-		_fx.play()
+	if not enabled or not ResourceLoader.exists(path):
+		return false
+	while _pool.size() < 5:
+		var player := AudioStreamPlayer.new()
+		player.bus = "Effects"
+		add_child(player)
+		_pool.append(player)
+	_turn = (_turn + 1) % _pool.size()
+	_pool[_turn].stream = load(path)
+	_pool[_turn].volume_db = db
+	_pool[_turn].play()
+	return true
+
+## A press on a button.
+func tap() -> void:
+	if not clip("ui_tap", -9.0):
+		one_shot("beep", -16.0)
+
+## One of the five start lamps, or all of them going out.
+func lamp(lit: bool) -> void:
+	if not clip("light" if lit else "lights_out", -3.0):
+		one_shot("beep" if lit else "go", -4.0)
 
 func silence_world() -> void:
 	for id: String in _ambience:

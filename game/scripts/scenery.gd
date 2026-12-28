@@ -13,7 +13,7 @@ static func pbr(name: String, tint := Color.WHITE, rough := 1.0) -> StandardMate
 		m.normal_texture = load(base + "nor_gl.jpg")
 		m.roughness_texture = load(base + "rough.jpg")
 	m.roughness = rough
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 

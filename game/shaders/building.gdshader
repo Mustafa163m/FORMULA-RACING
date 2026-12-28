@@ -3,7 +3,7 @@ shader_type spatial;
 // shop shutters and name boards on the ground floor, framed windows above.
 // UV = (metres along the wall, metres above ground), UV2 = (seed, height).
 
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain : source_color, filter_linear_mipmap, repeat_enable;
 uniform float night = 0.0;
 
 float hash(vec2 p) {
