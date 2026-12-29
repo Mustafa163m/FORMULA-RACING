@@ -1,0 +1,86 @@
+# One-off: the Android APK of one chosen iOS build, from the same sources and
+# the very same assets. It is not part of the normal release.
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [godot-game]
+    paths: [".github/workflows/android.yml", ".github/android-target.txt", "tools/android/**"]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GODOT: 4.7.2-stable
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+  SOURCE_SHA: c3fb3b4
+  ASSETS_RUN: "52404312850"
+  BUILD: "20"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tools-ref
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: src
+      - name: Sources of the chosen build, plus what only Android needs
+        run: |
+          cd src
+          git checkout -q "$SOURCE_SHA"
+          git apply ../tools-ref/tools/android/android.patch
+          cat ../tools-ref/tools/android/export_preset.cfg >> game/export_presets.cfg
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-assets
+          path: src/game/assets
+          run-id: ${{ env.ASSETS_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Godot and Android template
+        run: |
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          curl -fsSL -o /tmp/templates.tpz "$GODOT_URL/Godot_v${GODOT}_export_templates.tpz"
+          T="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$T" "$HOME/.config/godot"
+          unzip -q -j /tmp/templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$T"
+          rm /tmp/templates.tpz
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
+            "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.7.tres"
+          echo "G=/tmp/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
+      # The signing key is made here and kept in the Actions cache, never in the repository.
+      - uses: actions/cache@v4
+        with:
+          path: ~/keystore
+          key: android-keystore-v1
+      - name: Signing key
+        run: |
+          mkdir -p ~/keystore
+          test -f ~/keystore/release.jks || keytool -genkeypair -keystore ~/keystore/release.jks -alias formula \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass formula-own-use -keypass formula-own-use -dname "CN=Formula 1"
+      - name: Export the APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: /home/runner/keystore/release.jks
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: formula
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: formula-own-use
+        run: |
+          cd src
+          "$G" --headless --path game --import > /tmp/import.log 2>&1 || true
+          "$G" --headless --path game --export-release Android "$PWD/../Formula1.apk" 2>&1 | tail -60
+          test -s ../Formula1.apk
+          ls -l ../Formula1.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify ../Formula1.apk
+      - name: Add it to the release of the same build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "f1-build-${BUILD}" Formula1.apk --repo "${{ github.repository }}" --clobber

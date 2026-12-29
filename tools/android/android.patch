@@ -1,0 +1,96 @@
+diff --git a/game/scripts/main.gd b/game/scripts/main.gd
+index bebd461..7ef19b5 100644
+--- a/game/scripts/main.gd
++++ b/game/scripts/main.gd
+@@ -71,6 +71,7 @@ var _loading_text: Label
+ var _booted := false
+ 
+ func _ready() -> void:
++	get_tree().quit_on_go_back = false
+ 	var args := OS.get_cmdline_user_args()
+ 	for arg in args:
+ 		if arg.begins_with("--shots="):
+@@ -836,7 +837,7 @@ func _show_music() -> void:
+ 	var column := _panel(1, _show_hub)
+ 	column.add_child(_label("الأغاني", 34))
+ 	if music.tracks.is_empty():
+-		var help := _label("ماكو أغاني بعد.\nاضغط «أضف أغاني» واختار من ملفات الآيفون (mp3 أو m4a وغيرها).\nأغاني Apple Music المشتراكية محمية وما تنقرأ.", 19)
++		var help := _label("ماكو أغاني بعد.\nاضغط «أضف أغاني» واختار من ملفات التليفون (mp3 أو wav أو ogg).", 19)
+ 		column.add_child(help)
+ 	_music_screen = column
+ 	column.add_child(_deck())
+@@ -1335,6 +1336,12 @@ func _follow(delta: float) -> void:
+ 	camera.fov = lerpf(62.0, 80.0, v / 100.0)
+ 
+ func _notification(what: int) -> void:
++	# the Android back button pauses a race instead of closing the game
++	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _booted:
++		if state == State.RACE:
++			_pause()
++		elif state == State.HUB:
++			get_tree().quit()
+ 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _shots == "":
+ 		_pause()
+ 
+diff --git a/game/scripts/music.gd b/game/scripts/music.gd
+index 87ec311..a4e64db 100644
+--- a/game/scripts/music.gd
++++ b/game/scripts/music.gd
+@@ -85,11 +85,56 @@ func scan() -> void:
+ 
+ ## Is the native picker part of this build?
+ static func has_picker() -> bool:
+-	return FileAccess.file_exists(BRIDGE + "ready")
++	return OS.get_name() == "Android" or FileAccess.file_exists(BRIDGE + "ready")
+ 
+ func pick() -> void:
++	if OS.get_name() == "Android":
++		DisplayServer.file_dialog_show("أضف أغاني", "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILES,
++			PackedStringArray(["audio/*"]), _picked)
++		return
+ 	_ask("pick")
+ 
++## Android hands back the chosen files: copies them into the game's own folder.
++func _picked(ok: bool, paths: PackedStringArray, _filter: int) -> void:
++	if not ok:
++		return
++	var was_empty := tracks.is_empty()
++	var added := 0
++	var failed := 0
++	for path in paths:
++		var bytes := FileAccess.get_file_as_bytes(path)
++		var kind := _kind_of(bytes)
++		if kind == "":
++			failed += 1
++			continue
++		var name := path.uri_decode().get_file().get_basename().validate_filename()
++		if name == "" or name.is_valid_int():
++			name = "أغنية %d" % (tracks.size() + added + 1)
++		var file := FileAccess.open(FOLDER.path_join(name + "." + kind), FileAccess.WRITE)
++		if file:
++			file.store_buffer(bytes)
++			file.close()
++			added += 1
++		else:
++			failed += 1
++	scan()
++	if was_empty and added > 0 and not playing:
++		play(0)
++	arrived.emit(added, failed)
++
++## The format, told from the first bytes: Android's addresses carry no extension.
++static func _kind_of(bytes: PackedByteArray) -> String:
++	if bytes.size() < 12:
++		return ""
++	var head := bytes.slice(0, 4).get_string_from_ascii()
++	if head == "OggS":
++		return "ogg"
++	if head == "RIFF" and bytes.slice(8, 12).get_string_from_ascii() == "WAVE":
++		return "wav"
++	if head.begins_with("ID3") or (bytes[0] == 0xFF and (bytes[1] & 0xE0) == 0xE0 and (bytes[1] & 0x06) != 0):
++		return "mp3"
++	return ""
++
+ func title() -> String:
+ 	return "" if tracks.is_empty() else tracks[index % tracks.size()].get_file().get_basename()
+ 
