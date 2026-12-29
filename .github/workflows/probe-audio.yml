@@ -1,0 +1,28 @@
+# Fetches candidate engine recordings to a side branch, to be listened to and chosen from.
+name: Probe engine recordings
+on:
+  workflow_dispatch:
+  push:
+    branches: [godot-game]
+    paths: [".github/workflows/probe-audio.yml", "tools/probe/**"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python3 tools/probe/engine_probe.py
+      - name: Save to a side branch
+        run: |
+          cd out
+          git init -q -b ci-probe-audio
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -qm "engine recording candidates"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-probe-audio
