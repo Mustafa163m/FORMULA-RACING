@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+shot 01-hub at 38748 ms
+shot 02-garage at 47904 ms
+shot 03-settings at 56851 ms
+shot 03-team at 66486 ms
+shot 03b-career at 73878 ms
+shot 03c-quick at 81246 ms
+shot 03d-garage-party at 89988 ms
+shot 03e-garage-later at 99078 ms
+shot 04-briefing at 105032 ms
+shot 05-grid at 181078 ms
+shot 06-adhamiya at 240781 ms
+shot 07-cockpit at 291961 ms
+shot 08-near-shrine at 332077 ms
+shot 08-near-hanifa at 376805 ms
+shot 08-near-clock at 422663 ms
+shot 09-bridge at 467476 ms
+shot 10-air-start at 492814 ms
+shot 11-air-shrine at 510986 ms
+shot 12-finish at 532799 ms
+shot 12-podium-rising at 599833 ms
+shot 12-podium at 654825 ms
+shot 12-podium-later at 708073 ms
+shot 13-palestine at 764377 ms
+shot 14-palestine-air at 803992 ms
+tree triangles 14282, trees 63
+shot 15-babil at 827977 ms
+shot 16-anbar at 1523846 ms
+shot 17-baghdad at 1560331 ms
+shot 18-basra at 1582083 ms
+tree triangles 14282, trees 63
+shot 19-erbil at 2648118 ms
