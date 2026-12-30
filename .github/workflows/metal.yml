@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: metal-pictures
+  cancel-in-progress: true
+
 jobs:
   draw:
     strategy:
@@ -84,4 +88,4 @@ jobs:
           git config user.email ci@users.noreply.github.com
           git add -A
           git commit -qm "phone renderer, run ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-metal-${{ matrix.mac }}-${{ matrix.engine }}-${{ matrix.engine }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-metal-${{ matrix.mac }}-${{ matrix.engine }}
