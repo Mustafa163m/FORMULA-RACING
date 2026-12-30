@@ -143,7 +143,7 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
-          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_macos.universal.zip"
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_macos.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
           curl -fsSL -o /tmp/templates.tpz "$GODOT_URL/Godot_v${GODOT}_export_templates.tpz"
           T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"

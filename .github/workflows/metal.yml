@@ -35,7 +35,9 @@ jobs:
           curl -fsSL -o /tmp/game.ipa "https://github.com/${{ github.repository }}/releases/download/$TAG/Formula1.ipa"
           unzip -q -j /tmp/game.ipa Payload/Formula1.app/Formula1.pck -d /tmp/game
           E=${{ matrix.engine }}
-          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/$E/Godot_v${E}_macos.universal.zip"
+          # from 4.8 on, the Mac editor is shipped per processor
+          case "$E" in 4.7*) MAC=universal ;; *) MAC=arm64 ;; esac
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/$E/Godot_v${E}_macos.$MAC.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
       - name: Memory each circuit takes on Metal
         run: |
