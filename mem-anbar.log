@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=248MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1849
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+MEM menu                         rss=451MB static=117MB peak=117MB tex=190MB buf=11MB video=291MB  t=4469
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM loaded anbar                 rss=487MB static=134MB peak=150MB tex=461MB buf=15MB video=757MB  t=18272
+COUNTS { "MeshInstance3D": 958, "MultiMeshInstance3D": 5, "Label3D": 17, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 347750, "instances": 4097, "MultiMeshInstance3D": 78292 } nodes 1150.0 objects 3965.0
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+       19.06 real         3.25 user         2.39 sys
+           702398464  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               59094  page reclaims
+                 763  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 386  voluntary context switches
+                9293  involuntary context switches
+          1145229056  peak memory footprint

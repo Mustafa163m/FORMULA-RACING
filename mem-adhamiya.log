@@ -1,0 +1,50 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=248MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1617
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+MEM menu                         rss=453MB static=117MB peak=117MB tex=190MB buf=11MB video=291MB  t=3446
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM   building                   rss=1003MB static=315MB peak=315MB tex=386MB buf=27MB video=872MB  t=23869
+MEM   building                   rss=1215MB static=385MB peak=477MB tex=573MB buf=67MB video=1482MB  t=35657
+MEM   building                   rss=1238MB static=384MB peak=477MB tex=573MB buf=67MB video=1476MB  t=37773
+MEM   building                   rss=1266MB static=382MB peak=477MB tex=573MB buf=67MB video=1467MB  t=39794
+MEM   building                   rss=1284MB static=381MB peak=477MB tex=573MB buf=67MB video=1463MB  t=41859
+MEM   building                   rss=1271MB static=380MB peak=477MB tex=573MB buf=67MB video=1457MB  t=43797
+MEM   building                   rss=1275MB static=378MB peak=477MB tex=573MB buf=67MB video=1449MB  t=46357
+MEM   building                   rss=1266MB static=375MB peak=477MB tex=573MB buf=67MB video=1436MB  t=48515
+MEM   building                   rss=1265MB static=373MB peak=477MB tex=573MB buf=67MB video=1426MB  t=50783
+MEM   building                   rss=1268MB static=369MB peak=477MB tex=573MB buf=67MB video=1409MB  t=52648
+MEM   building                   rss=1270MB static=366MB peak=477MB tex=573MB buf=67MB video=1395MB  t=54652
+MEM   building                   rss=1272MB static=364MB peak=477MB tex=573MB buf=67MB video=1384MB  t=56666
+MEM   building                   rss=1264MB static=361MB peak=477MB tex=573MB buf=67MB video=1371MB  t=58667
+MEM   building                   rss=1261MB static=358MB peak=477MB tex=573MB buf=67MB video=1361MB  t=60706
+MEM   building                   rss=1265MB static=356MB peak=477MB tex=573MB buf=67MB video=1349MB  t=62694
+MEM   building                   rss=1268MB static=354MB peak=477MB tex=573MB buf=67MB video=1338MB  t=64670
+MEM   building                   rss=1271MB static=351MB peak=477MB tex=573MB buf=67MB video=1324MB  t=66736
+MEM   building                   rss=1274MB static=348MB peak=477MB tex=573MB buf=67MB video=1314MB  t=68764
+MEM   building                   rss=1293MB static=348MB peak=477MB tex=573MB buf=67MB video=1308MB  t=70820
+MEM   building                   rss=1310MB static=347MB peak=477MB tex=573MB buf=67MB video=1306MB  t=72847
+MEM   building                   rss=1316MB static=345MB peak=477MB tex=573MB buf=67MB video=1302MB  t=74883
+MEM   building                   rss=1310MB static=343MB peak=477MB tex=573MB buf=67MB video=1294MB  t=76862
+MEM   building                   rss=1298MB static=339MB peak=477MB tex=573MB buf=67MB video=1279MB  t=78939
+MEM   building                   rss=1291MB static=336MB peak=477MB tex=573MB buf=67MB video=1268MB  t=80877
+MEM loaded adhamiya              rss=1287MB static=328MB peak=477MB tex=577MB buf=67MB video=1260MB  t=83105
+COUNTS { "MeshInstance3D": 5009, "MultiMeshInstance3D": 6112, "Label3D": 370, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 1894825, "instances": 76464, "MultiMeshInstance3D": 7621799 } nodes 11746.0 objects 25405.0
+       85.40 real        21.23 user        14.09 sys
+          1400913920  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              220561  page reclaims
+                1077  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 310  voluntary context switches
+              236626  involuntary context switches
+          2415712192  peak memory footprint

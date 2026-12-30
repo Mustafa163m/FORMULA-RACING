@@ -1,0 +1,4 @@
+  36 Invalid device load at offset N, executing vertex pipeline(function): "CubeToOctmapShaderRD:N(mainN)" encoder: "N", draw: N
+   1 Metal GPU Validation Enabled
+   1 Metal API Validation Enabled
+pictures drawn with checks on: 01-hub.png 02-garage.png 03-settings.png 03-team.png 03b-career.png 03c-quick.png 03d-garage-party.png 03e-garage-later.png 04-briefing.png 05-grid.png 06-adhamiya.png 07-cockpit.png 08-near-clock.png 08-near-hanifa.png 08-near-shrine.png 09-bridge.png 10-air-start.png 11-air-shrine.png 12-finish.png 12-podium-later.png 12-podium-rising.png 12-podium.png 

@@ -1,0 +1,56 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=247MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1937
+MEM menu                         rss=352MB static=72MB peak=84MB tex=58MB buf=7MB video=113MB  t=3255
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM   building                   rss=667MB static=151MB peak=152MB tex=662MB buf=18MB video=1016MB  t=21944
+MEM   building                   rss=1410MB static=357MB peak=489MB tex=877MB buf=78MB video=1661MB  t=34957
+MEM   building                   rss=1402MB static=368MB peak=489MB tex=889MB buf=79MB video=1876MB  t=38492
+MEM   building                   rss=1256MB static=367MB peak=489MB tex=889MB buf=79MB video=1872MB  t=40552
+MEM   building                   rss=1181MB static=365MB peak=489MB tex=889MB buf=79MB video=1867MB  t=42497
+MEM   building                   rss=1201MB static=364MB peak=489MB tex=889MB buf=79MB video=1862MB  t=44496
+MEM   building                   rss=1213MB static=363MB peak=489MB tex=889MB buf=79MB video=1859MB  t=46516
+MEM   building                   rss=1221MB static=363MB peak=489MB tex=889MB buf=79MB video=1856MB  t=48520
+MEM   building                   rss=1231MB static=361MB peak=489MB tex=889MB buf=79MB video=1852MB  t=51676
+MEM   building                   rss=1236MB static=359MB peak=489MB tex=889MB buf=79MB video=1838MB  t=53662
+MEM   building                   rss=1240MB static=353MB peak=489MB tex=889MB buf=79MB video=1811MB  t=55670
+MEM   building                   rss=1214MB static=347MB peak=489MB tex=889MB buf=79MB video=1783MB  t=57651
+MEM   building                   rss=1221MB static=342MB peak=489MB tex=889MB buf=79MB video=1759MB  t=59618
+MEM   building                   rss=1223MB static=337MB peak=489MB tex=889MB buf=79MB video=1735MB  t=61630
+MEM   building                   rss=1264MB static=335MB peak=489MB tex=889MB buf=79MB video=1730MB  t=63630
+MEM   building                   rss=1262MB static=331MB peak=489MB tex=889MB buf=79MB video=1716MB  t=65623
+MEM loaded palestine             rss=1266MB static=321MB peak=489MB tex=893MB buf=79MB video=1713MB  t=66791
+COUNTS { "MeshInstance3D": 5868, "Label3D": 264, "MultiMeshInstance3D": 5444, "CPUParticles3D": 5 } VERTS { "instances": 62083, "MeshInstance3D": 2111517, "MultiMeshInstance3D": 7346020 } nodes 11932.0 objects 25736.0
+       68.60 real        18.85 user        13.32 sys
+          1520451584  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              191098  page reclaims
+                 880  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 555  voluntary context switches
+              180874  involuntary context switches
+          2730448896  peak memory footprint

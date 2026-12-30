@@ -1,0 +1,30 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=247MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1515
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+MEM menu                         rss=452MB static=117MB peak=117MB tex=190MB buf=11MB video=291MB  t=3029
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM loaded baghdad               rss=583MB static=140MB peak=143MB tex=574MB buf=20MB video=895MB  t=17128
+COUNTS { "MeshInstance3D": 994, "MultiMeshInstance3D": 9, "Label3D": 12, "CPUParticles3D": 12 } VERTS { "MeshInstance3D": 335282, "instances": 5369, "MultiMeshInstance3D": 144 } nodes 1269.0 objects 4170.0
+       19.46 real         2.52 user         1.68 sys
+           711966720  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               59511  page reclaims
+                 986  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 228  voluntary context switches
+                8833  involuntary context switches
+          1235931008  peak memory footprint
