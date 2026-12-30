@@ -18,9 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         # Apple-silicon runners are often full: ask for several, any one will do
-        mac: [macos-15, macos-26, macos-14]
+        mac: [macos-15, macos-26]
+        # the engine the released build used, and the one with the Metal fixes
+        engine: [4.7.2-stable, 4.8-stable]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: The released game and Godot
@@ -28,7 +30,8 @@ jobs:
           TAG=$(cat .github/metal-target.txt)
           curl -fsSL -o /tmp/game.ipa "https://github.com/${{ github.repository }}/releases/download/$TAG/Formula1.ipa"
           unzip -q -j /tmp/game.ipa Payload/Formula1.app/Formula1.pck -d /tmp/game
-          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip
+          E=${{ matrix.engine }}
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/$E/Godot_v${E}_macos.universal.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
       - name: Memory each circuit takes on Metal
         run: |
@@ -53,13 +56,32 @@ jobs:
           kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/run.log
           wait $pid || echo "exit $?" >> ci-out/run.log
           head -40 ci-out/run.log
+      - name: Draw it again with Apple's GPU memory checks on
+        run: |
+          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
+          man MetalValidation 2>/dev/null | col -b > ci-out/validation-manual.txt || true
+          mkdir -p /tmp/checked
+          MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=nslog MTL_DEBUG_LAYER_WARNING_MODE=ignore \
+          MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1 \
+          "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy \
+            --rendering-method mobile --rendering-driver metal -- --shots=/tmp/checked > /tmp/checked.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+          kill $pid 2>/dev/null && echo "stopped at the time limit" >> /tmp/checked.log
+          wait $pid || echo "exit $?" >> /tmp/checked.log
+          # one line per kind of complaint, with how often it came
+          grep -iE "validat|invalid|fault|assert|failed|error" /tmp/checked.log | sed -E 's/^[0-9-]+ [0-9:.+-]+ [^ ]+ //; s/0x[0-9a-f]+/0x?/g; s/[0-9]+/N/g' \
+            | sort | uniq -c | sort -rn | head -80 > ci-out/checked-summary.txt || true
+          head -c 3000000 /tmp/checked.log > ci-out/checked.log
+          echo "pictures drawn with checks on: $(ls /tmp/checked | tr '\n' ' ')" >> ci-out/checked-summary.txt
+          cat ci-out/checked-summary.txt
       - name: Save results
         if: always()
         run: |
           cd ci-out
-          git init -q -b ci-metal-${{ matrix.mac }}
+          git init -q -b ci-metal-${{ matrix.mac }}-${{ matrix.engine }}
           git config user.name ci
           git config user.email ci@users.noreply.github.com
           git add -A
           git commit -qm "phone renderer, run ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-metal-${{ matrix.mac }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-metal-${{ matrix.mac }}-${{ matrix.engine }}-${{ matrix.engine }}
