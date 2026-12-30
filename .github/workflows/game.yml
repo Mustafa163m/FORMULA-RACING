@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 env:
-  GODOT: 4.7.2-stable
-  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+  GODOT: 4.8-stable
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
 
 jobs:
   lint:
@@ -146,7 +146,7 @@ jobs:
           curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_macos.universal.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
           curl -fsSL -o /tmp/templates.tpz "$GODOT_URL/Godot_v${GODOT}_export_templates.tpz"
-          T="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
           mkdir -p "$T"
           unzip -q -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d "$T"
           rm /tmp/templates.tpz
