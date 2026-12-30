@@ -1,0 +1,40 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=227MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1573
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM menu                         rss=457MB static=120MB peak=120MB tex=432MB buf=18MB video=552MB  t=5494
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM loaded basra                 rss=621MB static=137MB peak=145MB tex=638MB buf=17MB video=949MB  t=16734
+COUNTS { "MeshInstance3D": 955, "MultiMeshInstance3D": 7, "Label3D": 16, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 345230, "instances": 6820, "MultiMeshInstance3D": 1320 } nodes 1148.0 objects 3963.0
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+       17.31 real         2.31 user         1.53 sys
+           652230656  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               50240  page reclaims
+                 403  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 220  voluntary context switches
+                8586  involuntary context switches
+          1102729344  peak memory footprint

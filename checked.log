@@ -1,0 +1,211 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+2026-12-30 08:50:25.972 Godot[11773:35210] Metal API Validation Enabled
+2026-12-30 08:50:25.972 Godot[11773:35210] Metal GPU Validation Enabled
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+2026-12-30 08:52:43.738 Godot[11773:41073] Execution of the command buffer was aborted due to an error during execution. Caused GPU Timeout Error (00000002:kIOGPUCommandBufferCallbackErrorTimeout)
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+Invalid device load at offset 24, executing vertex pipeline(function): "CubeToOctmapShaderRD:0(main0)" encoder: "10", draw: 0
+	* frame #0: main0() - /program_source:58:21
+
+ 
+buffer: <unnamed>, length:24, resident:Read Only
+shot 01-hub at 236330 ms
+shot 02-garage at 238550 ms
+shot 03-settings at 239988 ms
+shot 03-team at 241611 ms
+shot 03b-career at 242926 ms
+shot 03c-quick at 244174 ms
+shot 03d-garage-party at 246113 ms
+shot 03e-garage-later at 246766 ms
+shot 04-briefing at 247528 ms
+shot 05-grid at 777126 ms
+shot 06-adhamiya at 845532 ms
+shot 07-cockpit at 863808 ms
+shot 08-near-shrine at 870101 ms
+shot 08-near-hanifa at 879182 ms
+shot 08-near-clock at 885495 ms
+shot 09-bridge at 891340 ms
+shot 10-air-start at 892053 ms
+shot 11-air-shrine at 892746 ms
+shot 12-finish at 894184 ms
+shot 12-podium-rising at 988361 ms
+shot 12-podium at 995346 ms
+shot 12-podium-later at 997102 ms
+stopped at the time limit
+exit 143

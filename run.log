@@ -1,0 +1,61 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+shot 01-hub at 16606 ms
+shot 02-garage at 17379 ms
+shot 03-settings at 18008 ms
+shot 03-team at 18794 ms
+shot 03b-career at 19329 ms
+shot 03c-quick at 19628 ms
+shot 03d-garage-party at 20011 ms
+shot 03e-garage-later at 20278 ms
+shot 04-briefing at 20592 ms
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+shot 05-grid at 74811 ms
+shot 06-adhamiya at 86242 ms
+shot 07-cockpit at 88979 ms
+shot 08-near-shrine at 90278 ms
+shot 08-near-hanifa at 91451 ms
+shot 08-near-clock at 92703 ms
+shot 09-bridge at 93826 ms
+shot 10-air-start at 94130 ms
+shot 11-air-shrine at 94402 ms
+shot 12-finish at 94981 ms
+shot 12-podium-rising at 103601 ms
+shot 12-podium at 104391 ms
+shot 12-podium-later at 104700 ms
+shot 13-palestine at 146183 ms
+shot 14-palestine-air at 146633 ms
+tree triangles 14282, trees 63
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+shot 15-babil at 157994 ms
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+shot 16-anbar at 169090 ms
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+shot 17-baghdad at 188728 ms
+shot 18-basra at 199480 ms
+tree triangles 14282, trees 63
+shot 19-erbil at 211561 ms
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)

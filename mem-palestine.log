@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=227MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1570
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+MEM menu                         rss=429MB static=117MB peak=117MB tex=190MB buf=11MB video=291MB  t=3950
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM   building                   rss=925MB static=247MB peak=247MB tex=386MB buf=31MB video=867MB  t=14939
+MEM   building                   rss=1423MB static=354MB peak=480MB tex=571MB buf=69MB video=1392MB  t=23774
+MEM   building                   rss=1371MB static=353MB peak=480MB tex=571MB buf=69MB video=1386MB  t=25766
+MEM   building                   rss=1315MB static=351MB peak=480MB tex=571MB buf=69MB video=1381MB  t=27802
+MEM   building                   rss=1276MB static=350MB peak=480MB tex=571MB buf=69MB video=1374MB  t=29826
+MEM   building                   rss=1274MB static=349MB peak=480MB tex=571MB buf=69MB video=1371MB  t=31771
+MEM   building                   rss=1270MB static=347MB peak=480MB tex=571MB buf=69MB video=1365MB  t=33804
+MEM   building                   rss=1262MB static=344MB peak=480MB tex=571MB buf=69MB video=1350MB  t=35786
+MEM   building                   rss=1259MB static=339MB peak=480MB tex=571MB buf=69MB video=1324MB  t=37779
+MEM   building                   rss=1248MB static=335MB peak=480MB tex=571MB buf=69MB video=1306MB  t=39817
+MEM   building                   rss=1240MB static=331MB peak=480MB tex=571MB buf=69MB video=1288MB  t=41814
+MEM   building                   rss=1231MB static=326MB peak=480MB tex=571MB buf=69MB video=1265MB  t=43805
+MEM   building                   rss=1236MB static=322MB peak=480MB tex=571MB buf=69MB video=1245MB  t=45766
+MEM   building                   rss=1276MB static=320MB peak=480MB tex=571MB buf=69MB video=1239MB  t=47771
+MEM   building                   rss=1263MB static=313MB peak=480MB tex=571MB buf=69MB video=1216MB  t=49767
+MEM loaded palestine             rss=1274MB static=307MB peak=480MB tex=575MB buf=70MB video=1223MB  t=50505
+COUNTS { "MeshInstance3D": 5463, "MultiMeshInstance3D": 5443, "Label3D": 253, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 2010524, "instances": 61663, "MultiMeshInstance3D": 7346020 } nodes 11414.0 objects 24702.0
+       51.89 real        17.84 user        13.10 sys
+          1565442048  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              175954  page reclaims
+                 525  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 536  voluntary context switches
+              182835  involuntary context switches
+          1893047616  peak memory footprint

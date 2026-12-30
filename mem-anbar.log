@@ -1,0 +1,34 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=227MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1559
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM menu                         rss=436MB static=120MB peak=120MB tex=432MB buf=18MB video=548MB  t=6270
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM loaded anbar                 rss=500MB static=136MB peak=153MB tex=702MB buf=22MB video=1020MB  t=19485
+COUNTS { "MeshInstance3D": 958, "MultiMeshInstance3D": 5, "Label3D": 17, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 347750, "instances": 4097, "MultiMeshInstance3D": 78292 } nodes 1150.0 objects 3966.0
+       20.04 real         2.66 user         1.95 sys
+           651165696  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               58252  page reclaims
+                 489  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 271  voluntary context switches
+                7979  involuntary context switches
+          1234489664  peak memory footprint

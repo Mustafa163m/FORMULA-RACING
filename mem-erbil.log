@@ -1,0 +1,33 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=227MB static=55MB peak=56MB tex=0MB buf=0MB video=0MB  t=1381
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+MEM menu                         rss=436MB static=117MB peak=117MB tex=190MB buf=11MB video=292MB  t=3343
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+tree triangles 14282, trees 63
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM loaded erbil                 rss=652MB static=135MB peak=152MB tex=536MB buf=16MB video=833MB  t=13262
+COUNTS { "MeshInstance3D": 914, "MultiMeshInstance3D": 11, "Label3D": 15, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 343604, "instances": 5382, "MultiMeshInstance3D": 95560 } nodes 1110.0 objects 3909.0
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+       13.89 real         2.30 user         1.87 sys
+           684982272  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               52160  page reclaims
+                 392  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 197  voluntary context switches
+                6979  involuntary context switches
+          1037504640  peak memory footprint

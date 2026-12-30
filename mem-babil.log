@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+MEM start                        rss=282MB static=55MB peak=58MB tex=0MB buf=0MB video=0MB  t=16184
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM menu                         rss=523MB static=120MB peak=120MB tex=432MB buf=18MB video=552MB  t=64296
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+tree triangles 14282, trees 63
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+MEM loaded babil                 rss=592MB static=137MB peak=145MB tex=650MB buf=18MB video=959MB  t=85446
+COUNTS { "MeshInstance3D": 945, "MultiMeshInstance3D": 10, "Label3D": 16, "CPUParticles3D": 3 } VERTS { "MeshInstance3D": 345998, "instances": 6563, "MultiMeshInstance3D": 17412 } nodes 1141.0 objects 3960.0
+       87.08 real        13.21 user         3.08 sys
+           655376384  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               61098  page reclaims
+                5043  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 389  voluntary context switches
+               30706  involuntary context switches
+          1222938624  peak memory footprint
