@@ -1,5 +1,9 @@
 name: Build game IPA
 
+concurrency:
+  group: game-ipa
+  cancel-in-progress: true
+
 on:
   push:
     branches: [godot-game]
@@ -32,7 +36,8 @@ jobs:
   assets:
     needs: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # the first build compresses every texture; later ones reuse the result
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Tools
