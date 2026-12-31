@@ -67,14 +67,6 @@ func run() -> void:
 		instances += node.multimesh.instance_count
 	print("COUNT %d multimesh nodes with %d instances, %d mesh nodes, %d skeletons, %d players" % [many.size(), instances,
 		meshes.size(), of_class(world, "Skeleton3D", []).size(), of_class(world, "AnimationPlayer", []).size()])
-	var sizes := {}
-	for k in RenderingServer.texture_debug_usage() if RenderingServer.has_method("texture_debug_usage") else []:
-		sizes[k.get("path", "?")] = k.get("bytes", 0)
-	var names := sizes.keys()
-	names.sort_custom(func(a, b): return sizes[a] > sizes[b])
-	for name in names.slice(0, 30):
-		print("TEX %4d MB %s" % [sizes[name] / 1048576, name])
-
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	await settle()
 	report("without MSAA")
