@@ -599,6 +599,8 @@ func _show_hub() -> void:
 		column.add_child(_label("ألقاب الموسم: %d" % career.titles, 19, Color(1.0, 0.85, 0.25)))
 
 func _show_career() -> void:
+	# also reached straight from the podium, which is gone by now
+	state = State.HUB
 	shot_view = "hub"
 	var column := _panel(1, _show_hub)
 	column.add_child(_label("المسيرة", 34))

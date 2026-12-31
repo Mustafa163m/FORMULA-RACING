@@ -222,6 +222,11 @@ func place(distance: float, offset: float) -> void:
 	lateral = offset
 	lane = offset
 	velocity = Vector3.ZERO
+	# or a car set down on the podium still smokes, sprays and blurs the picture
+	speed = 0.0
+	slide = 0.0
+	impact = 0.0
+	brake = 0.0
 	yaw_rate = 0.0
 	load_long = 0.0
 	load_lat = 0.0
