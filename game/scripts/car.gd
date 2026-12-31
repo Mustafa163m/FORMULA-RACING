@@ -31,6 +31,7 @@ var index := -1
 var s := 0.0
 var lateral := 0.0
 var lap := 0
+var counted := 1 # the last lap whose time has been taken
 var finished := false
 var finish_time := 0.0
 var lap_start := 0.0

@@ -43,6 +43,10 @@ func run() -> void:
 		if Time.get_ticks_msec() - from > next:
 			next += 8000
 			report("racing at %d m" % int(main.race.player.s))
+			var far: Node = main.track.get_node_or_null("Streamer")
+			if far:
+				var pieces: Vector2i = far.count()
+				print("PROBE pieces of the city in memory: %d of %d" % [pieces.y, pieces.x])
 		await process_frame
 	print("PROBE done")
 	quit()

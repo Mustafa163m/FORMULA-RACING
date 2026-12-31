@@ -847,7 +847,11 @@ func _apply_graphics() -> void:
 	environment.glow_enabled = graphics > 0
 	camera.far = [1100.0, 1700.0, 2600.0][graphics]
 	if _race_root:
-		_reach(_race_root, [0.55, 0.85, 1.35][graphics])
+		var factor: float = [0.55, 0.85, 1.35][graphics]
+		var far := track.get_node_or_null("Streamer") as Streamer
+		if far:
+			far.factor = factor
+		_reach(_race_root, factor)
 
 func _reach(node: Node, factor: float) -> void:
 	if node is GeometryInstance3D and node.visibility_range_end > 0.0:
@@ -1036,7 +1040,12 @@ func _start() -> void:
 	_flight.new_race()
 	_told = -1
 	_flight.note("loading %s, graphics %d, cap %d" % [circuit.id, graphics, fps_cap])
+	# The loading picture hides the world, so nothing of it is drawn while it is
+	# built: drawing a half-built city of thousands of pieces needed more memory
+	# than racing in the finished one.
+	get_viewport().disable_3d = true
 	await _enter_circuit()
+	get_viewport().disable_3d = false
 	_flight.note("circuit built, warming up")
 	await _warm_up()
 	_flight.note("ready " + circuit.id)

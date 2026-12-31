@@ -384,8 +384,7 @@ static func _scatter(track: Track, cells: Dictionary, mesh: Mesh, reach: float) 
 	for cell: Vector2i in cells:
 		var list: Array[Transform3D] = []
 		list.assign(cells[cell])
-		var node := Scenery._multi(track, mesh, list)
-		node.visibility_range_end = reach
+		Streamer.of(track).add(mesh, list, 0.0, reach)
 
 ## A clump of grass blades.
 static func _tuft() -> ArrayMesh:
@@ -761,9 +760,7 @@ static func _houses(track: Track, circuit: Dictionary, d: Dictionary, water: Arr
 		for cell: Vector2i in group[0]:
 			var list: Array[Transform3D] = []
 			list.assign(group[0][cell])
-			var node := Scenery._multi(track, group[1], list)
-			node.visibility_range_end = 320.0
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Streamer.of(track).add(group[1], list, 0.0, 320.0, false)
 
 # MARK: palms
 
@@ -794,14 +791,9 @@ static func _plant(track: Track) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(cells[cell])
 		for level: Array in PALM_LEVELS:
-			var node := Scenery._multi(track, shapes[level[0]], list)
-			node.visibility_range_begin = level[1]
-			node.visibility_range_end = level[2]
 			# a little overlap of the switching distances, so no tree flickers
-			node.visibility_range_begin_margin = 3.0 if level[1] > 0.0 else 0.0
-			node.visibility_range_end_margin = 3.0
-			if level[0] == 2:
-				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Streamer.of(track).add(shapes[level[0]], list, level[1], level[2], level[0] != 2,
+				3.0 if level[1] > 0.0 else 0.0, 3.0)
 
 ## The same palm for further away: one surface, one draw call. It keeps the
 ## crown, the lean of every frond and the colours of the full tree.

@@ -159,10 +159,8 @@ func commit(track: Track, life: StreetLife) -> void:
 			continue
 		var list: Array[Transform3D] = []
 		list.assign(_cells[key])
-		var node := Scenery._multi(track, _meshes[key[0]], list)
 		# measured from the middle of the square, so a bigger square reaches further
-		node.visibility_range_end = SHORT.get(key[0], REACH) + (CELL - 80.0) * 0.7
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Streamer.of(track).add(_meshes[key[0]], list, 0.0, SHORT.get(key[0], REACH) + (CELL - 80.0) * 0.7, false)
 	for entry: Array in _signs:
 		life.add_sign(entry[0], entry[1], entry[2])
 	_cells.clear()

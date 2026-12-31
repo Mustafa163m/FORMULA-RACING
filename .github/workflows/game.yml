@@ -84,12 +84,20 @@ jobs:
       - name: Import for the phone
         run: |
           if [ -d import-cache ]; then cp -a import-cache/. game/; fi
+          # A model writes its textures out beside itself when it is imported. The
+          # cache keeps only the records, so those without a file are dropped and
+          # models are always imported afresh; otherwise the textures never come
+          # back and the app ships without them.
+          find game/assets -name '*.import' | while read -r f; do [ -f "${f%.import}" ] || rm "$f"; done
+          find game/assets \( -name '*.glb.import' -o -name '*.fbx.import' \) -delete
           "$G" --headless --path game --import > /tmp/import.log 2>&1 || true
           tail -5 /tmp/import.log
           rm -rf import-cache && mkdir -p import-cache
           cp -a game/.godot import-cache/
           (cd game && find assets -name '*.import' -exec cp --parents {} ../import-cache/ \;)
           du -sh import-cache
+          lost=$(find game/assets -name '*.import' | while read -r f; do [ -f "${f%.import}" ] || echo "$f"; done)
+          if [ -n "$lost" ]; then echo "files missing for: $lost"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: game-assets
@@ -223,8 +231,9 @@ jobs:
             wait $pid || true
             echo "== $circuit"
             grep -E "PROBE|SCRIPT ERROR|device was lost|stopped" /tmp/$circuit.log || true
-            grep -q "PROBE done" /tmp/$circuit.log
-            if grep -qE "SCRIPT ERROR|device was lost" /tmp/$circuit.log; then exit 1; fi
+            if ! grep -q "PROBE done" /tmp/$circuit.log || grep -qE "SCRIPT ERROR|device was lost" /tmp/$circuit.log; then
+              echo "--- the errors in full"; grep -E -B3 -A4 "ERROR" /tmp/$circuit.log | head -80; tail -20 /tmp/$circuit.log; exit 1
+            fi
           done
 
   # only a game that loaded, raced and drew on every circuit is published

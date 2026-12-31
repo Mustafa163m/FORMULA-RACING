@@ -97,6 +97,7 @@ func reset() -> void:
 		car.skill = 0.92 if car.is_player else float(skills[k - 1])
 		car.place(-8.0 - slot * 8.0, -3.0 if slot % 2 == 0 else 3.0)
 		car.lap = 0
+		car.counted = 1
 		car.finished = false
 		car.finish_time = 0.0
 		car.lap_start = 0.0
@@ -143,7 +144,9 @@ func step(dt: float, autopilot := false) -> void:
 				car.throttle = 0.0
 		var before := car.lap
 		car.drive(dt)
-		if car.lap > before and car.lap >= 2 and not car.finished:
+		# once a lap: backing over the line and crossing it again is not another one
+		if car.lap > before and car.lap >= 2 and car.lap > car.counted and not car.finished:
+			car.counted = car.lap
 			_lap_done(car)
 	_contacts()
 	for car in cars:
