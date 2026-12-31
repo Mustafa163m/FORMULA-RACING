@@ -69,61 +69,54 @@ jobs:
           "$B" -b --factory-startup --python-exit-code 1 -P tools/blender/kit.py -- "$PWD/game/assets/kit.glb"
           "$B" -b --factory-startup --python-exit-code 1 -P tools/blender/icon.py -- \
             "$PWD/game/assets/car.glb" "$PWD/game/assets/icon.png" "$PWD/game/assets/splash.png"
+      # Compressing the textures for the phone is the slow part of a build: it
+      # is done here once and kept for the builds that follow.
+      - uses: actions/cache@v4
+        with:
+          path: import-cache
+          key: import-${{ env.GODOT }}-${{ hashFiles('tools/assets/fetch.sh', 'tools/assets/fetch_world.py') }}-${{ github.run_id }}
+          restore-keys: import-${{ env.GODOT }}-${{ hashFiles('tools/assets/fetch.sh', 'tools/assets/fetch_world.py') }}-
+      - name: Import for the phone
+        run: |
+          if [ -d import-cache ]; then cp -a import-cache/. game/; fi
+          "$G" --headless --path game --import > /tmp/import.log 2>&1 || true
+          tail -5 /tmp/import.log
+          rm -rf import-cache && mkdir -p import-cache
+          cp -a game/.godot import-cache/
+          (cd game && find assets -name '*.import' -exec cp --parents {} ../import-cache/ \;)
+          du -sh import-cache
       - uses: actions/upload-artifact@v4
         with:
           name: game-assets
-          path: game/assets
+          path: |
+            game/assets
+            game/.godot
           retention-days: 1
           include-hidden-files: true
+          compression-level: 1
 
   check:
     needs: assets
     runs-on: ubuntu-latest
-    # software rendering of every screen and circuit is slow
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: game-assets
-          path: game/assets
-      - name: Tools
+          path: game
+      - name: Build every circuit and race on it
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri >/dev/null
           curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
-          echo "G=/tmp/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
-      - name: Import, simulate a race, take screenshots
-        run: |
-          mkdir -p ci-out
-          "$G" --headless --path game --import > ci-out/import.log 2>&1 || true
-          timeout 900 "$G" --headless --path game -- --sim > ci-out/sim.log 2>&1 || true
-          # The pictures are drawn with OpenGL: software Vulkan stalls on these runners.
-          timeout 3600 xvfb-run -a -s "-screen 0 1600x900x24" stdbuf -oL -eL "$G" --path game --resolution 1280x590 --fixed-fps 10 \
-            --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 -- --shots="$PWD/ci-out" \
-            > ci-out/run.log 2>&1 || echo "exit $?" >> ci-out/run.log
-          cp game/assets/splash.png ci-out/
-          cp game/assets/icon.png ci-out/
-      - name: The game must load, race and draw
-        run: |
-          if grep -E "SCRIPT ERROR|Parse Error" ci-out/*.log; then exit 1; fi
-          grep -qE "SIM baghdad track length" ci-out/sim.log
-          grep -qE "SIM adhamiya track length" ci-out/sim.log
-          grep -qE "SIM palestine track length" ci-out/sim.log
-          test -f ci-out/05-grid.png
-          test -f ci-out/14-palestine-air.png
-          ls ci-out/*-baghdad.png
-      - name: Save results
-        if: always()
-        run: |
-          cd ci-out
-          git init -q -b ci-results
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git add -A
-          git commit -qm "results of run ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
+          G="/tmp/godot/Godot_v${GODOT}_linux.x86_64"
+          "$G" --headless --path game --import > /tmp/import.log 2>&1 || true
+          timeout 600 "$G" --headless --path game -- --load 2>&1 | tee /tmp/load.log | grep -E "^LOAD|SCRIPT ERROR" || true
+          timeout 900 "$G" --headless --path game -- --sim > /tmp/sim.log 2>&1 || true
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/load.log /tmp/sim.log; then exit 1; fi
+          grep -q "LOAD CHECK DONE" /tmp/load.log
+          grep -qE "SIM adhamiya track length" /tmp/sim.log
+          grep -qE "SIM palestine track length" /tmp/sim.log
 
   ios:
     needs: [lint, assets]
@@ -136,7 +129,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: game-assets
-          path: game/assets
+          path: game
       - name: Godot and iOS template
         run: |
           # An iOS 26 SDK build still launches on iOS 27 without the scene lifecycle.

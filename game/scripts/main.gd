@@ -40,6 +40,11 @@ var graphics := 2
 var fps_cap := 60
 var steering := 1
 var haptics := true
+var speed_blur := true
+var use_metal := false # the phone draws through Vulkan unless the player asks for Metal
+var _effects: Effects
+var _flight := FlightLog.new()
+var _scaler := Scaler.new()
 var records: Dictionary = {} # circuit id -> fastest lap ever driven
 var _new_record := 0.0
 var _buzz_wait := 0.0
@@ -80,6 +85,10 @@ func _ready() -> void:
 	if "--sim" in args:
 		set_physics_process(false)
 		_simulate()
+		return
+	if "--load" in args:
+		set_physics_process(false)
+		_load_check()
 		return
 	if _shots == "":
 		_load_settings()
@@ -375,6 +384,7 @@ func _enter_circuit() -> void:
 		var effects := Effects.new()
 		_race_root.add_child(effects)
 		effects.setup(race, circuit.wet)
+		_race_root.set_meta("effects", effects)
 		sound.attach_rivals(race.cars)
 		rain = null
 		if circuit.wet > 0.0:
@@ -384,6 +394,8 @@ func _enter_circuit() -> void:
 		_race_root.set_meta("race", race)
 		_race_root.set_meta("rain", rain)
 		_race_key = key
+	_effects = _race_root.get_meta("effects")
+	_effects.blur = speed_blur
 	race.difficulty = difficulty
 	race.laps = _laps_for(circuit)
 	race.brake_assist = brake_assist
@@ -790,6 +802,10 @@ func _show_settings() -> void:
 	_setting(cards[1], "dial", "إطارات بالثانية", "choice", fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
 	_setting(cards[1], "wheel", "حساسية المقود", "choice", ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
 	_setting(cards[1], "camera", "اهتزاز الكاميرا", "switch", camera_shake, func(): camera_shake = not camera_shake)
+	_setting(cards[1], "dial", "ضبابية السرعة", "switch", speed_blur, func(): speed_blur = not speed_blur)
+	_setting(cards[2], "screen", "محرك الرسم (بعد إعادة التشغيل)", "choice", "Metal" if use_metal else "Vulkan", func():
+		use_metal = not use_metal
+		_write_driver())
 	_setting(cards[0], "speaker", "المؤثرات", "level", LOUDNESS[effects_level], func(): effects_level = (effects_level + 1) % 4)
 	_setting(cards[0], "mic", "صوت الشخصيات", "level", LOUDNESS[voice_level], func(): voice_level = (voice_level + 1) % 4)
 	_setting(cards[0], "music", "صوت الأغاني", "level", LOUDNESS[music_level], func(): music_level = (music_level + 1) % 4)
@@ -813,8 +829,9 @@ func _apply_graphics() -> void:
 	view_port.scaling_3d_scale = 1.0
 	view_port.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][graphics]
 	sun.shadow_enabled = graphics > 0
-	sun.directional_shadow_max_distance = [60.0, 90.0, 190.0][graphics]
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if graphics == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# every metre of shadow draws the city again; past 120 m nobody sees them
+	sun.directional_shadow_max_distance = [60.0, 90.0, 120.0][graphics]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][graphics], true)
 	environment.glow_enabled = graphics > 0
 	camera.far = [1100.0, 1700.0, 2600.0][graphics]
@@ -825,7 +842,9 @@ func _reach(node: Node, factor: float) -> void:
 	if node is GeometryInstance3D and node.visibility_range_end > 0.0:
 		if not node.has_meta("reach"):
 			node.set_meta("reach", node.visibility_range_end)
+			node.set_meta("from", node.visibility_range_begin)
 		node.visibility_range_end = node.get_meta("reach") * factor
+		node.visibility_range_begin = node.get_meta("from") * factor
 	for child in node.get_children():
 		_reach(child, factor)
 
@@ -1003,7 +1022,10 @@ func _start() -> void:
 	# let the picture reach the screen before the work starts
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_flight.note("loading " + circuit.id)
 	await _enter_circuit()
+	await _warm_up()
+	_flight.note("ready " + circuit.id)
 	_cam_pos = race.player.position - race.player.forward() * 6.5 + Vector3(0, 2.2, 0)
 	view = 0
 	_follow(0.1)
@@ -1191,6 +1213,7 @@ func _physics_process(delta: float) -> void:
 			race.step(delta, _shots != "")
 			sound.update(car, race.started, delta)
 			_feel(car, delta)
+			_flight.race(circuit.id, car, delta)
 			if car.finished:
 				state = State.FINISH
 				_finish_clock = 0.0
@@ -1223,13 +1246,10 @@ func _buzz(milliseconds: int, strength: float) -> void:
 	if haptics and _shots == "":
 		Input.vibrate_handheld(milliseconds, strength)
 
-## Crashes, kerbs and grass, under the thumbs.
+## Kerbs and grass, under the thumbs. Crashes are silent there on purpose.
 func _feel(car: Car, delta: float) -> void:
 	_buzz_wait -= delta
-	if car.impact > 0.2 and _buzz_wait <= 0.0:
-		_buzz(int(40.0 + car.impact * 80.0), clampf(car.impact, 0.35, 1.0))
-		_buzz_wait = 0.25
-	elif (car.on_kerb or car.off_track) and absf(car.speed) > 8.0 and _buzz_wait <= 0.0:
+	if (car.on_kerb or car.off_track) and absf(car.speed) > 8.0 and _buzz_wait <= 0.0:
 		_buzz(18, 0.45 if car.off_track else 0.3)
 		_buzz_wait = 0.09
 
@@ -1355,6 +1375,8 @@ func _load_settings() -> void:
 	music_level = cfg.get_value("audio", "music", 0)
 	music.in_race = cfg.get_value("audio", "songs_in_race", true)
 	haptics = cfg.get_value("race", "haptics", true)
+	speed_blur = cfg.get_value("video", "blur", true)
+	use_metal = cfg.get_value("video", "metal", false)
 	records = cfg.get_value("race", "records", {})
 
 func _save_settings() -> void:
@@ -1372,10 +1394,57 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "music", music_level)
 	cfg.set_value("audio", "songs_in_race", music.in_race)
 	cfg.set_value("race", "haptics", haptics)
+	cfg.set_value("video", "blur", speed_blur)
+	cfg.set_value("video", "metal", use_metal)
 	cfg.set_value("race", "records", records)
 	cfg.save("user://settings.cfg")
 
+## The engine reads this file before it starts drawing, next time.
+func _write_driver() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("rendering", "rendering_device/driver.ios", "metal" if use_metal else "vulkan")
+	cfg.save("user://override.cfg")
+
+## Flies the camera down the first stretch while the loading picture still
+## covers it, so that shaders are built and meshes sent to the GPU before the
+## lights go out rather than in the middle of a corner.
+func _warm_up() -> void:
+	if _shots != "":
+		return
+	_effects.warm(true)
+	for k in 14:
+		var at := track.point_at(k * 45.0 - 20.0) + Vector3(0, 2.4, 0)
+		camera.position = at
+		camera.look_at(track.point_at(k * 45.0 + 10.0) + Vector3(0, 1.0, 0))
+		await get_tree().process_frame
+		await get_tree().process_frame
+	_effects.warm(false)
+
+func _process(delta: float) -> void:
+	_scaler.step(get_viewport(), delta, fps_cap, state == State.RACE or state == State.FINISH)
+
 # MARK: automated checks
+
+## Builds every circuit the way the game does, without racing on it.
+func _load_check() -> void:
+	_build_environment()
+	add_child(camera)
+	add_child(sound)
+	add_child(music)
+	add_child(layer)
+	layer.add_child(hud)
+	hud.font = font
+	hud.visible = false
+	for entry: Dictionary in Circuits.LIST:
+		circuit = entry
+		await _enter_circuit()
+		await get_tree().process_frame
+		var palms := 0
+		for node: MultiMeshInstance3D in world.find_children("*", "MultiMeshInstance3D", true, false):
+			palms += 1
+		print("LOAD OK %s cars %d multimeshes %d" % [entry.id, race.cars.size(), palms])
+	print("LOAD CHECK DONE")
+	get_tree().quit()
 
 ## Runs a whole race on every circuit without rendering and prints what happened.
 func _simulate() -> void:

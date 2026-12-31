@@ -79,6 +79,7 @@ static func _wall(st: SurfaceTool, a: Vector2, b: Vector2, y0: float, y1: float,
 
 static func build(track: Track, circuit: Dictionary, progress := Callable()) -> void:
 	var tree := track.get_tree()
+	_planted.clear()
 	# the loading bar keeps moving, so that a long build never looks like a hang
 	var step := func(part: float):
 		if progress.is_valid():
@@ -117,6 +118,7 @@ static func build(track: Track, circuit: Dictionary, progress := Callable()) -> 
 				_mosque(track, at)
 			"clock":
 				_clock(track, at)
+	_plant(track)
 	await tree.process_frame
 	await merge(track, step)
 	# the parsed map is several times the size of its file: not kept
@@ -370,7 +372,7 @@ static func _greens(track: Track, green: Array) -> void:
 	lawn.commit(track, Scenery.pbr("aerial_grass_rock", Color(0.5, 0.78, 0.34)), 0.0, false, true)
 	pitch.commit(track, Scenery.flat(Color(0.14, 0.36, 0.14), 0.85), 700.0)
 	_scatter(track, tufts, _tuft(), 130.0)
-	_scatter(track, palms, _palm(), 450.0)
+	_keep_palms(palms)
 
 static func _add(into: Dictionary, x: Transform3D) -> void:
 	var cell := Vector2i(floori(x.origin.x / CHUNK), floori(x.origin.z / CHUNK))
@@ -440,7 +442,7 @@ static func _medians(track: Track, medians: Array) -> void:
 	paved.commit(track, Scenery.pbr("concrete_wall_008", Color(0.8, 0.74, 0.64)), 600.0, false, true)
 	yellow.commit(track, Scenery.flat(Color(0.92, 0.72, 0.05), 0.6), 450.0)
 	black.commit(track, Scenery.flat(Color(0.05, 0.05, 0.05), 0.6), 450.0)
-	_scatter(track, palms, _palm(), 420.0)
+	_keep_palms(palms)
 	_scatter(track, lamps, _post(), 330.0)
 
 ## A lamp post with its arm reaching towards +Z.
@@ -763,6 +765,122 @@ static func _houses(track: Track, circuit: Dictionary, d: Dictionary, water: Arr
 			node.visibility_range_end = 320.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+# MARK: palms
+
+## Every palm of the district. A palm close by is modelled leaf by leaf, one
+## further off with fewer pieces, one in the distance with a handful: the same
+## tree to the eye at a fraction of the triangles. This is what keeps the phone
+## from choking on a city of thousands of them.
+static var _planted: Array[Transform3D] = []
+
+const PALM_CELL := 48.0
+## [detail, from, to] in metres at the middle quality preset's scale.
+const PALM_LEVELS := [[0, 0.0, 52.0], [1, 52.0, 140.0], [2, 140.0, 440.0]]
+
+static func _keep_palms(cells: Dictionary) -> void:
+	for cell: Vector2i in cells:
+		_planted.append_array(cells[cell])
+
+static func _plant(track: Track) -> void:
+	var cells: Dictionary = {}
+	for x in _planted:
+		var key := Vector2i(floori(x.origin.x / PALM_CELL), floori(x.origin.z / PALM_CELL))
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(x)
+	_planted.clear()
+	var shapes := [_palm(), _palm_lite(1), _palm_lite(2)]
+	for cell: Vector2i in cells:
+		var list: Array[Transform3D] = []
+		list.assign(cells[cell])
+		for level: Array in PALM_LEVELS:
+			var node := Scenery._multi(track, shapes[level[0]], list)
+			node.visibility_range_begin = level[1]
+			node.visibility_range_end = level[2]
+			# a little overlap of the switching distances, so no tree flickers
+			node.visibility_range_begin_margin = 3.0 if level[1] > 0.0 else 0.0
+			node.visibility_range_end_margin = 3.0
+			if level[0] == 2:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## The same palm for further away: one surface, one draw call. It keeps the
+## crown, the lean of every frond and the colours of the full tree.
+static func _palm_lite(detail: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bark := Color(0.25, 0.17, 0.1).srgb_to_linear()
+	var green := Color(0.12, 0.23, 0.07).srgb_to_linear()
+	var sides := 6 if detail == 1 else 4
+	var levels := 6 if detail == 1 else 1
+	for level in levels:
+		var y0 := 6.9 * level / levels
+		var y1 := 6.9 * (level + 1) / levels
+		var r0 := 0.24 - 0.08 * level / levels
+		var shade := 0.85 + 0.3 * float(level % 2)
+		for k in sides:
+			var n0 := Vector3(cos(TAU * k / sides), 0, sin(TAU * k / sides))
+			var n1 := Vector3(cos(TAU * (k + 1) / sides), 0, sin(TAU * (k + 1) / sides))
+			var quad := [[n0 * r0 * 0.9 + Vector3(0, y0, 0), n0], [n1 * r0 * 0.9 + Vector3(0, y0, 0), n1],
+				[n1 * r0 * 1.1 + Vector3(0, y1, 0), n1], [n0 * r0 * 1.1 + Vector3(0, y1, 0), n0]]
+			for q: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color((bark * shade).linear_to_srgb())
+				st.set_normal(quad[q][1])
+				st.add_vertex(quad[q][0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var crown := Vector3(0, 6.9, 0)
+	var fronds := 26 if detail == 1 else 16
+	var segments := 5 if detail == 1 else 3
+	for f in fronds:
+		var a := TAU * f * 0.618 + rng.randf() * 0.2
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-out.z, 0, out.x)
+		var age := float(f) / fronds
+		var rise := lerpf(1.15, -0.25, age)
+		var reach := rng.randf_range(2.9, 3.7)
+		var spine: Array[Vector3] = [crown]
+		var at := crown
+		for k in segments:
+			var pitch := rise - ((k + 0.5) / segments) * 1.75
+			at += (out * cos(pitch) + Vector3.UP * sin(pitch)) * (reach / segments)
+			spine.append(at)
+		var shade := lerpf(1.25, 0.7, age) * rng.randf_range(0.9, 1.1)
+		var colour := green * shade if f < fronds - 3 else green * Color(2.6, 1.5, 0.7)
+		colour.a = 1.0
+		for k in segments:
+			var along := (spine[k + 1] - spine[k]).normalized()
+			var up := side.cross(along).normalized()
+			var w0 := 0.42 * sin(PI * (k + 0.6) / (segments + 1.0)) + 0.06
+			var w1 := 0.42 * sin(PI * (k + 1.6) / (segments + 1.0)) + 0.02 if k < segments - 1 else 0.02
+			for s: float in [-1.0, 1.0]:
+				var fold := up * 0.14 - Vector3(0, 0.12, 0)
+				var e0 := spine[k] + side * s * w0 + fold * w0 * 2.0
+				var e1 := spine[k + 1] + side * s * w1 + fold * w1 * 2.0
+				# saw teeth along the edge stand for the leaflets
+				var tooth := (e0 + e1) / 2.0 - side * s * w0 * 0.75
+				var shape := [spine[k], e0, tooth, spine[k], tooth, spine[k + 1], spine[k + 1], tooth, e1]
+				for p: Vector3 in shape:
+					st.set_color(colour.linear_to_srgb())
+					st.set_normal(up)
+					st.add_vertex(p)
+	# the bunches of dates under the crown
+	var ripe := Color(0.55, 0.27, 0.04)
+	for bunch in 6 if detail == 1 else 0:
+		var a := TAU * bunch / 6.0 + 0.4
+		var p := Vector3(cos(a), 0, sin(a)) * 0.52 + Vector3(0, 6.6, 0)
+		for q: Vector3 in [Vector3(-0.14, 0, 0), Vector3(0.14, 0, 0), Vector3(0, -0.5, 0)]:
+			st.set_color(ripe)
+			st.set_normal(Vector3(cos(a), 0, sin(a)))
+			st.add_vertex(p + q.rotated(Vector3.UP, -a + PI / 2.0))
+	var mesh := st.commit()
+	var skin := Scenery.flat(Color.WHITE, 0.8)
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.backlight_enabled = true
+	skin.backlight = Color(0.15, 0.22, 0.04)
+	mesh.surface_set_material(0, skin)
+	return mesh
+
 ## A date palm: a ringed trunk and a crown of drooping fronds.
 static func _palm() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -909,12 +1027,8 @@ static func _furniture(track: Track, water: Array[PackedVector2Array], d: Dictio
 		var toward: Vector3 = track.pos[found.index] - at
 		if track.clearance(at) > track.wall_at:
 			add.call(posts, Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)), at))
-	for group: Array in [[palms, _palm(), 420.0], [posts, _post(), 330.0]]:
-		for cell: Vector2i in group[0]:
-			var list: Array[Transform3D] = []
-			list.assign(group[0][cell])
-			var node := Scenery._multi(track, group[1], list)
-			node.visibility_range_end = group[2]
+	_keep_palms(palms)
+	_scatter(track, posts, _post(), 330.0)
 	var black := Scenery.flat(Color(0.02, 0.02, 0.02), 0.9)
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for cell: Vector2i in wires:

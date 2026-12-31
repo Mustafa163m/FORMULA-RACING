@@ -81,6 +81,11 @@ var _base_yaw: Array[float] = []
 var _steering_base := Basis()
 var _roll := 0.0
 var _pitch := 0.0
+var _heave := 0.0
+var _spring := Vector3.ZERO # speed of roll, pitch and heave
+var _hubs: Array[Vector3] = [] # where each wheel sits at rest
+var _lamp: StandardMaterial3D # the red rain light above the diffuser
+var _clock := 0.0
 
 static var _nothing: ShaderMaterial
 
@@ -133,6 +138,7 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 		_wheels.clear()
 		_spins.clear()
 		_base_yaw.clear()
+		_hubs.clear()
 	_body = model.instantiate()
 	add_child(_body)
 	var paints := {"paint_primary": team_color, "paint_secondary": accent, "paint_accent": accent.lightened(0.25)}
@@ -166,8 +172,10 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 		if hub:
 			_wheels.append(hub)
 			_base_yaw.append(hub.rotation.y)
+			_hubs.append(hub.position)
 			_spins.append(hub.get_child(0) as Node3D)
 	_hide_placeholder(_body)
+	_add_lamp()
 	# Godot's importer renames "steering_wheel" (it reads "_wheel" as a hint),
 	# so the wheel is found through its mesh.
 	var shell := _body.find_child("steering_wheel_shell", true, false)
@@ -178,6 +186,25 @@ func setup_visual(model: PackedScene, accent: Color) -> void:
 		_driver = Driver.new()
 		_steering_wheel.get_parent().add_child(_driver)
 		_driver.build(team_color, accent, slot, _steering_wheel)
+
+## The rain light: it glows, flashes while the brakes are on and feeds the bloom.
+func _add_lamp() -> void:
+	_lamp = StandardMaterial3D.new()
+	_lamp.albedo_color = Color(0.35, 0.0, 0.0)
+	_lamp.emission_enabled = true
+	_lamp.emission = Color(1.0, 0.03, 0.01)
+	_lamp.emission_energy_multiplier = 0.8
+	var rear := -2.0
+	for hub in _hubs:
+		rear = minf(rear, hub.z - 0.55)
+	var lamp := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.1, 0.07, 0.035)
+	lamp.mesh = box
+	lamp.material_override = _lamp
+	lamp.position = Vector3(0, 0.42, rear)
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_body.add_child(lamp)
 
 ## The cockpit camera looks out of the driver's eyes.
 func first_person(on: bool) -> void:
@@ -406,15 +433,37 @@ func _gearbox(dt: float) -> void:
 		target = maxf(target, 4000.0 + throttle * 5000.0 * (1.0 - v / 12.0))
 	rpm = lerpf(rpm, target, clampf(dt * 16.0, 0.0, 1.0))
 
+## Springs and dampers: the body leans into corners, dives under the brakes,
+## squats as the wings load it up and shivers over kerbs and grass.
+func _suspend(dt: float) -> void:
+	var pace := absf(speed)
+	var road := 0.0
+	if on_kerb and pace > 5.0:
+		road = sin(s * 4.0) * 0.022
+	elif off_track and pace > 5.0:
+		road = (sin(s * 2.3) + sin(s * 5.1)) * 0.012
+	var goal := Vector3(clampf(-load_lat * 0.0007, -0.032, 0.032), clampf(-load_long * 0.00045, -0.014, 0.02),
+		road - minf(pace * pace * 0.0000032, 0.022))
+	var now := Vector3(_roll, _pitch, _heave)
+	_spring += ((goal - now) * 190.0 - _spring * 19.0) * dt
+	now += _spring * dt
+	_roll = now.x
+	_pitch = now.y
+	_heave = clampf(now.z, -0.035, 0.035)
+
 func animate(dt: float) -> void:
 	rotation.y = yaw
 	if _body == null:
 		return
-	_roll = lerpf(_roll, clampf(-load_lat * 0.0006, -0.028, 0.028), clampf(dt * 8.0, 0.0, 1.0))
-	_pitch = lerpf(_pitch, clampf(-load_long * 0.0004, -0.012, 0.018), clampf(dt * 8.0, 0.0, 1.0))
+	_suspend(minf(dt, 0.05))
 	_body.rotation = Vector3(_pitch, 0.0, _roll)
-	# kerbstones rattle the chassis
-	_body.position.y = absf(sin(s * 4.0)) * 0.025 if on_kerb and absf(speed) > 5.0 else 0.0
+	_body.position.y = _heave
+	# the wheels stay on the road while the body moves on its springs
+	var lean := Basis.from_euler(_body.rotation)
+	for k in _wheels.size():
+		_wheels[k].position.y = _hubs[k].y - ((lean * _hubs[k]).y - _hubs[k].y) - _heave
+	_clock += dt
+	_lamp.emission_energy_multiplier = (6.0 if fmod(_clock, 0.16) < 0.08 else 2.5) if brake > 0.1 else 0.8
 	for k in _wheels.size():
 		var mirrored := absf(_base_yaw[k]) > 1.0
 		_spins[k].rotate_x((-1.0 if mirrored else 1.0) * speed * dt / 0.36)

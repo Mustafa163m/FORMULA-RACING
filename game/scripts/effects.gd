@@ -8,6 +8,9 @@ var wet := 0.0
 var _rigs: Array[Dictionary] = []
 var _veil: ShaderMaterial
 var _last_impact := 0.0
+var _screen: ColorRect
+var blur := true ## blur the edges of the picture at speed
+var _warming := false
 
 static var _puff: GradientTexture2D
 
@@ -118,9 +121,24 @@ func setup(the_race: Race, wetness: float) -> void:
 	_veil.shader = load("res://shaders/speed.gdshader")
 	veil.material = _veil
 	layer.add_child(veil)
+	_screen = veil
+
+## Lets every kind of particle fly once, out of sight, so that the first crash
+## of a race has nothing left to prepare.
+func warm(on: bool) -> void:
+	_warming = on
+	_screen.visible = true
+	_veil.set_shader_parameter("amount", 0.5 if on else 0.0)
+	_veil.set_shader_parameter("blur", 0.5 if on else 0.0)
+	for rig in _rigs:
+		var car: Car = rig.car
+		rig.node.position = car.position
+		for part in ["sparks", "smoke", "dust", "spray"]:
+			if rig.has(part):
+				rig[part].emitting = on
 
 func _process(_delta: float) -> void:
-	if race == null:
+	if race == null or _warming:
 		return
 	for rig in _rigs:
 		var car: Car = rig.car
@@ -139,4 +157,6 @@ func _process(_delta: float) -> void:
 		rig.sparks.emitting = scraping or hit or car.impact > 0.2
 		rig.smoke.emitting = not car.off_track and v > 4.0 and (car.skid > 0.55 or car.wheelspin > 0.3)
 		rig.dust.emitting = car.off_track and v > 6.0
-		_veil.set_shader_parameter("amount", clampf((v - 45.0) / 45.0, 0.0, 1.0))
+		var rush := clampf((v - 45.0) / 45.0, 0.0, 1.0)
+		_veil.set_shader_parameter("amount", rush)
+		_veil.set_shader_parameter("blur", rush if blur else 0.0)
