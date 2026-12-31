@@ -1,0 +1,52 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE hub: program 123 MB, video 529 MB (textures 400, buffers 18), 552 objects, 499 draws, 0.14M triangles
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE palestine ready after 61 s: program 349 MB, video 1430 MB (textures 689, buffers 78), 14173 objects, 1210 draws, 0.54M triangles
+PROBE racing at 15796 m: program 349 MB, video 1431 MB (textures 689, buffers 78), 14164 objects, 1208 draws, 0.53M triangles
+WARNING: FSR1 3D scaling is only available when using the Forward+ renderer.
+     at: viewport_set_scaling_3d_mode (servers/rendering/renderer_viewport.cpp:1056)
+     GDScript backtrace (most recent call first):
+         [0] _apply (res://scripts/scaler.gd:48)
+         [1] step (res://scripts/scaler.gd:36)
+         [2] _process (res://scripts/main.gd:1424)
+PROBE racing at 15809 m: program 353 MB, video 1404 MB (textures 662, buffers 78), 14169 objects, 1593 draws, 0.64M triangles
+PROBE racing at 79 m: program 354 MB, video 1404 MB (textures 662, buffers 78), 14169 objects, 1672 draws, 0.70M triangles
+PROBE racing at 378 m: program 354 MB, video 1406 MB (textures 662, buffers 78), 14169 objects, 1798 draws, 0.61M triangles
+PROBE racing at 1097 m: program 355 MB, video 1406 MB (textures 662, buffers 78), 14169 objects, 1849 draws, 0.70M triangles
+PROBE done
+WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 8 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+      121.96 real        39.49 user        34.72 sys
+          1559527424  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              590017  page reclaims
+                 400  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 603  voluntary context switches
+              240254  involuntary context switches
+          2078727872  peak memory footprint

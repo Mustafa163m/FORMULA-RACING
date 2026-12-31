@@ -1,0 +1,44 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE hub: program 123 MB, video 529 MB (textures 400, buffers 18), 552 objects, 499 draws, 0.14M triangles
+PROBE adhamiya ready after 88 s: program 361 MB, video 1439 MB (textures 676, buffers 76), 13755 objects, 1221 draws, 0.85M triangles
+PROBE racing at 17156 m: program 361 MB, video 1439 MB (textures 676, buffers 76), 13755 objects, 1237 draws, 0.85M triangles
+WARNING: FSR1 3D scaling is only available when using the Forward+ renderer.
+     at: viewport_set_scaling_3d_mode (servers/rendering/renderer_viewport.cpp:1056)
+     GDScript backtrace (most recent call first):
+         [0] _apply (res://scripts/scaler.gd:48)
+         [1] step (res://scripts/scaler.gd:36)
+         [2] _process (res://scripts/main.gd:1424)
+PROBE racing at 17165 m: program 365 MB, video 1426 MB (textures 662, buffers 76), 13760 objects, 2192 draws, 0.90M triangles
+PROBE racing at 315 m: program 366 MB, video 1426 MB (textures 663, buffers 76), 13760 objects, 2102 draws, 1.08M triangles
+PROBE racing at 396 m: program 366 MB, video 1426 MB (textures 663, buffers 76), 13760 objects, 1990 draws, 1.20M triangles
+PROBE racing at 503 m: program 366 MB, video 1427 MB (textures 663, buffers 76), 13760 objects, 1753 draws, 0.89M triangles
+PROBE done
+      204.28 real        53.58 user        34.40 sys
+          1432682496  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              579884  page reclaims
+                8139  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 600  voluntary context switches
+              309018  involuntary context switches
+          2324210048  peak memory footprint

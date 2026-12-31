@@ -1,0 +1,51 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE hub: program 123 MB, video 529 MB (textures 400, buffers 18), 552 objects, 497 draws, 0.13M triangles
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE adhamiya ready after 55 s: program 291 MB, video 1331 MB (textures 689, buffers 72), 6010 objects, 1218 draws, 0.85M triangles
+PROBE racing at 17156 m: program 291 MB, video 1318 MB (textures 676, buffers 72), 6010 objects, 1235 draws, 0.85M triangles
+PROBE pieces of the city in memory: 379 of 8125
+PROBE racing at 17164 m: program 295 MB, video 1319 MB (textures 677, buffers 72), 6004 objects, 2180 draws, 0.88M triangles
+PROBE pieces of the city in memory: 368 of 8125
+PROBE racing at 313 m: program 297 MB, video 1322 MB (textures 677, buffers 72), 6136 objects, 2113 draws, 1.08M triangles
+PROBE pieces of the city in memory: 500 of 8125
+PROBE racing at 395 m: program 298 MB, video 1322 MB (textures 677, buffers 72), 6183 objects, 1993 draws, 1.18M triangles
+PROBE pieces of the city in memory: 547 of 8125
+PROBE racing at 501 m: program 298 MB, video 1323 MB (textures 677, buffers 72), 6218 objects, 1752 draws, 0.91M triangles
+PROBE pieces of the city in memory: 582 of 8125
+PROBE done
+WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+      112.51 real        38.96 user        32.46 sys
+          1578106880  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              554418  page reclaims
+                 193  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 343  voluntary context switches
+              254791  involuntary context switches
+          1952111680  peak memory footprint

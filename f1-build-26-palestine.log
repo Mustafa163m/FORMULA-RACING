@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+PEOPLE bones 81, clips [&"chat", &"cheer", &"cheer2", &"clap", &"crouch", &"fix", &"idle", &"look", &"phone", &"talk", &"wait", &"walk", &"wave"], tracks in idle 59
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE hub: program 123 MB, video 529 MB (textures 400, buffers 18), 552 objects, 497 draws, 0.13M triangles
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal3.cpp:58)
+PROBE palestine ready after 43 s: program 281 MB, video 1308 MB (textures 689, buffers 75), 6341 objects, 1193 draws, 0.53M triangles
+PROBE racing at 15796 m: program 281 MB, video 1295 MB (textures 676, buffers 75), 6341 objects, 1201 draws, 0.49M triangles
+PROBE pieces of the city in memory: 373 of 8197
+PROBE racing at 15816 m: program 285 MB, video 1297 MB (textures 677, buffers 75), 6357 objects, 1606 draws, 0.68M triangles
+PROBE pieces of the city in memory: 384 of 8197
+PROBE racing at 82 m: program 286 MB, video 1296 MB (textures 677, buffers 75), 6325 objects, 1659 draws, 0.64M triangles
+PROBE pieces of the city in memory: 352 of 8197
+PROBE racing at 414 m: program 286 MB, video 1297 MB (textures 677, buffers 75), 6306 objects, 1788 draws, 0.66M triangles
+PROBE pieces of the city in memory: 333 of 8197
+PROBE racing at 1131 m: program 286 MB, video 1297 MB (textures 677, buffers 75), 6316 objects, 1835 draws, 0.73M triangles
+PROBE pieces of the city in memory: 343 of 8197
+PROBE done
+       98.49 real        35.76 user        31.47 sys
+          1541324800  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              580679  page reclaims
+                 449  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   1  messages sent
+                   0  messages received
+                   0  signals received
+                 476  voluntary context switches
+              246710  involuntary context switches
+          1860410176  peak memory footprint
