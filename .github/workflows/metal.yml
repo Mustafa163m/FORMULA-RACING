@@ -1,12 +1,11 @@
-name: Phone renderer pictures
+name: Draw with Vulkan on a Mac
 
-# Draws a released build with the renderer the iPhone uses (Mobile on Metal),
-# on an Apple GPU. The OpenGL pictures of the build job cannot show faults that
-# only appear there.
+# The phone now draws through Vulkan (MoltenVK). This draws every screen and
+# circuit of a built game that way on real Apple hardware.
 on:
   push:
     branches: [godot-game]
-    paths: [".github/workflows/metal.yml", ".github/metal-target.txt"]
+    paths: [".github/metal-target.txt", ".github/workflows/metal.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,77 +16,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  draw:
-    strategy:
-      fail-fast: false
-      matrix:
-        # Apple-silicon runners are often full: ask for several, any one will do
-        mac: [macos-15, macos-26]
-        # the engine the released build used, and the one with the Metal fixes
-        engine: [4.7.2-stable, 4.8-stable]
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 90
+  vulkan:
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: The released game and Godot
+      - name: The built game and Godot
         run: |
-          TAG=$(cat .github/metal-target.txt)
-          curl -fsSL -o /tmp/game.ipa "https://github.com/${{ github.repository }}/releases/download/$TAG/Formula1.ipa"
-          unzip -q -j /tmp/game.ipa Payload/Formula1.app/Formula1.pck -d /tmp/game
-          E=${{ matrix.engine }}
-          # from 4.8 on, the Mac editor is shipped per processor
-          case "$E" in 4.7*) MAC=universal ;; *) MAC=arm64 ;; esac
-          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/$E/Godot_v${E}_macos.$MAC.zip"
+          build=$(cat .github/metal-target.txt)
+          mkdir -p /tmp/game /tmp/godot ci-out
+          curl -fsSL -o /tmp/game.ipa "https://github.com/${{ github.repository }}/releases/download/$build/Formula1.ipa"
+          unzip -q -j /tmp/game.ipa 'Payload/*.app/*.pck' -d /tmp/game
+          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
-      - name: Memory each circuit takes on Metal
-        run: |
-          mkdir -p ci-out
-          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
-          for c in babil anbar baghdad basra erbil adhamiya palestine; do
-            /usr/bin/time -l "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --audio-driver Dummy \
-              --rendering-method mobile --rendering-driver metal -s "$PWD/.github/mem.gd" -- $c > ci-out/mem-$c.log 2>&1 &
-            pid=$!
-            for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
-            kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/mem-$c.log
-            wait $pid || echo "exit $?" >> ci-out/mem-$c.log
-            grep -E "MEM loaded|MEM menu|peak memory|maximum resident|ERROR" ci-out/mem-$c.log | head -20
-          done
-      - name: Draw it as the phone does
+      - name: Draw every screen and circuit with Vulkan
         run: |
           G=/tmp/godot/Godot.app/Contents/MacOS/Godot
           "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy \
-            --rendering-method mobile --rendering-driver metal -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 &
-          pid=$!
-          for i in $(seq 1 200); do kill -0 $pid 2>/dev/null || break; sleep 10; done
-          kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/run.log
-          wait $pid || echo "exit $?" >> ci-out/run.log
-          head -40 ci-out/run.log
-      - name: Draw it again with Apple's GPU memory checks on
-        run: |
-          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
-          man MetalValidation 2>/dev/null | col -b > ci-out/validation-manual.txt || true
-          mkdir -p /tmp/checked
-          MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=nslog MTL_DEBUG_LAYER_WARNING_MODE=ignore \
-          MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_REPORT_TO_STDERR=1 \
-          "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy \
-            --rendering-method mobile --rendering-driver metal -- --shots=/tmp/checked > /tmp/checked.log 2>&1 &
+            --rendering-method mobile --rendering-driver vulkan -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 &
           pid=$!
           for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
-          kill $pid 2>/dev/null && echo "stopped at the time limit" >> /tmp/checked.log
-          wait $pid || echo "exit $?" >> /tmp/checked.log
-          # one line per kind of complaint, with how often it came
-          grep -iE "validat|invalid|fault|assert|failed|error" /tmp/checked.log | sed -E 's/^[0-9-]+ [0-9:.+-]+ [^ ]+ //; s/0x[0-9a-f]+/0x?/g; s/[0-9]+/N/g' \
-            | sort | uniq -c | sort -rn | head -80 > ci-out/checked-summary.txt || true
-          head -c 3000000 /tmp/checked.log > ci-out/checked.log
-          echo "pictures drawn with checks on: $(ls /tmp/checked | tr '\n' ' ')" >> ci-out/checked-summary.txt
-          cat ci-out/checked-summary.txt
+          kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/run.log
+          wait $pid || echo "exit $?" >> ci-out/run.log
+          head -c 2000000 ci-out/run.log > ci-out/run.head && mv ci-out/run.head ci-out/run.log
+          grep -E "Vulkan|MoltenVK|ERROR|exit" ci-out/run.log | head -30
+          ls ci-out
       - name: Save results
         if: always()
         run: |
           cd ci-out
-          git init -q -b ci-metal-${{ matrix.mac }}-${{ matrix.engine }}
+          git init -q -b ci-vulkan
           git config user.name ci
           git config user.email ci@users.noreply.github.com
           git add -A
-          git commit -qm "phone renderer, run ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-metal-${{ matrix.mac }}-${{ matrix.engine }}
+          git commit -qm "Vulkan pictures"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-vulkan
