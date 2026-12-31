@@ -5,7 +5,7 @@ name: Draw with Vulkan on a Mac
 on:
   push:
     branches: [godot-game]
-    paths: [".github/metal-target.txt", ".github/workflows/metal.yml"]
+    paths: [".github/metal-target.txt", ".github/workflows/metal.yml", ".github/probe/**"]
   workflow_dispatch:
 
 permissions:
@@ -29,18 +29,23 @@ jobs:
           unzip -q -j /tmp/game.ipa 'Payload/*.app/*.pck' -d /tmp/game
           curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
-      - name: Draw every screen and circuit with Vulkan
+      - name: Memory needed to race, Vulkan against Metal
         run: |
           G=/tmp/godot/Godot.app/Contents/MacOS/Godot
-          "$G" --main-pack /tmp/game/Formula1.pck --resolution 1280x590 --fixed-fps 10 --audio-driver Dummy \
-            --rendering-method mobile --rendering-driver vulkan -- --shots="$PWD/ci-out" > ci-out/run.log 2>&1 &
-          pid=$!
-          for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 10; done
-          kill $pid 2>/dev/null && echo "stopped at the time limit" >> ci-out/run.log
-          wait $pid || echo "exit $?" >> ci-out/run.log
-          head -c 2000000 ci-out/run.log > ci-out/run.head && mv ci-out/run.head ci-out/run.log
-          grep -E "Vulkan|MoltenVK|ERROR|exit" ci-out/run.log | head -30
-          ls ci-out
+          cp .github/probe/race.gd /tmp/race.gd
+          for circuit in adhamiya palestine; do
+            for driver in vulkan metal; do
+              log=ci-out/$circuit-$driver.log
+              /usr/bin/time -l "$G" --main-pack /tmp/game/Formula1.pck --resolution 2000x920 --audio-driver Dummy \
+                --rendering-method mobile --rendering-driver $driver -s /tmp/race.gd -- --circuit=$circuit > $log 2>&1 &
+              pid=$!
+              for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+              pkill -f /tmp/race.gd && echo "stopped at the time limit" >> $log
+              wait $pid || echo "exit $?" >> $log
+              echo "== $circuit $driver"
+              grep -E "PROBE|peak memory|maximum resident|SCRIPT ERROR|exit|stopped|Vulkan|Metal [0-9]" $log | head -20
+            done
+          done
       - name: Save results
         if: always()
         run: |
