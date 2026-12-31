@@ -15,6 +15,8 @@ var _opened := false
 var _wait := 0.0
 var _age := 0.0 # seconds since the lights of this race
 var _hit_wait := 0.0
+var _ground := "road"
+var _ground_wait := 0.0
 
 ## Asks the native helper to show the share sheet with every report.
 static func share() -> void:
@@ -45,11 +47,24 @@ func note(text: String) -> void:
 func new_race() -> void:
 	_wait = 0.0
 	_age = 0.0
+	_ground = "road"
+	_ground_wait = 0.0
 
 func race(circuit: String, car: Car, delta: float) -> void:
 	_age += delta
 	_wait -= delta
 	_hit_wait -= delta
+	_ground_wait -= delta
+	# the moment the car leaves the tarmac is written at once: a freeze has started there
+	var ground := "road"
+	if absf(car.lateral) > car.track.half_width + 0.6:
+		ground = "pavement"
+	elif car.on_kerb:
+		ground = "kerb"
+	if ground != _ground and _ground_wait <= 0.0:
+		_ground = ground
+		_ground_wait = 0.3
+		note("onto the %s at %d m, %d km/h" % [ground, int(car.s), int(absf(car.speed) * 3.6)])
 	var hit := car.impact > 0.3 and _hit_wait <= 0.0
 	if _wait > 0.0 and not hit:
 		return

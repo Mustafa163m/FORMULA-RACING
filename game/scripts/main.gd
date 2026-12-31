@@ -39,14 +39,12 @@ var traction_assist := true
 var graphics := 2
 var fps_cap := 60
 var steering := 1
-var haptics := true
 var speed_blur := true
 var _effects: Effects
 var _flight := FlightLog.new()
 var _told := -1 # last tenth of a load written down
 var records: Dictionary = {} # circuit id -> fastest lap ever driven
 var _new_record := 0.0
-var _buzz_wait := 0.0
 var _percent: Label
 var music := Music.new()
 var _music_screen: Control
@@ -810,9 +808,6 @@ func _show_settings() -> void:
 	_setting(cards[2], "loop", "اللفات", "choice", laps, func(): laps = 5 if laps == 3 else (10 if laps == 5 else 3))
 	_setting(cards[2], "disc", "مساعد الفرامل", "switch", brake_assist, func(): brake_assist = not brake_assist)
 	_setting(cards[2], "tyre", "مساعد الجر", "switch", traction_assist, func(): traction_assist = not traction_assist)
-	_setting(cards[2], "buzz", "اهتزاز اللمس", "switch", haptics, func():
-		haptics = not haptics
-		_buzz(60, 0.7))
 	_setting(cards[1], "screen", "الرسوم", "choice", GRAPHICS[graphics], func(): graphics = (graphics + 1) % 3)
 	_setting(cards[1], "dial", "إطارات بالثانية", "choice", fps_cap, func(): fps_cap = 30 if fps_cap == 60 else 60)
 	_setting(cards[1], "wheel", "حساسية المقود", "choice", ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
@@ -1239,7 +1234,6 @@ func _physics_process(delta: float) -> void:
 			_read_keys(car)
 			race.step(delta, _shots != "")
 			sound.update(car, race.started, delta)
-			_feel(car, delta)
 			_flight.race(circuit.id, car, delta)
 			if car.finished:
 				state = State.FINISH
@@ -1247,7 +1241,6 @@ func _physics_process(delta: float) -> void:
 				hud.finish(race.order.find(car) + 1)
 				sound.clip("finish_horn", -4.0)
 				sound.clip("cheer", -6.0)
-				_buzz(220, 0.8)
 				_keep_record(car)
 			_follow(delta)
 		State.FINISH:
@@ -1268,17 +1261,6 @@ func _physics_process(delta: float) -> void:
 			_look_around_garage()
 	if rain:
 		rain.position = camera.position + Vector3(0, 7, 0) - camera.global_transform.basis.z * 9.0
-
-func _buzz(milliseconds: int, strength: float) -> void:
-	if haptics and _shots == "":
-		Input.vibrate_handheld(milliseconds, strength)
-
-## Kerbs and grass, under the thumbs. Crashes are silent there on purpose.
-func _feel(car: Car, delta: float) -> void:
-	_buzz_wait -= delta
-	if (car.on_kerb or car.off_track) and absf(car.speed) > 8.0 and _buzz_wait <= 0.0:
-		_buzz(18, 0.45 if car.off_track else 0.3)
-		_buzz_wait = 0.09
 
 func _keep_record(car: Car) -> void:
 	_new_record = 0.0
@@ -1401,7 +1383,6 @@ func _load_settings() -> void:
 	effects_level = cfg.get_value("audio", "effects", 0)
 	music_level = cfg.get_value("audio", "music", 0)
 	music.in_race = cfg.get_value("audio", "songs_in_race", true)
-	haptics = cfg.get_value("race", "haptics", true)
 	speed_blur = cfg.get_value("video", "blur", true)
 	records = cfg.get_value("race", "records", {})
 
@@ -1419,7 +1400,6 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "effects", effects_level)
 	cfg.set_value("audio", "music", music_level)
 	cfg.set_value("audio", "songs_in_race", music.in_race)
-	cfg.set_value("race", "haptics", haptics)
 	cfg.set_value("video", "blur", speed_blur)
 	cfg.set_value("race", "records", records)
 	cfg.save("user://settings.cfg")
