@@ -1,11 +1,11 @@
-name: Draw with Vulkan on a Mac
+name: Memory on a Mac
 
-# The phone now draws through Vulkan (MoltenVK). This draws every screen and
-# circuit of a built game that way on real Apple hardware.
+# Peak memory needed to race the two city circuits, the build in
+# .github/metal-target.txt against build 24, with Metal on Apple hardware.
 on:
   push:
     branches: [godot-game]
-    paths: [".github/metal-target.txt", ".github/workflows/metal.yml", ".github/probe/**"]
+    paths: [".github/metal-target.txt", ".github/workflows/metal.yml"]
   workflow_dispatch:
 
 permissions:
@@ -16,28 +16,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  vulkan:
+  memory:
     runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Where the memory goes
+      - name: Memory needed to race, build against build
         run: |
-          mkdir -p ci-out /tmp/game
+          mkdir -p ci-out
           curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           G=/tmp/godot/Godot.app/Contents/MacOS/Godot
-          build=$(cat .github/metal-target.txt)
-          curl -fsSL -o /tmp/g.ipa "https://github.com/${{ github.repository }}/releases/download/$build/Formula1.ipa"
-          unzip -q -j /tmp/g.ipa 'Payload/*.app/*.pck' -d /tmp/game
-          cp .github/probe/memory.gd /tmp/memory.gd
-          "$G" --main-pack /tmp/game/Formula1.pck --resolution 2000x920 --audio-driver Dummy \
-            --rendering-method mobile --rendering-driver metal -s /tmp/memory.gd > ci-out/memory.log 2>&1 &
-          pid=$!
-          for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
-          pkill -f /tmp/memory.gd && echo "stopped at the time limit" >> ci-out/memory.log
-          wait $pid || echo "exit $?" >> ci-out/memory.log
-          grep -E "^MEM|^COUNT|^TEX|SCRIPT ERROR|^exit|stopped|PROBE" ci-out/memory.log
+          cp .github/probe/race.gd /tmp/race.gd
+          for build in f1-build-24 "$(cat .github/metal-target.txt)"; do
+            mkdir -p /tmp/$build
+            curl -fsSL -o /tmp/g.ipa "https://github.com/${{ github.repository }}/releases/download/$build/Formula1.ipa"
+            unzip -q -o -j /tmp/g.ipa 'Payload/*.app/*.pck' -d /tmp/$build
+            rm /tmp/g.ipa
+            for circuit in adhamiya palestine; do
+              log=ci-out/$build-$circuit.log
+              /usr/bin/time -l "$G" --main-pack /tmp/$build/Formula1.pck --resolution 2000x920 --audio-driver Dummy \
+                --rendering-method mobile --rendering-driver metal -s /tmp/race.gd -- --circuit=$circuit > $log 2>&1 &
+              pid=$!
+              for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+              pkill -f /tmp/race.gd && echo "stopped at the time limit" >> $log
+              wait $pid || echo "exit $?" >> $log
+              echo "== $build $circuit"
+              grep -E "PROBE|peak memory|maximum resident|SCRIPT ERROR|^exit|stopped" $log
+            done
+          done
       - name: Save results
         if: always()
         run: |
@@ -46,5 +53,5 @@ jobs:
           git config user.name ci
           git config user.email ci@users.noreply.github.com
           git add -A
-          git commit -qm "Vulkan pictures"
+          git commit -qm "Memory results"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-vulkan
