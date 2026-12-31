@@ -21,12 +21,28 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: The black box must compile for the iPhone
+      - name: Memory needed to race, build against build
         run: |
           mkdir -p ci-out
-          xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -fobjc-arc -O2 -Wall -Werror \
-            -c .github/probe/black_box.mm -o /tmp/black_box.o 2>&1 | tee ci-out/compile.log
-          test -f /tmp/black_box.o && echo "compiled" >> ci-out/compile.log
+          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
+          cp .github/probe/race.gd /tmp/race.gd
+          for build in 20 22 24; do
+            mkdir -p /tmp/b$build
+            curl -fsSL -o /tmp/g.ipa "https://github.com/${{ github.repository }}/releases/download/f1-build-$build/Formula1.ipa"
+            unzip -q -o -j /tmp/g.ipa 'Payload/*.app/*.pck' -d /tmp/b$build
+            rm /tmp/g.ipa
+            log=ci-out/build$build.log
+            /usr/bin/time -l "$G" --main-pack /tmp/b$build/Formula1.pck --resolution 2000x920 --audio-driver Dummy \
+              --rendering-method mobile --rendering-driver metal -s /tmp/race.gd -- --circuit=adhamiya > $log 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+            pkill -f /tmp/race.gd && echo "stopped at the time limit" >> $log
+            wait $pid || echo "exit $?" >> $log
+            echo "== build $build"
+            grep -E "PROBE|peak memory|maximum resident|SCRIPT ERROR|^exit|stopped" $log
+          done
       - name: Save results
         if: always()
         run: |
