@@ -41,10 +41,9 @@ var fps_cap := 60
 var steering := 1
 var haptics := true
 var speed_blur := true
-var use_metal := false # the phone draws through Vulkan unless the player asks for Metal
 var _effects: Effects
 var _flight := FlightLog.new()
-var _scaler := Scaler.new()
+var _told := -1 # last tenth of a load written down
 var records: Dictionary = {} # circuit id -> fastest lap ever driven
 var _new_record := 0.0
 var _buzz_wait := 0.0
@@ -191,6 +190,10 @@ func _show_loading(message: String) -> void:
 			tyre.create_tween().set_loops().tween_callback(tyre.queue_redraw).set_delay(0.033))
 
 func _progress(part: float) -> void:
+	# one line in the black box for every tenth of the way
+	if int(part * 10.0) > _told:
+		_told = int(part * 10.0)
+		_flight.note("load %d%%" % int(part * 100.0))
 	if _bar:
 		_bar.value = part
 		_percent.text = "%d%%" % int(clampf(part, 0.0, 1.0) * 100.0)
@@ -352,6 +355,7 @@ func _enter_circuit() -> void:
 		for car in race.cars:
 			car.visible = true
 	else:
+		_flight.note("clearing the last place")
 		_free_circuit()
 		# the old place is really gone before the new one is read
 		await get_tree().process_frame
@@ -362,6 +366,7 @@ func _enter_circuit() -> void:
 				if ResourceLoader.exists(file) and not files.has(file):
 					files.append(file)
 		await Assets.load_all(get_tree(), files, func(part: float): _progress(part * 0.2))
+		_flight.note("textures in")
 		_light_circuit()
 		_race_root = Node3D.new()
 		add_child(_race_root)
@@ -375,6 +380,7 @@ func _enter_circuit() -> void:
 		await get_tree().process_frame
 		await Scenery.build(track, circuit, func(part: float): _progress(0.3 + part * 0.55))
 		_progress(0.85)
+		_flight.note("scenery built")
 		var cars := Node3D.new()
 		_race_root.add_child(cars)
 		race = Race.new()
@@ -404,6 +410,7 @@ func _enter_circuit() -> void:
 	career.apply(race.player)
 	hud.race = race
 	hud.build_map()
+	_flight.note("cars in")
 	_apply_graphics()
 	_progress(1.0)
 
@@ -463,6 +470,8 @@ func _panel(side := 0, back := Callable()) -> VBoxContainer:
 	_new_menu(back)
 	var holder := CenterContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# the empty space around a panel must not swallow touches
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if side == 0:
 		holder.anchor_right = 0.4
 		if back.is_valid():
@@ -501,6 +510,9 @@ func _new_menu(back: Callable) -> void:
 	if back.is_valid():
 		var button := _back_button(back)
 		menu.add_child(button)
+		# Touches go to whatever was added last, not to what is drawn on top:
+		# once the screen is built the arrow has to be the last child.
+		button.move_to_front.call_deferred()
 	if not _still:
 		_enter(menu)
 	_still = false
@@ -570,6 +582,7 @@ func _close_menu() -> void:
 # MARK: hub screens
 
 func _show_hub() -> void:
+	_flight.note("menu")
 	state = State.HUB
 	shot_view = "hub"
 	hud.visible = false
@@ -803,12 +816,10 @@ func _show_settings() -> void:
 	_setting(cards[1], "wheel", "حساسية المقود", "choice", ["هادئة", "عادية", "حادة"][steering], func(): steering = (steering + 1) % 3)
 	_setting(cards[1], "camera", "اهتزاز الكاميرا", "switch", camera_shake, func(): camera_shake = not camera_shake)
 	_setting(cards[1], "dial", "ضبابية السرعة", "switch", speed_blur, func(): speed_blur = not speed_blur)
-	_setting(cards[2], "screen", "محرك الرسم (بعد إعادة التشغيل)", "choice", "Metal" if use_metal else "Vulkan", func():
-		use_metal = not use_metal
-		_write_driver())
 	_setting(cards[0], "speaker", "المؤثرات", "level", LOUDNESS[effects_level], func(): effects_level = (effects_level + 1) % 4)
 	_setting(cards[0], "mic", "صوت الشخصيات", "level", LOUDNESS[voice_level], func(): voice_level = (voice_level + 1) % 4)
 	_setting(cards[0], "music", "صوت الأغاني", "level", LOUDNESS[music_level], func(): music_level = (music_level + 1) % 4)
+	cards[0].add_child(_button("دز تقارير الكراش", func(): FlightLog.share(), false, 372.0))
 	var pixels := get_window().size
 	column.add_child(_label("دقة الرسم: %d × %d" % [maxi(pixels.x, pixels.y), mini(pixels.x, pixels.y)], 15, Color(0.75, 0.8, 0.9)))
 	column.add_child(_label("Maps © OpenStreetMap contributors (ODbL) • Buildings: Microsoft / Overture Maps", 12, Color(0.55, 0.6, 0.66)))
@@ -1022,8 +1033,11 @@ func _start() -> void:
 	# let the picture reach the screen before the work starts
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_flight.note("loading " + circuit.id)
+	_flight.new_race()
+	_told = -1
+	_flight.note("loading %s, graphics %d, cap %d" % [circuit.id, graphics, fps_cap])
 	await _enter_circuit()
+	_flight.note("circuit built, warming up")
 	await _warm_up()
 	_flight.note("ready " + circuit.id)
 	_cam_pos = race.player.position - race.player.forward() * 6.5 + Vector3(0, 2.2, 0)
@@ -1031,6 +1045,7 @@ func _start() -> void:
 	_follow(0.1)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_flight.note("first frames drawn")
 	_hide_loading()
 	_close_menu()
 	hud.reset_touch()
@@ -1049,6 +1064,7 @@ func _start() -> void:
 func _pause() -> void:
 	if state != State.RACE:
 		return
+	_flight.note("paused")
 	state = State.PAUSED
 	hud.visible = false
 	sound.stop_all()
@@ -1376,7 +1392,6 @@ func _load_settings() -> void:
 	music.in_race = cfg.get_value("audio", "songs_in_race", true)
 	haptics = cfg.get_value("race", "haptics", true)
 	speed_blur = cfg.get_value("video", "blur", true)
-	use_metal = cfg.get_value("video", "metal", false)
 	records = cfg.get_value("race", "records", {})
 
 func _save_settings() -> void:
@@ -1395,15 +1410,8 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "songs_in_race", music.in_race)
 	cfg.set_value("race", "haptics", haptics)
 	cfg.set_value("video", "blur", speed_blur)
-	cfg.set_value("video", "metal", use_metal)
 	cfg.set_value("race", "records", records)
 	cfg.save("user://settings.cfg")
-
-## The engine reads this file before it starts drawing, next time.
-func _write_driver() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("rendering", "rendering_device/driver.ios", "metal" if use_metal else "vulkan")
-	cfg.save("user://override.cfg")
 
 ## Flies the camera down the first stretch while the loading picture still
 ## covers it, so that shaders are built and meshes sent to the GPU before the
@@ -1418,10 +1426,9 @@ func _warm_up() -> void:
 		camera.look_at(track.point_at(k * 45.0 + 10.0) + Vector3(0, 1.0, 0))
 		await get_tree().process_frame
 		await get_tree().process_frame
+		if k % 3 == 0:
+			_flight.note("warmed %d of 14" % k)
 	_effects.warm(false)
-
-func _process(delta: float) -> void:
-	_scaler.step(get_viewport(), delta, fps_cap, state == State.RACE or state == State.FINISH)
 
 # MARK: automated checks
 

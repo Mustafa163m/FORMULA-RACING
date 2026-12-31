@@ -154,10 +154,13 @@ jobs:
           mkdir -p build/native
           xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -fobjc-arc -O2 -Wall \
             -c tools/ios/music_bridge.mm -o build/native/music_bridge.o
-          xcrun -sdk iphoneos libtool -static -o build/native/libmusicbridge.a build/native/music_bridge.o
+          xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -fobjc-arc -O2 -Wall \
+            -c tools/ios/black_box.mm -o build/native/black_box.o
+          xcrun -sdk iphoneos libtool -static -o build/native/libmusicbridge.a build/native/music_bridge.o build/native/black_box.o
       - name: Export Xcode project
         run: |
           sed -i '' "s/application\/version=\"1\"/application\/version=\"${{ github.run_number }}\"/" game/export_presets.cfg
+          sed -i '' "s/config\/version=\"0.1\"/config\/version=\"build ${{ github.run_number }}\"/" game/project.godot
           "$G" --headless --path game --import || true
           mkdir -p build/ios
           "$G" --headless --path game --export-release iOS "$PWD/build/ios/Formula1.ipa"
@@ -175,6 +178,7 @@ jobs:
         run: |
           APP=$(ls -d build/derived/Build/Products/Release-iphoneos/*.app | head -1)
           grep -qa "music_bridge/ready" "$APP/$(basename "$APP" .app)" || { echo "the song picker is missing from the app"; exit 1; }
+          grep -qa "FROZEN, main thread" "$APP/$(basename "$APP" .app)" || { echo "the crash recorder is missing from the app"; exit 1; }
           /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 27.0" "$APP/Info.plist"
           # Lets the player open the game's log from the Files app.
           for key in UIFileSharingEnabled LSSupportsOpeningDocumentsInPlace; do
@@ -192,9 +196,40 @@ jobs:
           path: Formula1.ipa
           retention-days: 3
 
+  # The headless check has no graphics card. This loads and races the two city
+  # circuits of the finished app on Apple hardware, with the driver it ships.
+  race:
+    needs: ios
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
+      - name: Race with Metal
+        run: |
+          unzip -q -j Formula1.ipa 'Payload/*.app/*.pck' -d /tmp/game
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL/Godot_v${GODOT}_macos.arm64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          G=/tmp/godot/Godot.app/Contents/MacOS/Godot
+          cp .github/probe/race.gd /tmp/race.gd
+          for circuit in adhamiya palestine baghdad; do
+            "$G" --main-pack /tmp/game/Formula1.pck --resolution 2000x920 --audio-driver Dummy \
+              --rendering-method mobile --rendering-driver metal -s /tmp/race.gd -- --circuit=$circuit > /tmp/$circuit.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+            kill $pid 2>/dev/null && echo "stopped at the time limit" >> /tmp/$circuit.log
+            wait $pid || true
+            echo "== $circuit"
+            grep -E "PROBE|SCRIPT ERROR|device was lost|stopped" /tmp/$circuit.log || true
+            grep -q "PROBE done" /tmp/$circuit.log
+            if grep -qE "SCRIPT ERROR|device was lost" /tmp/$circuit.log; then exit 1; fi
+          done
+
   # only a game that loaded, raced and drew on every circuit is published
   publish:
-    needs: [check, ios]
+    needs: [check, ios, race]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
